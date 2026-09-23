@@ -1,36 +1,31 @@
 // ZF.Bin — Arithmetic on Binary Integers
-// Faithful port of isabelle-src/Bin.thy — COMPLETE: every lemma/theorem is
-// proved, 0 admits.  bin_rec_def is a declared `_def` axiom (the defining
-// equation of the abstract Vrec-based recursor), per Arith.lp's precedent.
+// Port of isabelle-src/Bin.thy (every lemma/theorem proved, 0 admits).
 // (Source: L. C. Paulson, ZF/Bin.thy.)
 //
-// BOOTSTRAP (hand-built, no proofs — same treatment as List.lp's list(A)):
+// THE DATATYPE (hand-built, as List.lp does for list(A)):
 //
-//   bin is the package-generated 3-constructor datatype
-//     "bin = Pls | Min | Bit(w∈bin, b∈bool)"     (infix "w BIT b")
-//   encoded, as the datatype package genuinely does for a 3-way choice, via
-//   a NESTED disjoint sum (domain univ(bool)):
-//     Pls        = Inl(Inl(0))
-//     Min        = Inl(Inr(0))
-//     Bit(w,b)   = Inr(⟨w,b⟩)
-//   freeness follows from Inl/Inr already being proved disjoint+injective in
-//   Sum.lp, exactly as for List.lp's Nil/Cons.
+//   datatype bin = Pls | Min | Bit(w ∈ bin, b ∈ bool)      (infixl BIT 90)
 //
-//   bin_case/bin_rec are the package-generated case-analysis/recursor,
-//   bin_rec built on Vrec (abstract symbol + defining axiom, per Arith.lp's
-//   established precedent for Vrec-based recursors — see that file's header
-//   and List.lp's list_rec for the identical treatment).
+// is encoded exactly as Isabelle/ZF's datatype package builds it
+// (src/ZF/Tools/datatype_package.ML + inductive_package.ML):
+//   * a constructor is the Balanced_Tree.access injection of its argument
+//     tuple (0-ary ⇒ 0); three constructors split 1 | 2, so
+//       Pls ≡ Inl(0),   Min ≡ Inr(Inl(0)),   Bit(w,b) ≡ Inr(Inr(⟨w,b⟩));
+//   * bin_case(f_Pls, f_Min, f_Bit) ≡ case(λnull. f_Pls, case(λnull. f_Min, split(f_Bit)))
+//     (Balanced_Tree.make of the per-constructor case functions);
+//   * bin_rec(f_Pls, f_Min, f_Bit) ≡
+//       Vrecursor(λrec. bin_case(f_Pls, f_Min, λw b. f_Bit(w, b, rec`w)));
+//   * bin ≡ lfp(univ(bool), λX. {z ∈ univ(bool).
+//              z = Pls ∨ z = Min ∨ (∃b w. z = Bit(w,b) ∧ w ∈ X ∧ b ∈ bool)})
+//     (domain univ(bool): `bool` is the only non-recursive constant set in the
+//     constructor premises; one disjunct per introduction rule, balanced
+//     ∧/∨, the rule's free variables ∃-bound in Term_Ord order).
+// Every `primrec` function f(…, bin, …) ≡ bin_rec(case_Pls, case_Min,
+// λw b rec. …, bin) (primrec_package.ML), with f(w) in the BIT equation
+// replaced by the recursion variable `rec` (named `r` here).
 //
-//   Every `primrec`'d function in Bin.thy (integ_of, NCons, bin_succ,
-//   bin_pred, bin_minus, bin_adder, bin_mult) is a direct instance of
-//   bin_rec — e.g. integ_of(w BIT b) = $#b $+ integ_of(w) $+ integ_of(w)
-//   becomes `bin_rec ... (λ w2 b r, zadd (int_of b) (zadd r r)) w` where `r`
-//   is the recursive value integ_of(w2).  bin_adder is recursion producing a
-//   FUNCTION (λw∈bin. ...), i.e. `Lambda bin (λ w, ...)`, with the recursive
-//   value `r` (= bin_adder(v2), itself a function) applied via `fapply r _`.
-//
-//   The numeral abbreviations #0/#1/#2/#-1/#-2 (not valid Lambdapi
-//   identifiers) are rendered as Int0/Int1/Int2/NegInt1/NegInt2.
+// The numeral abbreviations #0/#1/#2/#-1/#-2 (not valid Lambdapi
+// identifiers) are rendered as Int0/Int1/Int2/NegInt1/NegInt2.
 
 require open ZF.Int ZF.Datatype;
 
@@ -38,194 +33,67 @@ require open ZF.Int ZF.Datatype;
 // The datatype bin, its constructors, case analysis and recursor
 // ===========================================================================
 
+symbol Pls : τ ι ≔ Inl empty;
+symbol Min : τ ι ≔ Inr (Inl empty);
+symbol Bit (w b : τ ι) : τ ι ≔ Inr (Inr (Pair w b));
+
 symbol bin : τ ι ≔
-  lfp (univ bool_set)
-    (λ X, sum (sum (singleton empty) (singleton empty)) (Sigma X (λ _, bool_set)));
+  lfp (univ bool) (λ X, Collect (univ bool) (λ z,
+    z = Pls ∨ z = Min ∨ (`∃ (b : τ ι), `∃ (w : τ ι), z = Bit w b ∧ w ∈ X ∧ b ∈ bool)));
 
-symbol Pls : τ ι ≔ Inl (Inl empty);
-symbol Min : τ ι ≔ Inl (Inr empty);
-symbol Bit (w b : τ ι) : τ ι ≔ Inr (Pair w b);
+symbol bin_case (f_Pls f_Min : τ ι) (f_Bit : τ ι → τ ι → τ ι) (z : τ ι) : τ ι ≔
+  case_sum (λ _, f_Pls) (case_sum (λ _, f_Min) (split f_Bit)) z;
 
-symbol bin_case (fPls fMin : τ ι) (fBit : τ ι → τ ι → τ ι) (z : τ ι) : τ ι ≔
-  case_sum (case_sum (λ _, fPls) (λ _, fMin)) (split fBit) z;
-
-// bin_rec(fPls,fMin,fBit,z) ≡
-//   Vrec(z, λz2 g. bin_case(fPls, fMin, λw b. fBit(w,b,g`w), z2))
-symbol bin_rec : τ ι → τ ι → (τ ι → τ ι → τ ι → τ ι) → τ ι → τ ι;
-symbol bin_rec_def (fPls fMin : τ ι) (fBit : τ ι → τ ι → τ ι → τ ι) (z : τ ι) :
-  π (bin_rec fPls fMin fBit z =
-     Vrec z (λ z2 g, bin_case fPls fMin (λ w b, fBit w b (fapply g w)) z2));
+// bin_rec(f_Pls,f_Min,f_Bit) ≡ Vrecursor(λrec. bin_case(f_Pls, f_Min, λw b. f_Bit(w,b,rec`w)))
+// (stated applied to the datatype argument z, i.e. η-expanded)
+constant symbol bin_rec (f_Pls f_Min : τ ι) (f_Bit : τ ι → τ ι → τ ι → τ ι) (z : τ ι) : τ ι;
+constant symbol bin_rec_def (f_Pls f_Min : τ ι) (f_Bit : τ ι → τ ι → τ ι → τ ι) (z : τ ι) :
+  π (bin_rec f_Pls f_Min f_Bit z =
+     Vrecursor (λ rec, bin_case f_Pls f_Min (λ w b, f_Bit w b (fapply rec w))) z);
 
 // ===========================================================================
-// port-internal helpers: what Isabelle's datatype package generates and
-// proves automatically for bin — closure of univ(bool) under the datatype
-// operator, Knaster-Tarski unfolding, case/recursor equations, and the
-// structural induction principle.
+// port-internal helpers: what Isabelle's datatype package proves
+// automatically for bin — bounded monotonicity of the operator,
+// Knaster-Tarski unfolding, the introduction rules, structural induction,
+// and the case/recursor equations.
 // ===========================================================================
 
 // port-internal helper: the datatype operator of bin
 private symbol bin_op : τ ι → τ ι ≔
-  λ X, sum (sum (singleton empty) (singleton empty)) (Sigma X (λ _, bool_set));
+  λ X, Collect (univ bool) (λ z,
+    z = Pls ∨ z = Min ∨ (`∃ (b : τ ι), `∃ (w : τ ι), z = Bit w b ∧ w ∈ X ∧ b ∈ bool));
 
-// port-internal helper: naturals live in univ(A)  (i_subset_Vfrom at ω)
-private opaque symbol nat_into_univ (n A : τ ι) :
-  π (n ∈ omega) → π (n ∈ univ A) ≔
+private opaque symbol bin_bnd_mono : π (bnd_mono (univ bool) bin_op) ≔
 begin
-  assume n A hn;
-  rewrite univ_def;
-  refine i_subset_Vfrom A omega n hn
-end;
-
-// port-internal helper: every finite stage is below univ(A)
-private opaque symbol Vfrom_subset_univ (A i : τ ι) :
-  π (i ∈ omega) → π (Vfrom A i ⊆ univ A) ≔
-begin
-  assume A i hi;
-  rewrite univ_def;
-  refine Vfrom_mono A A i omega (subset_refl A) (OrdmemD omega i hi Ord_omega)
-end;
-
-// port-internal helper: membership in univ(A) comes from some finite stage
-private opaque symbol univ_stage (a A : τ ι) :
-  π (a ∈ univ A) → π (Bex omega (λ i, a ∈ Vfrom A i)) ≔
-begin
-  assume a A ha;
-  have heq : π (univ A = Union (RepFun omega (λ j, Vfrom A j)))
-    { refine eq_trans (univ_def A) (Limit_Vfrom_eq A omega Limit_omega) };
-  have ha' : π (a ∈ Union (RepFun omega (λ j, Vfrom A j)))
-    { refine ind_eq (eq_sym heq) (λ w, a ∈ w) ha };
-  refine ∃ₑ (UnionE a (RepFun omega (λ j, Vfrom A j)) ha') _;
-  assume C hC;
-  refine ∃ₑ (∧ₑ₁ (RepFun_iff C omega (λ j, Vfrom A j)) (∧ₑ₁ hC)) _;
-  assume j hj;
-  refine ∃ᵢ j (∧ᵢ (∧ₑ₁ hj) (ind_eq (eq_sym (∧ₑ₂ hj)) (λ w, a ∈ w) (∧ₑ₂ hC)))
-end;
-
-// port-internal helper: Kuratowski pairing climbs two stages
-private opaque symbol Pair_in_Vfrom_h (a b A i : τ ι) :
-  π (a ∈ Vfrom A i) → π (b ∈ Vfrom A i) →
-  π (Pair a b ∈ Vfrom A (succ (succ i))) ≔
-begin
-  assume a b A i ha hb;
-  have hsingle : π (singleton a ∈ Vfrom A (succ i))
-    { rewrite Vfrom_succ;
-      refine UnI2 (singleton a) A (Pow (Vfrom A i))
-        (PowI (singleton a) (Vfrom A i) (singleton_subsetI a (Vfrom A i) ha)) };
-  have hupair : π (Upair a b ∈ Vfrom A (succ i))
-    { rewrite Vfrom_succ;
-      refine UnI2 (Upair a b) A (Pow (Vfrom A i)) (PowI (Upair a b) (Vfrom A i) _);
-      assume x hx;
-      refine ∨ₑ (∧ₑ₁ (Upair_iff x a b) hx) _ _
-      { assume hxa; rewrite hxa; refine ha }
-      { assume hxb; rewrite hxb; refine hb } };
-  have hsub : π (Upair (singleton a) (Upair a b) ⊆ Vfrom A (succ i))
-    { assume x hx;
-      refine ∨ₑ (∧ₑ₁ (Upair_iff x (singleton a) (Upair a b)) hx) _ _
-      { assume h1; rewrite h1; refine hsingle }
-      { assume h2; rewrite h2; refine hupair } };
-  rewrite Pair_eq_Upair;
-  rewrite Vfrom_succ;
-  refine UnI2 (Upair (singleton a) (Upair a b)) A (Pow (Vfrom A (succ i)))
-    (PowI (Upair (singleton a) (Upair a b)) (Vfrom A (succ i)) hsub)
-end;
-
-// port-internal helper: univ(A) is closed under Pair
-private opaque symbol Pair_in_univ_h (a b A : τ ι) :
-  π (a ∈ univ A) → π (b ∈ univ A) → π (Pair a b ∈ univ A) ≔
-begin
-  assume a b A ha hb;
-  refine ∃ₑ (univ_stage a A ha) _; assume i hi;
-  refine ∃ₑ (univ_stage b A hb) _; assume j hj;
-  have hak : π (a ∈ Vfrom A (Un i j))
-    { refine Vfrom_mono A A i (Un i j) (subset_refl A) (Un_upper1 i j) a (∧ₑ₂ hi) };
-  have hbk : π (b ∈ Vfrom A (Un i j))
-    { refine Vfrom_mono A A j (Un i j) (subset_refl A) (Un_upper2 i j) b (∧ₑ₂ hj) };
-  have hkw : π (Un i j ∈ omega) { refine Un_nat_type i j (∧ₑ₁ hi) (∧ₑ₁ hj) };
-  refine Vfrom_subset_univ A (succ (succ (Un i j)))
-    (succ_in_omega (succ (Un i j)) (succ_in_omega (Un i j) hkw))
-    (Pair a b) (Pair_in_Vfrom_h a b A (Un i j) hak hbk)
-end;
-
-// port-internal helper: univ(A) is closed under Inl / Inr
-private opaque symbol Inl_in_univ_h (a A : τ ι) :
-  π (a ∈ univ A) → π (Inl a ∈ univ A) ≔
-begin
-  assume a A ha;
-  rewrite Inl_def;
-  refine Pair_in_univ_h empty a A (nat_into_univ empty A zero_in_omega) ha
-end;
-
-private opaque symbol Inr_in_univ_h (b A : τ ι) :
-  π (b ∈ univ A) → π (Inr b ∈ univ A) ≔
-begin
-  assume b A hb;
-  rewrite Inr_def;
-  refine Pair_in_univ_h one b A
-    (nat_into_univ one A (succ_in_omega empty zero_in_omega)) hb
-end;
-
-// port-internal helper: the bin operator is bounded-monotone on univ(bool)
-private opaque symbol bin_bnd_mono : π (bnd_mono (univ bool_set) bin_op) ≔
-begin
-  refine bnd_monoI (univ bool_set) bin_op _ _
-  { // bin_op(univ(bool)) ⊆ univ(bool)
-    assume x hx;
-    refine sumE x (sum (singleton empty) (singleton empty))
-      (Sigma (univ bool_set) (λ _, bool_set)) (x ∈ univ bool_set) hx _ _
-    { assume u hu heq;
-      have hu_univ : π (u ∈ univ bool_set)
-        { refine sumE u (singleton empty) (singleton empty) (u ∈ univ bool_set) hu _ _
-          { assume v hv heqv;
-            rewrite heqv;
-            rewrite (∧ₑ₁ (singleton_iff v empty) hv);
-            refine Inl_in_univ_h empty bool_set
-              (nat_into_univ empty bool_set zero_in_omega) }
-          { assume v hv heqv;
-            rewrite heqv;
-            rewrite (∧ₑ₁ (singleton_iff v empty) hv);
-            refine Inr_in_univ_h empty bool_set
-              (nat_into_univ empty bool_set zero_in_omega) } };
-      rewrite heq;
-      refine Inl_in_univ_h u bool_set hu_univ }
-    { assume p hp heq;
-      rewrite heq;
-      refine ∃ₑ (SigmaD p (univ bool_set) (λ _, bool_set) hp) _;
-      assume w hw;
-      refine ∃ₑ (∧ₑ₂ hw) _;
-      assume c hc;
-      rewrite (∧ₑ₂ hc);
-      have hc_univ : π (c ∈ univ bool_set)
-        { have hbsub : π (bool_set ⊆ univ bool_set)
-            { rewrite univ_def; refine A_subset_Vfrom bool_set omega };
-          refine hbsub c (∧ₑ₁ hc) };
-      refine Inr_in_univ_h (Pair w c) bool_set
-        (Pair_in_univ_h w c bool_set (∧ₑ₁ hw) hc_univ) } }
-  { // monotonicity
-    assume W X hWX hXD x hx;
-    refine sumE x (sum (singleton empty) (singleton empty))
-      (Sigma W (λ _, bool_set)) (x ∈ bin_op X) hx _ _
-    { assume u hu heq;
-      rewrite heq;
-      refine InlI u (sum (singleton empty) (singleton empty))
-        (Sigma X (λ _, bool_set)) hu }
-    { assume p hp heq;
-      rewrite heq;
-      refine ∃ₑ (SigmaD p W (λ _, bool_set) hp) _;
-      assume w hw;
-      refine ∃ₑ (∧ₑ₂ hw) _;
-      assume c hc;
-      rewrite (∧ₑ₂ hc);
-      refine InrI (Pair w c) (sum (singleton empty) (singleton empty))
-        (Sigma X (λ _, bool_set))
-        (SigmaI w c X (λ _, bool_set) (hWX w (∧ₑ₁ hw)) (∧ₑ₁ hc)) } }
+  refine bnd_monoI (univ bool) bin_op _ _
+  { refine Collect_subset (univ bool) _ }
+  { assume W X hWX hXD x hx;
+    refine CollectE x (univ bool) _ (x ∈ bin_op X) hx _;
+    assume hxu hd;
+    refine CollectI x (univ bool) _ hxu _;
+    refine ∨ₑ hd _ _
+    { assume h; refine ∨ᵢ₁ h }
+    { assume h; refine ∨ₑ h _ _
+      { assume h2; refine ∨ᵢ₂ (∨ᵢ₁ h2) }
+      { assume h3; refine ∨ᵢ₂ (∨ᵢ₂ _);
+        refine ∃ₑ h3 _; assume b hb;
+        refine ∃ₑ hb _; assume w hw;
+        refine ∃ᵢ b (∃ᵢ w (∧ᵢ (∧ₑ₁ hw)
+          (∧ᵢ (hWX w (∧ₑ₁ (∧ₑ₂ hw))) (∧ₑ₂ (∧ₑ₂ hw))))) } } }
 end;
 
 // port-internal helper: Knaster-Tarski unfolding of bin
 private opaque symbol bin_unfold :
-  π (bin = sum (sum (singleton empty) (singleton empty))
-               (Sigma bin (λ _, bool_set))) ≔
+  π (bin = Collect (univ bool) (λ z,
+    z = Pls ∨ z = Min ∨ (`∃ (b : τ ι), `∃ (w : τ ι), z = Bit w b ∧ w ∈ bin ∧ b ∈ bool))) ≔
 begin
-  refine lfp_unfold (univ bool_set) bin_op bin_bnd_mono
+  refine lfp_unfold (univ bool) bin_op bin_bnd_mono
+end;
+
+// port-internal helper: bin ⊆ univ(bool)  (the package's bin.dom_subset)
+private opaque symbol bin_dom_subset : π (bin ⊆ univ bool) ≔
+begin
+  refine lfp_subset (univ bool) bin_op
 end;
 
 // ===========================================================================
@@ -235,63 +103,58 @@ end;
 opaque symbol bin_PlsI : π (Pls ∈ bin) ≔
 begin
   rewrite bin_unfold;
-  refine InlI (Inl empty) (sum (singleton empty) (singleton empty))
-    (Sigma bin (λ _, bool_set))
-    (InlI empty (singleton empty) (singleton empty) (singletonI empty))
+  refine CollectI Pls (univ bool) _
+    (Inl_in_univ empty bool (zero_in_univ bool)) (∨ᵢ₁ (eq_refl Pls))
 end;
 
 opaque symbol bin_MinI : π (Min ∈ bin) ≔
 begin
   rewrite bin_unfold;
-  refine InlI (Inr empty) (sum (singleton empty) (singleton empty))
-    (Sigma bin (λ _, bool_set))
-    (InrI empty (singleton empty) (singleton empty) (singletonI empty))
+  refine CollectI Min (univ bool) _
+    (Inr_in_univ (Inl empty) bool (Inl_in_univ empty bool (zero_in_univ bool)))
+    (∨ᵢ₂ (∨ᵢ₁ (eq_refl Min)))
 end;
 
 opaque symbol bin_BitI (w b : τ ι) :
-  π (w ∈ bin) → π (b ∈ bool_set) → π (Bit w b ∈ bin) ≔
+  π (w ∈ bin) → π (b ∈ bool) → π (Bit w b ∈ bin) ≔
 begin
   assume w b hw hb;
+  have hu : π (Bit w b ∈ univ bool)
+    { refine Inr_in_univ (Inr (Pair w b)) bool
+        (Inr_in_univ (Pair w b) bool
+          (Pair_in_univ w b bool (bin_dom_subset w hw) (bool_into_univ bool b hb))) };
   rewrite bin_unfold;
-  refine InrI (Pair w b) (sum (singleton empty) (singleton empty))
-    (Sigma bin (λ _, bool_set)) (SigmaI w b bin (λ _, bool_set) hw hb)
+  refine CollectI (Bit w b) (univ bool) _ hu
+    (∨ᵢ₂ (∨ᵢ₂ (∃ᵢ b (∃ᵢ w (∧ᵢ (eq_refl (Bit w b)) (∧ᵢ hw hb))))))
 end;
 
 // port-internal helper: structural induction over bin (bin.induct)
 private opaque symbol bin_induct (P : τ ι → Prop) (z : τ ι) :
   π (z ∈ bin) → π (P Pls) → π (P Min) →
-  (Π (w b : τ ι), π (w ∈ bin) → π (b ∈ bool_set) → π (P w) → π (P (Bit w b))) →
+  (Π (w b : τ ι), π (w ∈ bin) → π (b ∈ bool) → π (P w) → π (P (Bit w b))) →
   π (P z) ≔
 begin
   assume P z hz hPls hMin hstep;
-  refine induct (univ bool_set) z bin_op P hz bin_bnd_mono _;
+  refine induct (univ bool) z bin_op P hz bin_bnd_mono _;
   assume x hx;
-  refine sumE x (sum (singleton empty) (singleton empty))
-    (Sigma (Collect bin P) (λ _, bool_set)) (P x) hx _ _
-  { assume u hu heq;
-    refine sumE u (singleton empty) (singleton empty) (P x) hu _ _
-    { assume v hv heqv;
-      rewrite heq; rewrite heqv;
-      rewrite (∧ₑ₁ (singleton_iff v empty) hv);
-      refine hPls }
-    { assume v hv heqv;
-      rewrite heq; rewrite heqv;
-      rewrite (∧ₑ₁ (singleton_iff v empty) hv);
-      refine hMin } }
-  { assume p hp heq;
-    refine ∃ₑ (SigmaD p (Collect bin P) (λ _, bool_set) hp) _;
-    assume w hw;
-    refine ∃ₑ (∧ₑ₂ hw) _;
-    assume c hc;
-    rewrite heq;
-    rewrite (∧ₑ₂ hc);
-    refine hstep w c (CollectD1 w bin P (∧ₑ₁ hw)) (∧ₑ₁ hc)
-      (CollectD2 w bin P (∧ₑ₁ hw)) }
+  have hd : π (x = Pls ∨ x = Min ∨
+      (`∃ (b : τ ι), `∃ (w : τ ι), x = Bit w b ∧ w ∈ Collect bin P ∧ b ∈ bool))
+    { refine CollectD2 x (univ bool) _ hx };
+  refine ∨ₑ hd _ _
+  { assume h; rewrite h; refine hPls }
+  { assume h; refine ∨ₑ h _ _
+    { assume h2; rewrite h2; refine hMin }
+    { assume h3;
+      refine ∃ₑ h3 _; assume b hb;
+      refine ∃ₑ hb _; assume w hw;
+      rewrite (∧ₑ₁ hw);
+      refine hstep w b (CollectD1 w bin P (∧ₑ₁ (∧ₑ₂ hw))) (∧ₑ₂ (∧ₑ₂ hw))
+        (CollectD2 w bin P (∧ₑ₁ (∧ₑ₂ hw))) } }
 end;
 
 // port-internal helper: case analysis on a ZF boolean
 private opaque symbol boolE_h (b : τ ι) (P : Prop) :
-  π (b ∈ bool_set) → (π (b = empty) → π P) → (π (b = one) → π P) → π P ≔
+  π (b ∈ bool) → (π (b = empty) → π P) → (π (b = one) → π P) → π P ≔
 begin
   assume b P hb h0 h1;
   refine ∨ₑ (∧ₑ₁ (bool_iff b) hb) h0 h1
@@ -311,110 +174,82 @@ begin
   refine ∧ᵢ (λ hp, ∧ₑ₁ h2 (∧ₑ₁ h1 hp)) (λ hr, ∧ₑ₂ h1 (∧ₑ₂ h2 hr))
 end;
 
-// port-internal helpers: case equations for bin_case
-private opaque symbol bin_case_Pls (fPls fMin : τ ι) (fBit : τ ι → τ ι → τ ι) :
-  π (bin_case fPls fMin fBit Pls = fPls) ≔
+// port-internal helpers: case equations for bin_case (bin.case_eqns)
+private opaque symbol bin_case_Pls (f_Pls f_Min : τ ι) (f_Bit : τ ι → τ ι → τ ι) :
+  π (bin_case f_Pls f_Min f_Bit Pls = f_Pls) ≔
 begin
-  assume fPls fMin fBit;
-  refine eq_trans
-    (case_Inl (case_sum (λ _, fPls) (λ _, fMin)) (split fBit) (Inl empty))
-    (case_Inl (λ _, fPls) (λ _, fMin) empty)
+  assume f_Pls f_Min f_Bit;
+  refine case_Inl (λ _, f_Pls) (case_sum (λ _, f_Min) (split f_Bit)) empty
 end;
 
-private opaque symbol bin_case_Min (fPls fMin : τ ι) (fBit : τ ι → τ ι → τ ι) :
-  π (bin_case fPls fMin fBit Min = fMin) ≔
+private opaque symbol bin_case_Min (f_Pls f_Min : τ ι) (f_Bit : τ ι → τ ι → τ ι) :
+  π (bin_case f_Pls f_Min f_Bit Min = f_Min) ≔
 begin
-  assume fPls fMin fBit;
+  assume f_Pls f_Min f_Bit;
   refine eq_trans
-    (case_Inl (case_sum (λ _, fPls) (λ _, fMin)) (split fBit) (Inr empty))
-    (case_Inr (λ _, fPls) (λ _, fMin) empty)
+    (case_Inr (λ _, f_Pls) (case_sum (λ _, f_Min) (split f_Bit)) (Inl empty))
+    (case_Inl (λ _, f_Min) (split f_Bit) empty)
 end;
 
-private opaque symbol bin_case_Bit (fPls fMin : τ ι) (fBit : τ ι → τ ι → τ ι) (w b : τ ι) :
-  π (bin_case fPls fMin fBit (Bit w b) = fBit w b) ≔
+private opaque symbol bin_case_Bit (f_Pls f_Min : τ ι) (f_Bit : τ ι → τ ι → τ ι) (w b : τ ι) :
+  π (bin_case f_Pls f_Min f_Bit (Bit w b) = f_Bit w b) ≔
 begin
-  assume fPls fMin fBit w b;
-  have h2 : π (split fBit (Pair w b) = fBit w b)
+  assume f_Pls f_Min f_Bit w b;
+  have h2 : π (split f_Bit (Pair w b) = f_Bit w b)
     { rewrite split_def; rewrite fst_conv; rewrite snd_conv; reflexivity };
   refine eq_trans
-    (case_Inr (case_sum (λ _, fPls) (λ _, fMin)) (split fBit) (Pair w b)) h2
+    (case_Inr (λ _, f_Pls) (case_sum (λ _, f_Min) (split f_Bit)) (Inr (Pair w b)))
+    (eq_trans (case_Inr (λ _, f_Min) (split f_Bit) (Pair w b)) h2)
 end;
 
-// port-internal helpers: rank facts justifying the recursive call in bin_rec
-private opaque symbol rank_pair1_h (a b : τ ι) :
-  π (lt (rank a) (rank (Pair a b))) ≔
-begin
-  assume a b;
-  have h1 : π (lt (rank a) (rank (singleton a)))
-    { refine rank_lt a (singleton a) (singletonI a) };
-  have hm : π (singleton a ∈ Pair a b)
-    { rewrite Pair_eq_Upair; refine UpairI1 (singleton a) (Upair a b) };
-  refine lt_trans (rank a) (rank (singleton a)) (rank (Pair a b)) h1
-    (rank_lt (singleton a) (Pair a b) hm)
-end;
-
-private opaque symbol rank_pair2_h (a b : τ ι) :
-  π (lt (rank b) (rank (Pair a b))) ≔
-begin
-  assume a b;
-  have h1 : π (lt (rank b) (rank (Upair a b)))
-    { refine rank_lt b (Upair a b) (UpairI2 a b) };
-  have hm : π (Upair a b ∈ Pair a b)
-    { rewrite Pair_eq_Upair; refine UpairI2 (singleton a) (Upair a b) };
-  refine lt_trans (rank b) (rank (Upair a b)) (rank (Pair a b)) h1
-    (rank_lt (Upair a b) (Pair a b) hm)
-end;
-
+// port-internal helper: the recursive argument of Bit(w,b) has smaller rank
 private opaque symbol Bit_arg_in_Vset (w b : τ ι) :
   π (w ∈ Vset (rank (Bit w b))) ≔
 begin
   assume w b;
   refine VsetI w (rank (Bit w b)) _;
-  have h3 : π (lt (rank w) (rank (Pair one (Pair w b))))
-    { refine lt_trans (rank w) (rank (Pair w b)) (rank (Pair one (Pair w b)))
-        (rank_pair1_h w b) (rank_pair2_h one (Pair w b)) };
-  refine ind_eq (Inr_def (Pair w b)) (λ z, lt (rank w) (rank z)) h3
+  refine lt_trans (rank w) (rank (Inr (Pair w b))) (rank (Bit w b)) _
+    (rank_Inr (Inr (Pair w b)));
+  refine lt_trans (rank w) (rank (Pair w b)) (rank (Inr (Pair w b)))
+    (rank_pair1 w b) (rank_Inr (Pair w b))
 end;
 
-// port-internal helpers: the recursion equations of bin_rec
-private opaque symbol bin_rec_Pls (fPls fMin : τ ι) (fBit : τ ι → τ ι → τ ι → τ ι) :
-  π (bin_rec fPls fMin fBit Pls = fPls) ≔
+// port-internal helpers: the recursion equations of bin_rec (bin.recursor_eqns)
+private opaque symbol bin_rec_Pls (f_Pls f_Min : τ ι) (f_Bit : τ ι → τ ι → τ ι → τ ι) :
+  π (bin_rec f_Pls f_Min f_Bit Pls = f_Pls) ≔
 begin
-  assume fPls fMin fBit;
-  rewrite (bin_rec_def fPls fMin fBit Pls);
-  rewrite (Vrec_eq Pls
-    (λ z2 g, bin_case fPls fMin (λ w3 b3, fBit w3 b3 (fapply g w3)) z2));
-  try simplify rule off;
-  refine bin_case_Pls fPls fMin _
+  assume f_Pls f_Min f_Bit;
+  rewrite bin_rec_def;
+  rewrite Vrecursor_eq;
+  simplify rule off;
+  refine bin_case_Pls f_Pls f_Min _
 end;
 
-private opaque symbol bin_rec_Min (fPls fMin : τ ι) (fBit : τ ι → τ ι → τ ι → τ ι) :
-  π (bin_rec fPls fMin fBit Min = fMin) ≔
+private opaque symbol bin_rec_Min (f_Pls f_Min : τ ι) (f_Bit : τ ι → τ ι → τ ι → τ ι) :
+  π (bin_rec f_Pls f_Min f_Bit Min = f_Min) ≔
 begin
-  assume fPls fMin fBit;
-  rewrite (bin_rec_def fPls fMin fBit Min);
-  rewrite (Vrec_eq Min
-    (λ z2 g, bin_case fPls fMin (λ w3 b3, fBit w3 b3 (fapply g w3)) z2));
-  try simplify rule off;
-  refine bin_case_Min fPls fMin _
+  assume f_Pls f_Min f_Bit;
+  rewrite bin_rec_def;
+  rewrite Vrecursor_eq;
+  simplify rule off;
+  refine bin_case_Min f_Pls f_Min _
 end;
 
-private opaque symbol bin_rec_Bit (fPls fMin : τ ι) (fBit : τ ι → τ ι → τ ι → τ ι)
+private opaque symbol bin_rec_Bit (f_Pls f_Min : τ ι) (f_Bit : τ ι → τ ι → τ ι → τ ι)
   (w b : τ ι) :
-  π (bin_rec fPls fMin fBit (Bit w b) = fBit w b (bin_rec fPls fMin fBit w)) ≔
+  π (bin_rec f_Pls f_Min f_Bit (Bit w b) = f_Bit w b (bin_rec f_Pls f_Min f_Bit w)) ≔
 begin
-  assume fPls fMin fBit w b;
-  rewrite (bin_rec_def fPls fMin fBit (Bit w b));
-  rewrite (bin_rec_def fPls fMin fBit w);
-  rewrite (Vrec_eq (Bit w b)
-    (λ z2 g, bin_case fPls fMin (λ w3 b3, fBit w3 b3 (fapply g w3)) z2));
-  try simplify rule off;
-  refine eq_trans (bin_case_Bit fPls fMin _ w b) _;
-  try simplify rule off;
-  refine feq (fBit w b)
+  assume f_Pls f_Min f_Bit w b;
+  rewrite (bin_rec_def f_Pls f_Min f_Bit (Bit w b));
+  rewrite (bin_rec_def f_Pls f_Min f_Bit w);
+  rewrite (Vrecursor_eq
+    (λ rec, bin_case f_Pls f_Min (λ w3 b3, f_Bit w3 b3 (fapply rec w3))) (Bit w b));
+  simplify rule off;
+  refine eq_trans (bin_case_Bit f_Pls f_Min _ w b) _;
+  refine feq (f_Bit w b)
     (beta (Vset (rank (Bit w b)))
-      (λ x, Vrec x
-        (λ z2 g, bin_case fPls fMin (λ w3 b3, fBit w3 b3 (fapply g w3)) z2))
+      (λ x, Vrecursor
+        (λ rec, bin_case f_Pls f_Min (λ w3 b3, f_Bit w3 b3 (fapply rec w3))) x)
       w (Bit_arg_in_Vset w b))
 end;
 
@@ -422,9 +257,11 @@ end;
 // integ_of, NCons, bin_succ, bin_pred, bin_minus, bin_adder, bin_add, bin_mult
 // ===========================================================================
 
+// integ_of(Pls) = $#0;  integ_of(Min) = $-($#1);
+// integ_of(w BIT b) = $#b $+ integ_of(w) $+ integ_of(w)   ($+ infixl: left-nested)
 symbol integ_of (w : τ ι) : τ ι ≔
   bin_rec (int_of empty) (zminus (int_of one))
-    (λ w2 b r, zadd (int_of b) (zadd r r)) w;
+    (λ w2 b r, zadd (zadd (int_of b) r) r) w;
 
 // NCons adds a bit, suppressing leading 0s and 1s
 symbol NCons (w b : τ ι) : τ ι ≔
@@ -481,21 +318,22 @@ symbol NegInt2 : τ ι ≔ integ_of (Bit Min empty);
 private opaque symbol integ_of_Pls_eq : π (integ_of Pls = int_of empty) ≔
 begin
   refine bin_rec_Pls (int_of empty) (zminus (int_of one))
-    (λ w2 b r, zadd (int_of b) (zadd r r))
+    (λ w2 b r, zadd (zadd (int_of b) r) r)
 end;
 
 private opaque symbol integ_of_Min_eq : π (integ_of Min = zminus (int_of one)) ≔
 begin
   refine bin_rec_Min (int_of empty) (zminus (int_of one))
-    (λ w2 b r, zadd (int_of b) (zadd r r))
+    (λ w2 b r, zadd (zadd (int_of b) r) r)
 end;
 
 private opaque symbol integ_of_Bit_eq (w b : τ ι) :
   π (integ_of (Bit w b) = zadd (int_of b) (zadd (integ_of w) (integ_of w))) ≔
 begin
   assume w b;
+  rewrite left zadd_assoc;
   refine bin_rec_Bit (int_of empty) (zminus (int_of one))
-    (λ w2 b2 r, zadd (int_of b2) (zadd r r)) w b
+    (λ w2 b2 r, zadd (zadd (int_of b2) r) r) w b
 end;
 
 private opaque symbol NCons_Pls_eq (b : τ ι) :
@@ -649,8 +487,8 @@ opaque symbol integ_of_BIT (w b : τ ι) :
   π (integ_of (Bit w b) = zadd (zadd (int_of b) (integ_of w)) (integ_of w)) ≔
 begin
   assume w b;
-  rewrite zadd_assoc;
-  refine integ_of_Bit_eq w b
+  refine bin_rec_Bit (int_of empty) (zminus (int_of one))
+    (λ w2 b2 r, zadd (zadd (int_of b2) r) r) w b
 end;
 
 opaque symbol NCons_Pls (b : τ ι) : π (NCons Pls b = cond b (Bit Pls b) Pls) ≔
@@ -795,22 +633,6 @@ begin
     (λ w2 c r, Bit (Bit w2 c) b) w x
 end;
 
-// port-internal helpers: boolean operator computation rules
-private opaque symbol and_0 (y : τ ι) : π (and empty y = empty) ≔
-begin assume y; refine cond_0 y empty end;
-
-private opaque symbol and_1 (y : τ ι) : π (and one y = y) ≔
-begin assume y; refine cond_1 y empty end;
-
-private opaque symbol xor_0 (y : τ ι) : π (xor empty y = y) ≔
-begin assume y; refine cond_0 (not y) y end;
-
-private opaque symbol xor_1_0 : π (xor one empty = one) ≔
-begin refine eq_trans (cond_1 (not empty) empty) (cond_0 empty one) end;
-
-private opaque symbol xor_1_1 : π (xor one one = empty) ≔
-begin refine eq_trans (cond_1 (not one) one) (cond_1 empty one) end;
-
 // port-internal helpers: bin_add computation rules (bin_add_def + bin_adder
 // equations + β; the corresponding public lemmas are stated further below,
 // after this Type-checking section, exactly as in Bin.thy)
@@ -863,7 +685,7 @@ begin
 end;
 
 private opaque symbol bin_add_BIT_BIT_h (v x w y : τ ι) :
-  π (w ∈ bin) → π (y ∈ bool_set) →
+  π (w ∈ bin) → π (y ∈ bool) →
   π (bin_add (Bit v x) (Bit w y) =
      NCons (bin_add v (cond (and x y) (bin_succ w) w)) (xor x y)) ≔
 begin
@@ -897,7 +719,7 @@ begin
 end;
 
 opaque symbol NCons_type (w b : τ ι) :
-  π (w ∈ bin) → π (b ∈ bool_set) → π (NCons w b ∈ bin) ≔
+  π (w ∈ bin) → π (b ∈ bool) → π (NCons w b ∈ bin) ≔
 begin
   assume w b hw hb;
   refine bin_induct (λ u, NCons u b ∈ bin) w hw _ _ _
@@ -1000,13 +822,13 @@ begin
             { assume hy0; rewrite hy0; rewrite (cond_0 (bin_succ w) w); refine hw }
             { assume hy1; rewrite hy1; rewrite (cond_1 (bin_succ w) w);
               refine bin_succ_type w hw } } };
-      have hxor : π (xor x y ∈ bool_set)
+      have hxor : π (xor x y ∈ bool)
         { refine boolE_h x _ hx _ _
           { assume h0; rewrite h0; rewrite (xor_0 y); refine hy }
           { assume h1; rewrite h1;
             refine boolE_h y _ hy _ _
-            { assume hy0; rewrite hy0; rewrite xor_1_0; refine one_in_bool }
-            { assume hy1; rewrite hy1; rewrite xor_1_1; refine zero_in_bool } } };
+            { assume hy0; rewrite hy0; rewrite xor_1; rewrite not_0; refine one_in_bool }
+            { assume hy1; rewrite hy1; rewrite xor_1; rewrite not_1; refine zero_in_bool } } };
       refine NCons_type (bin_add u (cond (and x y) (bin_succ w) w)) (xor x y)
         (hIH (cond (and x y) (bin_succ w) w) hc) hxor } }
 end;
@@ -1039,7 +861,7 @@ end;
 
 // NCons preserves the integer value of its argument
 opaque symbol integ_of_NCons (w b : τ ι) :
-  π (w ∈ bin) → π (b ∈ bool_set) → π (integ_of (NCons w b) = integ_of (Bit w b)) ≔
+  π (w ∈ bin) → π (b ∈ bool) → π (integ_of (NCons w b) = integ_of (Bit w b)) ≔
 begin
   assume w b hw hb;
   refine bin_induct (λ u, integ_of (NCons u b) = integ_of (Bit u b)) w hw _ _ _
@@ -1262,7 +1084,7 @@ opaque symbol bin_add_BIT_Min (v x : τ ι) :
 begin assume v x; refine bin_add_BIT_Min_h v x end;
 
 opaque symbol bin_add_BIT_BIT (v x w y : τ ι) :
-  π (w ∈ bin) → π (y ∈ bool_set) →
+  π (w ∈ bin) → π (y ∈ bool) →
   π (bin_add (Bit v x) (Bit w y) =
      NCons (bin_add v (cond (and x y) (bin_succ w) w)) (xor x y)) ≔
 begin assume v x w y hw hy; refine bin_add_BIT_BIT_h v x w y hw hy end;
@@ -1334,7 +1156,7 @@ begin
           refine boolE_h y _ hy _ _
           { assume hy0; rewrite hy0;
             rewrite (cond_0 (bin_succ w2) w2);
-            rewrite xor_1_0;
+            rewrite xor_1; rewrite not_0;
             have hadd : π (bin_add u w2 ∈ bin) { refine bin_add_type u hu w2 hw2 };
             rewrite (integ_of_NCons (bin_add u w2) one hadd one_in_bool);
             rewrite (integ_of_Bit_eq (bin_add u w2) one);
@@ -1351,7 +1173,7 @@ begin
             reflexivity }
           { assume hy1; rewrite hy1;
             rewrite (cond_1 (bin_succ w2) w2);
-            rewrite xor_1_1;
+            rewrite xor_1; rewrite not_1;
             have hsw2 : π (bin_succ w2 ∈ bin) { refine bin_succ_type w2 hw2 };
             have hadd : π (bin_add u (bin_succ w2) ∈ bin)
               { refine bin_add_type u hu (bin_succ w2) hsw2 };
@@ -1520,7 +1342,7 @@ begin
   rewrite (bin_add_BIT_BIT_h v one w one hw one_in_bool);
   rewrite (and_1 one);
   rewrite (cond_1 (bin_succ w) w);
-  rewrite xor_1_1;
+  rewrite xor_1; rewrite not_1;
   reflexivity
 end;
 
@@ -1532,12 +1354,12 @@ begin
   rewrite (bin_add_BIT_BIT_h v one w empty hw zero_in_bool);
   rewrite (and_1 empty);
   rewrite (cond_0 (bin_succ w) w);
-  rewrite xor_1_0;
+  rewrite xor_1; rewrite not_0;
   reflexivity
 end;
 
 opaque symbol bin_add_BIT_0 (v w y : τ ι) :
-  π (w ∈ bin) → π (y ∈ bool_set) →
+  π (w ∈ bin) → π (y ∈ bool) →
   π (bin_add (Bit v empty) (Bit w y) = NCons (bin_add v w) y) ≔
 begin
   assume v w y hw hy;
@@ -1718,7 +1540,7 @@ begin
 end;
 
 opaque symbol iszero_integ_of_BIT (w x : τ ι) :
-  π (w ∈ bin) → π (x ∈ bool_set) →
+  π (w ∈ bin) → π (x ∈ bool) →
   π (iszero (integ_of (Bit w x)) ⇔ (x = empty ∧ iszero (integ_of w))) ≔
 begin
   assume w x hw hx;
@@ -1836,7 +1658,7 @@ begin
 end;
 
 opaque symbol neg_integ_of_BIT (w x : τ ι) :
-  π (w ∈ bin) → π (x ∈ bool_set) →
+  π (w ∈ bin) → π (x ∈ bool) →
   π (znegative (integ_of (Bit w x)) ⇔ znegative (integ_of w)) ≔
 begin
   assume w x hw hx;

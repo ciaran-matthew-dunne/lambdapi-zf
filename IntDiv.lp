@@ -1,20 +1,14 @@
 // ZF.IntDiv — The Division Operators Div and Mod
-// Faithful SKELETON port of isabelle-src/IntDiv.thy.
-// Every definition is given; every lemma/theorem is stated and `admit`ted.
+// Port of isabelle-src/IntDiv.thy.
 // (Source: L. C. Paulson, ZF/IntDiv.thy.)
 //
-// BOOTSTRAP: posDivAlg/negDivAlg are `wfrec` over `measure(int*int, ...)`
-// (already available from OrderArith.lp).  Per Arith.lp's established
-// precedent for recursors built on an expensive-to-unfold combinator
-// (Vrec/transrec/wfrec all eagerly explode through trancl/eclose during
-// kernel conversion), they are declared as ABSTRACT symbols with a
-// defining *_def AXIOM rather than a `≔` body — the axiom IS the Isabelle
-// definition, faithfully.  `quorem`/`adjust`/`negateSnd`/`divAlg`/`zdiv`/
-// `zmod` are non-recursive combinators built from those two, so get plain
-// `≔` bodies.  Isabelle's pattern-matching lambdas `λ⟨a,b⟩. ...` are
-// unfolded directly via `fst`/`snd` (no polymorphic `split` at Prop-return
-// type is available in this port, and `posDivAlg`/`negDivAlg`'s recursor
-// step functions need it applied to a plain τι argument, not a Prop one).
+// Every definition is a declared constant plus an `X_def` axiom whose RHS
+// is Isabelle's body verbatim: posDivAlg/negDivAlg are `wfrec` over
+// `measure(int*int, ...)` (OrderArith.lp), and Isabelle's pattern-matching
+// lambdas `λ⟨a,b⟩. …` are `split(λa b. …)` — taken at the code ι ⤳ o
+// (quorem) or ι ⤳ ι (the wfrec step functions) where Isabelle's polymorphic
+// split is used at a function type. Private `*_fs` bridges below give the
+// fst/snd-unfolded forms the proofs work with.
 
 require open ZF.Bin ZF.OrderArith;
 
@@ -22,76 +16,85 @@ require open ZF.Bin ZF.OrderArith;
 // quorem, adjust
 // ===========================================================================
 
-// quorem(<a,b>,<q,r>) ≡
-//   a = b$*q $+ r ∧ (#0$<b ∧ #0$≤r ∧ r$<b | ¬(#0$<b) ∧ b$<r ∧ r$≤#0)
+// quorem ≡ λ⟨a,b⟩ ⟨q,r⟩.
+//   a = b$*q $+ r ∧ (#0$<b ∧ #0$≤r ∧ r$<b | ¬(#0$<b) ∧ b$<r ∧ r $≤ #0)
+// (λ⟨a,b⟩ ⟨q,r⟩. P is split(λa b. split(λq r. P)); the outer split returns a
+//  predicate, i.e. is taken at the code ι ⤳ o, exactly as Isabelle's
+//  polymorphic split at type i ⇒ o)
 constant symbol quorem (ab qr : τ ι) : Prop;
 constant symbol quorem_def (ab qr : τ ι) :
   π (quorem ab qr =
-     (fst ab = zadd (zmult (snd ab) (fst qr)) (snd qr) ∧
-      ((zless Int0 (snd ab) ∧ zle Int0 (snd qr) ∧ zless (snd qr) (snd ab)) ∨
-       (¬ (zless Int0 (snd ab)) ∧ zless (snd ab) (snd qr) ∧ zle (snd qr) Int0))));
+     @split (ι ⤳ o) (λ a b, @split o (λ q r,
+        a = zadd (zmult b q) r ∧
+        ((zless Int0 b ∧ zle Int0 r ∧ zless r b) ∨
+         (¬ (zless Int0 b) ∧ zless b r ∧ zle r Int0)))) ab qr);
 
-// adjust(b,<q,r>) ≡ if #0 $≤ r$-b then <#2$*q $+ #1,r$-b> else <#2$*q,r>
+// adjust(b) ≡ λ⟨q,r⟩. if #0 $≤ r$-b then <#2$*q $+ #1,r$-b> else <#2$*q,r>
 constant symbol adjust (b qr : τ ι) : τ ι;
 constant symbol adjust_def (b qr : τ ι) :
   π (adjust b qr =
-     If (zle Int0 (zdiff (snd qr) b))
-        (Pair (zadd (zmult Int2 (fst qr)) Int1) (zdiff (snd qr) b))
-        (Pair (zmult Int2 (fst qr)) (snd qr)));
+     split (λ q r,
+        If (zle Int0 (zdiff r b))
+           (Pair (zadd (zmult Int2 q) Int1) (zdiff r b))
+           (Pair (zmult Int2 q) r)) qr);
 
 // ===========================================================================
 // The division algorithm
 // ===========================================================================
 
 // posDivAlg(ab) ≡  -- for the case a≥0, b>0
-//   wfrec(measure(int*int, λ<a,b>. nat_of(a$-b$+#1)), ab,
-//         λ<a,b> f. if (a$<b | b$≤#0) then <#0,a> else adjust(b, f`<a,#2$*b>))
-symbol posDivAlg : τ ι → τ ι;
-// posDivAlg is a declared abstract symbol (no body), so this wfrec-unfolding
-// equation IS its Isabelle definition — a declared `_def` axiom per Arith.lp's
-// raw_div_def / Bin.lp's bin_rec_def precedent, not a provable lemma.
-symbol posDivAlg_def (ab : τ ι) :
+//   wfrec(measure(int*int, λ⟨a,b⟩. nat_of (a $- b $+ #1)), ab,
+//         λ⟨a,b⟩ f. if (a$<b | b$≤#0) then <#0,a> else adjust(b, f ` <a,#2$*b>))
+// (λ⟨a,b⟩ f. t is split(λa b f. t), a split at the code ι ⤳ ι)
+constant symbol posDivAlg (ab : τ ι) : τ ι;
+constant symbol posDivAlg_def (ab : τ ι) :
   π (posDivAlg ab =
      wfrec (measure (Sigma int (λ _, int))
-              (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1)))
+              (split (λ a b, nat_of (zadd (zdiff a b) Int1))))
        ab
-       (λ ab2 f,
-          If (zless (fst ab2) (snd ab2) ∨ zle (snd ab2) Int0)
-             (Pair Int0 (fst ab2))
-             (adjust (snd ab2) (fapply f (Pair (fst ab2) (zmult Int2 (snd ab2)))))));
+       (@split (ι ⤳ ι) (λ a b f,
+          If (zless a b ∨ zle b Int0)
+             (Pair Int0 a)
+             (adjust b (fapply f (Pair a (zmult Int2 b)))))));
 
 // negDivAlg(ab) ≡  -- for the case a<0, b>0
-//   wfrec(measure(int*int, λ<a,b>. nat_of($-a$-b)), ab,
-//         λ<a,b> f. if (#0$≤a$+b | b$≤#0) then <#-1,a$+b> else adjust(b, f`<a,#2$*b>))
-symbol negDivAlg : τ ι → τ ι;
-// negDivAlg is a declared abstract symbol (no body); this wfrec-unfolding
-// equation IS its Isabelle definition — a declared `_def` axiom, as posDivAlg_def.
-symbol negDivAlg_def (ab : τ ι) :
+//   wfrec(measure(int*int, λ⟨a,b⟩. nat_of ($- a $- b)), ab,
+//         λ⟨a,b⟩ f. if (#0 $≤ a$+b | b$≤#0) then <#-1,a$+b> else adjust(b, f ` <a,#2$*b>))
+constant symbol negDivAlg (ab : τ ι) : τ ι;
+constant symbol negDivAlg_def (ab : τ ι) :
   π (negDivAlg ab =
      wfrec (measure (Sigma int (λ _, int))
-              (λ p, nat_of (zdiff (zminus (fst p)) (snd p))))
+              (split (λ a b, nat_of (zdiff (zminus a) b))))
        ab
-       (λ ab2 f,
-          If (zle Int0 (zadd (fst ab2) (snd ab2)) ∨ zle (snd ab2) Int0)
-             (Pair NegInt1 (zadd (fst ab2) (snd ab2)))
-             (adjust (snd ab2) (fapply f (Pair (fst ab2) (zmult Int2 (snd ab2)))))));
+       (@split (ι ⤳ ι) (λ a b f,
+          If (zle Int0 (zadd a b) ∨ zle b Int0)
+             (Pair NegInt1 (zadd a b))
+             (adjust b (fapply f (Pair a (zmult Int2 b)))))));
 
-// negateSnd(<q,r>) ≡ <q, $-r>
+// negateSnd ≡ λ⟨q,r⟩. <q, $-r>
 constant symbol negateSnd (qr : τ ι) : τ ι;
 constant symbol negateSnd_def (qr : τ ι) :
-  π (negateSnd qr = Pair (fst qr) (zminus (snd qr)));
+  π (negateSnd qr = split (λ q r, Pair q (zminus r)) qr);
 
 // The full division algorithm considers all possible signs for a,b,
 // including the special case a=0, b<0, because negDivAlg requires a<0.
+// divAlg ≡ λ⟨a,b⟩. if #0 $≤ a then
+//                    if #0 $≤ b then posDivAlg (⟨a,b⟩)
+//                    else if a=#0 then <#0,#0>
+//                         else negateSnd (negDivAlg (<$-a,$-b>))
+//                  else
+//                    if #0$<b then negDivAlg (⟨a,b⟩)
+//                    else         negateSnd (posDivAlg (<$-a,$-b>))
 constant symbol divAlg (ab : τ ι) : τ ι;
 constant symbol divAlg_def (ab : τ ι) :
   π (divAlg ab =
-     If (zle Int0 (fst ab))
-        (If (zle Int0 (snd ab)) (posDivAlg ab)
-           (If (fst ab = Int0) (Pair Int0 Int0)
-              (negateSnd (negDivAlg (Pair (zminus (fst ab)) (zminus (snd ab)))))))
-        (If (zless Int0 (snd ab)) (negDivAlg ab)
-           (negateSnd (posDivAlg (Pair (zminus (fst ab)) (zminus (snd ab)))))));
+     split (λ a b,
+        If (zle Int0 a)
+           (If (zle Int0 b) (posDivAlg (Pair a b))
+              (If (a = Int0) (Pair Int0 Int0)
+                 (negateSnd (negDivAlg (Pair (zminus a) (zminus b))))))
+           (If (zless Int0 b) (negDivAlg (Pair a b))
+              (negateSnd (posDivAlg (Pair (zminus a) (zminus b)))))) ab);
 
 constant symbol zdiv (a b : τ ι) : τ ι;
 constant symbol zdiv_def (a b : τ ι) :
@@ -102,6 +105,52 @@ constant symbol zmod (a b : τ ι) : τ ι;
 constant symbol zmod_def (a b : τ ι) :
   π (zmod a b = snd (divAlg (Pair (intify a) (intify b))));
 notation zmod infix left 70;
+
+// ===========================================================================
+// port-internal helpers: the definitions above with `split` unfolded to
+// fst/snd (split_def) — the form the proofs below work with
+// ===========================================================================
+
+private opaque symbol quorem_fs (ab qr : τ ι) :
+  π (quorem ab qr =
+     (fst ab = zadd (zmult (snd ab) (fst qr)) (snd qr) ∧
+      ((zless Int0 (snd ab) ∧ zle Int0 (snd qr) ∧ zless (snd qr) (snd ab)) ∨
+       (¬ (zless Int0 (snd ab)) ∧ zless (snd ab) (snd qr) ∧ zle (snd qr) Int0)))) ≔
+begin
+  assume ab qr;
+  rewrite quorem_def;
+  rewrite split_def; simplify rule off; rewrite split_def; reflexivity
+end;
+
+private opaque symbol adjust_fs (b qr : τ ι) :
+  π (adjust b qr =
+     If (zle Int0 (zdiff (snd qr) b))
+        (Pair (zadd (zmult Int2 (fst qr)) Int1) (zdiff (snd qr) b))
+        (Pair (zmult Int2 (fst qr)) (snd qr))) ≔
+begin
+  assume b qr;
+  rewrite adjust_def; rewrite split_def; reflexivity
+end;
+
+private opaque symbol negateSnd_fs (qr : τ ι) :
+  π (negateSnd qr = Pair (fst qr) (zminus (snd qr))) ≔
+begin
+  assume qr;
+  rewrite negateSnd_def; rewrite split_def; reflexivity
+end;
+
+private opaque symbol divAlg_fs (ab : τ ι) :
+  π (divAlg ab =
+     If (zle Int0 (fst ab))
+        (If (zle Int0 (snd ab)) (posDivAlg (Pair (fst ab) (snd ab)))
+           (If (fst ab = Int0) (Pair Int0 Int0)
+              (negateSnd (negDivAlg (Pair (zminus (fst ab)) (zminus (snd ab)))))))
+        (If (zless Int0 (snd ab)) (negDivAlg (Pair (fst ab) (snd ab)))
+           (negateSnd (posDivAlg (Pair (zminus (fst ab)) (zminus (snd ab))))))) ≔
+begin
+  assume ab;
+  rewrite divAlg_def; rewrite split_def; reflexivity
+end;
 
 // ===========================================================================
 // port-internal helpers: intify book-keeping (used throughout below)
@@ -1006,7 +1055,7 @@ begin
   have hu : π (fst (Pair a b) = zadd (zmult (snd (Pair a b)) (fst qr)) (snd qr) ∧
     ((zless Int0 (snd (Pair a b)) ∧ zle Int0 (snd qr) ∧ zless (snd qr) (snd (Pair a b))) ∨
      (¬ (zless Int0 (snd (Pair a b))) ∧ zless (snd (Pair a b)) (snd qr) ∧ zle (snd qr) Int0)))
-    { refine ind_eq (eq_sym (quorem_def (Pair a b) qr)) (λ p, p) hq };
+    { refine ind_eq (eq_sym (quorem_fs (Pair a b) qr)) (λ p, p) hq };
   have hu_s : π (fst (Pair a b) = zadd (zmult b (fst qr)) (snd qr) ∧
     ((zless Int0 b ∧ zle Int0 (snd qr) ∧ zless (snd qr) b) ∨
      (¬ (zless Int0 b) ∧ zless b (snd qr) ∧ zle (snd qr) Int0)))
@@ -1028,7 +1077,7 @@ private opaque symbol quoremI (a b q r : τ ι) :
   π (quorem (Pair a b) (Pair q r)) ≔
 begin
   assume a b q r heq hdisj;
-  rewrite quorem_def;
+  rewrite quorem_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   refine ∧ᵢ heq hdisj
 end;
@@ -1133,7 +1182,7 @@ opaque symbol adjust_eq (b q r : τ ι) :
         (Pair (zmult Int2 q) r)) ≔
 begin
   assume b q r;
-  rewrite adjust_def;
+  rewrite adjust_fs;
   rewrite fst_conv;
   rewrite snd_conv;
   reflexivity
@@ -1145,7 +1194,7 @@ private opaque symbol adjust_type (b qr : τ ι) :
   π (qr ∈ Sigma int (λ _, int)) → π (adjust b qr ∈ Sigma int (λ _, int)) ≔
 begin
   assume b qr hqr;
-  rewrite adjust_def;
+  rewrite adjust_fs;
   refine ∨ₑ (em (zle Int0 (zdiff (snd qr) b))) _ _
   { assume h;
     rewrite (if_P (zle Int0 (zdiff (snd qr) b)) _ _ h);
@@ -1187,68 +1236,56 @@ begin
     refine ∧ₑ₂ (zminus_zless_zminus (zmult Int2 b) b) hb2 }
 end;
 
-// posDivAlg_unfold = def_wfrec [OF posDivAlg_def wf_measure]
+// posDivAlg_unfold = def_wfrec [OF posDivAlg_def wf_measure]:
+//   posDivAlg(ab) = (λ⟨a,b⟩ f. …)(ab, λx∈measure(…)-``{ab}. posDivAlg(x))
 opaque symbol posDivAlg_unfold (ab : τ ι) :
+  π (posDivAlg ab =
+     (@split (ι ⤳ ι) (λ a b f,
+        If (zless a b ∨ zle b Int0) (Pair Int0 a)
+           (adjust b (fapply f (Pair a (zmult Int2 b))))))
+       ab
+       (Lambda (vimage_singleton
+                  (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zadd (zdiff a b) Int1)))) ab)
+          (λ x, posDivAlg x))) ≔
+begin
+  assume ab;
+  rewrite posDivAlg_def;
+  rewrite (wfrec_eq
+    (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zadd (zdiff a b) Int1))))
+    ab
+    (@split (ι ⤳ ι) (λ a b f,
+        If (zless a b ∨ zle b Int0) (Pair Int0 a)
+           (adjust b (fapply f (Pair a (zmult Int2 b))))))
+    (wf_measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zadd (zdiff a b) Int1)))));
+  have hlam :
+    π (Lambda (vimage_singleton (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zadd (zdiff a b) Int1)))) ab)
+         (λ x, wfrec (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zadd (zdiff a b) Int1)))) x
+           (@split (ι ⤳ ι) (λ a b f,
+        If (zless a b ∨ zle b Int0) (Pair Int0 a)
+           (adjust b (fapply f (Pair a (zmult Int2 b)))))))
+       = Lambda (vimage_singleton (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zadd (zdiff a b) Int1)))) ab) (λ x, posDivAlg x))
+    { refine lam_cong _ _ _ (λ x, posDivAlg x) (eq_refl _) _;
+      assume x hx;
+      rewrite posDivAlg_def;
+      reflexivity };
+  rewrite hlam;
+  reflexivity
+end;
+
+// port-internal: posDivAlg_unfold with the step function's split unfolded
+private opaque symbol posDivAlg_unfold_fs (ab : τ ι) :
   π (posDivAlg ab =
      If (zless (fst ab) (snd ab) ∨ zle (snd ab) Int0)
         (Pair Int0 (fst ab))
         (adjust (snd ab)
            (fapply (Lambda (vimage_singleton
-                       (measure (Sigma int (λ _, int))
-                          (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1))) ab)
+                       (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zadd (zdiff a b) Int1)))) ab)
                      (λ x, posDivAlg x))
                    (Pair (fst ab) (zmult Int2 (snd ab)))))) ≔
 begin
   assume ab;
-  rewrite posDivAlg_def;
-  rewrite (wfrec_eq
-    (measure (Sigma int (λ _, int))
-       (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1)))
-    ab
-    (λ ab2 f,
-       If (zless (fst ab2) (snd ab2) ∨ zle (snd ab2) Int0)
-          (Pair Int0 (fst ab2))
-          (adjust (snd ab2) (fapply f (Pair (fst ab2) (zmult Int2 (snd ab2))))))
-    (wf_measure (Sigma int (λ _, int))
-       (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1))));
-  simplify rule off;
-  have hlam :
-    π (Lambda (vimage_singleton
-                 (measure (Sigma int (λ _, int))
-                    (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1))) ab)
-         (λ x, wfrec
-                 (measure (Sigma int (λ _, int))
-                    (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1)))
-                 x
-                 (λ ab2 f,
-                    If (zless (fst ab2) (snd ab2) ∨ zle (snd ab2) Int0)
-                       (Pair Int0 (fst ab2))
-                       (adjust (snd ab2) (fapply f (Pair (fst ab2) (zmult Int2 (snd ab2)))))))
-       = Lambda (vimage_singleton
-                   (measure (Sigma int (λ _, int))
-                      (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1))) ab)
-           (λ x, posDivAlg x))
-    { refine lam_cong
-        (vimage_singleton
-           (measure (Sigma int (λ _, int))
-              (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1))) ab)
-        (vimage_singleton
-           (measure (Sigma int (λ _, int))
-              (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1))) ab)
-        (λ x, wfrec
-                (measure (Sigma int (λ _, int))
-                   (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1)))
-                x
-                (λ ab2 f,
-                   If (zless (fst ab2) (snd ab2) ∨ zle (snd ab2) Int0)
-                      (Pair Int0 (fst ab2))
-                      (adjust (snd ab2) (fapply f (Pair (fst ab2) (zmult Int2 (snd ab2)))))))
-        (λ x, posDivAlg x)
-        (eq_refl _) _;
-      assume x hx;
-      rewrite posDivAlg_def;
-      reflexivity };
-  rewrite hlam;
+  refine eq_trans (posDivAlg_unfold ab) _;
+  rewrite split_def;
   reflexivity
 end;
 
@@ -1258,7 +1295,7 @@ opaque symbol posDivAlg_eqn (a b : τ ι) :
      If (zless a b) (Pair Int0 a) (adjust b (posDivAlg (Pair a (zmult Int2 b))))) ≔
 begin
   assume a b hb ha hb_int;
-  rewrite posDivAlg_unfold;
+  rewrite posDivAlg_unfold_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   refine ∨ₑ (em (zless a b)) _ _
   { assume h1;
@@ -1274,26 +1311,27 @@ begin
     rewrite (if_not_P (zless a b) _ _ h2);
     have hmem : π (Pair a (zmult Int2 b) ∈
         vimage_singleton
-          (measure (Sigma int (λ _, int)) (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1)))
+          (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zadd (zdiff a b) Int1))))
           (Pair a b))
       { refine vimage_singletonI (Pair a (zmult Int2 b)) (Pair a b)
-          (measure (Sigma int (λ _, int)) (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1))) _;
+          (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zadd (zdiff a b) Int1)))) _;
         refine ∧ₑ₂ (measure_iff (Sigma int (λ _, int))
-          (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1))
+          (split (λ a b, nat_of (zadd (zdiff a b) Int1)))
           (Pair a (zmult Int2 b)) (Pair a b)) _;
         refine ∧ᵢ (SigmaI a (zmult Int2 b) int (λ _, int) ha (zmult_type Int2 b))
               (∧ᵢ (SigmaI a b int (λ _, int) ha hb_int) _);
+        rewrite split_def; rewrite split_def; simplify rule off;
         repeat orelse rewrite fst_conv rewrite snd_conv;
         refine posDivAlg_termination a b hb h2 };
     have hbeta : π (fapply (Lambda
           (vimage_singleton
-            (measure (Sigma int (λ _, int)) (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1)))
+            (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zadd (zdiff a b) Int1))))
             (Pair a b))
           (λ x, posDivAlg x)) (Pair a (zmult Int2 b))
         = posDivAlg (Pair a (zmult Int2 b)))
       { refine beta
           (vimage_singleton
-            (measure (Sigma int (λ _, int)) (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1)))
+            (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zadd (zdiff a b) Int1))))
             (Pair a b))
           (λ x, posDivAlg x) (Pair a (zmult Int2 b)) hmem };
     rewrite hbeta;
@@ -1309,10 +1347,10 @@ opaque symbol posDivAlg_induct_lemma (P : τ ι → Prop) (u v : τ ι) :
 begin
   assume P u v prem huv;
   refine wf_induct
-    (measure (Sigma int (λ _, int)) (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1)))
+    (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zadd (zdiff a b) Int1))))
     (λ z, z ∈ Sigma int (λ _, int) ⇒ P z)
     (Pair u v)
-    (wf_measure (Sigma int (λ _, int)) (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1)))
+    (wf_measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zadd (zdiff a b) Int1))))
     _
     huv;
   assume x hpred hxA;
@@ -1328,11 +1366,12 @@ begin
   have hyA : π (Pair (fst x) (zmult Int2 (snd x)) ∈ Sigma int (λ _, int))
     { refine SigmaI (fst x) (zmult Int2 (snd x)) int (λ _, int) hfx (zmult_type Int2 (snd x)) };
   have hyr : π (Pair (Pair (fst x) (zmult Int2 (snd x))) x ∈
-      measure (Sigma int (λ _, int)) (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1)))
+      measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zadd (zdiff a b) Int1))))
     { refine ∧ₑ₂ (measure_iff (Sigma int (λ _, int))
-        (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1))
+        (split (λ a b, nat_of (zadd (zdiff a b) Int1)))
         (Pair (fst x) (zmult Int2 (snd x))) x) _;
       refine ∧ᵢ hyA (∧ᵢ hxA _);
+      rewrite split_def; rewrite split_def; simplify rule off;
       repeat orelse rewrite fst_conv rewrite snd_conv;
       refine posDivAlg_termination (fst x) (snd x) hb' hnlt };
   refine hpred (Pair (fst x) (zmult Int2 (snd x))) hyr hyA
@@ -1697,7 +1736,7 @@ begin
       refine adjust_type b2 (posDivAlg (Pair a2 (zmult Int2 b2))) (ih hncond) } }
   { assume hnpos;
     have hble : π (zle b2 Int0) { refine ∧ₑ₁ (not_zless_iff_zle Int0 b2) hnpos };
-    rewrite posDivAlg_unfold;
+    rewrite posDivAlg_unfold_fs;
     repeat orelse rewrite fst_conv rewrite snd_conv;
     rewrite (if_P (zless a2 b2 ∨ zle b2 Int0) _ _ (∨ᵢ₂ hble));
     refine SigmaI Int0 a2 int (λ _, int) Int0_in_int ha2 }
@@ -1776,7 +1815,7 @@ private opaque symbol quorem_posI (a b q r : τ ι) :
   π (quorem (Pair a b) (Pair q r)) ≔
 begin
   assume a b q r heq hpos hr0 hrb;
-  rewrite quorem_def;
+  rewrite quorem_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   refine ∧ᵢ heq (∨ᵢ₁ (∧ᵢ hpos (∧ᵢ hr0 hrb)))
 end;
@@ -1791,7 +1830,7 @@ begin
   have hu : π (fst (Pair a b) = zadd (zmult (snd (Pair a b)) (fst qr)) (snd qr) ∧
     ((zless Int0 (snd (Pair a b)) ∧ zle Int0 (snd qr) ∧ zless (snd qr) (snd (Pair a b))) ∨
      (¬ (zless Int0 (snd (Pair a b))) ∧ zless (snd (Pair a b)) (snd qr) ∧ zle (snd qr) Int0)))
-    { refine ind_eq (eq_sym (quorem_def (Pair a b) qr)) (λ p, p) hq };
+    { refine ind_eq (eq_sym (quorem_fs (Pair a b) qr)) (λ p, p) hq };
   have hu_s : π (fst (Pair a b) = zadd (zmult b (fst qr)) (snd qr) ∧
     ((zless Int0 b ∧ zle Int0 (snd qr) ∧ zless (snd qr) b) ∨
      (¬ (zless Int0 b) ∧ zless b (snd qr) ∧ zle (snd qr) Int0)))
@@ -1855,7 +1894,7 @@ begin
     have hr0 : π (zle Int0 (snd (posDivAlg (Pair a2 (zmult Int2 b2))))) { refine ∧ₑ₁ (∧ₑ₂ hqrE) };
     have hrb2 : π (zless (snd (posDivAlg (Pair a2 (zmult Int2 b2)))) (zmult Int2 b2))
       { refine ∧ₑ₂ (∧ₑ₂ hqrE) };
-    rewrite (adjust_def b2 (posDivAlg (Pair a2 (zmult Int2 b2))));
+    rewrite (adjust_fs b2 (posDivAlg (Pair a2 (zmult Int2 b2))));
     refine ∨ₑ (em (zle Int0 (zdiff (snd (posDivAlg (Pair a2 (zmult Int2 b2)))) b2))) _ _
     { assume hle_rb;
       rewrite (if_P (zle Int0 (zdiff (snd (posDivAlg (Pair a2 (zmult Int2 b2)))) b2)) _ _ hle_rb);
@@ -1925,68 +1964,56 @@ begin
     refine ∧ₑ₂ (zminus_zless_zminus (zmult Int2 b) b) hb2 }
 end;
 
-// negDivAlg_unfold = def_wfrec [OF negDivAlg_def wf_measure]
+// negDivAlg_unfold = def_wfrec [OF negDivAlg_def wf_measure]:
+//   negDivAlg(ab) = (λ⟨a,b⟩ f. …)(ab, λx∈measure(…)-``{ab}. negDivAlg(x))
 opaque symbol negDivAlg_unfold (ab : τ ι) :
+  π (negDivAlg ab =
+     (@split (ι ⤳ ι) (λ a b f,
+        If (zle Int0 (zadd a b) ∨ zle b Int0) (Pair NegInt1 (zadd a b))
+           (adjust b (fapply f (Pair a (zmult Int2 b))))))
+       ab
+       (Lambda (vimage_singleton
+                  (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zdiff (zminus a) b)))) ab)
+          (λ x, negDivAlg x))) ≔
+begin
+  assume ab;
+  rewrite negDivAlg_def;
+  rewrite (wfrec_eq
+    (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zdiff (zminus a) b))))
+    ab
+    (@split (ι ⤳ ι) (λ a b f,
+        If (zle Int0 (zadd a b) ∨ zle b Int0) (Pair NegInt1 (zadd a b))
+           (adjust b (fapply f (Pair a (zmult Int2 b))))))
+    (wf_measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zdiff (zminus a) b)))));
+  have hlam :
+    π (Lambda (vimage_singleton (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zdiff (zminus a) b)))) ab)
+         (λ x, wfrec (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zdiff (zminus a) b)))) x
+           (@split (ι ⤳ ι) (λ a b f,
+        If (zle Int0 (zadd a b) ∨ zle b Int0) (Pair NegInt1 (zadd a b))
+           (adjust b (fapply f (Pair a (zmult Int2 b)))))))
+       = Lambda (vimage_singleton (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zdiff (zminus a) b)))) ab) (λ x, negDivAlg x))
+    { refine lam_cong _ _ _ (λ x, negDivAlg x) (eq_refl _) _;
+      assume x hx;
+      rewrite negDivAlg_def;
+      reflexivity };
+  rewrite hlam;
+  reflexivity
+end;
+
+// port-internal: negDivAlg_unfold with the step function's split unfolded
+private opaque symbol negDivAlg_unfold_fs (ab : τ ι) :
   π (negDivAlg ab =
      If (zle Int0 (zadd (fst ab) (snd ab)) ∨ zle (snd ab) Int0)
         (Pair NegInt1 (zadd (fst ab) (snd ab)))
         (adjust (snd ab)
            (fapply (Lambda (vimage_singleton
-                       (measure (Sigma int (λ _, int))
-                          (λ p, nat_of (zdiff (zminus (fst p)) (snd p)))) ab)
+                       (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zdiff (zminus a) b)))) ab)
                      (λ x, negDivAlg x))
                    (Pair (fst ab) (zmult Int2 (snd ab)))))) ≔
 begin
   assume ab;
-  rewrite negDivAlg_def;
-  rewrite (wfrec_eq
-    (measure (Sigma int (λ _, int))
-       (λ p, nat_of (zdiff (zminus (fst p)) (snd p))))
-    ab
-    (λ ab2 f,
-       If (zle Int0 (zadd (fst ab2) (snd ab2)) ∨ zle (snd ab2) Int0)
-          (Pair NegInt1 (zadd (fst ab2) (snd ab2)))
-          (adjust (snd ab2) (fapply f (Pair (fst ab2) (zmult Int2 (snd ab2))))))
-    (wf_measure (Sigma int (λ _, int))
-       (λ p, nat_of (zdiff (zminus (fst p)) (snd p)))));
-  simplify rule off;
-  have hlam :
-    π (Lambda (vimage_singleton
-                 (measure (Sigma int (λ _, int))
-                    (λ p, nat_of (zdiff (zminus (fst p)) (snd p)))) ab)
-         (λ x, wfrec
-                 (measure (Sigma int (λ _, int))
-                    (λ p, nat_of (zdiff (zminus (fst p)) (snd p))))
-                 x
-                 (λ ab2 f,
-                    If (zle Int0 (zadd (fst ab2) (snd ab2)) ∨ zle (snd ab2) Int0)
-                       (Pair NegInt1 (zadd (fst ab2) (snd ab2)))
-                       (adjust (snd ab2) (fapply f (Pair (fst ab2) (zmult Int2 (snd ab2)))))))
-       = Lambda (vimage_singleton
-                   (measure (Sigma int (λ _, int))
-                      (λ p, nat_of (zdiff (zminus (fst p)) (snd p)))) ab)
-           (λ x, negDivAlg x))
-    { refine lam_cong
-        (vimage_singleton
-           (measure (Sigma int (λ _, int))
-              (λ p, nat_of (zdiff (zminus (fst p)) (snd p)))) ab)
-        (vimage_singleton
-           (measure (Sigma int (λ _, int))
-              (λ p, nat_of (zdiff (zminus (fst p)) (snd p)))) ab)
-        (λ x, wfrec
-                (measure (Sigma int (λ _, int))
-                   (λ p, nat_of (zdiff (zminus (fst p)) (snd p))))
-                x
-                (λ ab2 f,
-                   If (zle Int0 (zadd (fst ab2) (snd ab2)) ∨ zle (snd ab2) Int0)
-                      (Pair NegInt1 (zadd (fst ab2) (snd ab2)))
-                      (adjust (snd ab2) (fapply f (Pair (fst ab2) (zmult Int2 (snd ab2)))))))
-        (λ x, negDivAlg x)
-        (eq_refl _) _;
-      assume x hx;
-      rewrite negDivAlg_def;
-      reflexivity };
-  rewrite hlam;
+  refine eq_trans (negDivAlg_unfold ab) _;
+  rewrite split_def;
   reflexivity
 end;
 
@@ -1997,7 +2024,7 @@ opaque symbol negDivAlg_eqn (a b : τ ι) :
         (adjust b (negDivAlg (Pair a (zmult Int2 b))))) ≔
 begin
   assume a b hb ha hb_int;
-  rewrite negDivAlg_unfold;
+  rewrite negDivAlg_unfold_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   refine ∨ₑ (em (zle Int0 (zadd a b))) _ _
   { assume h1;
@@ -2013,27 +2040,28 @@ begin
     rewrite (if_not_P (zle Int0 (zadd a b)) _ _ h2);
     have hmem : π (Pair a (zmult Int2 b) ∈
         vimage_singleton
-          (measure (Sigma int (λ _, int)) (λ p, nat_of (zdiff (zminus (fst p)) (snd p))))
+          (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zdiff (zminus a) b))))
           (Pair a b))
       { refine vimage_singletonI (Pair a (zmult Int2 b)) (Pair a b)
-          (measure (Sigma int (λ _, int)) (λ p, nat_of (zdiff (zminus (fst p)) (snd p)))) _;
+          (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zdiff (zminus a) b)))) _;
         refine ∧ₑ₂ (measure_iff (Sigma int (λ _, int))
-          (λ p, nat_of (zdiff (zminus (fst p)) (snd p)))
+          (split (λ a b, nat_of (zdiff (zminus a) b)))
           (Pair a (zmult Int2 b)) (Pair a b)) _;
         refine ∧ᵢ (SigmaI a (zmult Int2 b) int (λ _, int) ha (zmult_type Int2 b))
               (∧ᵢ (SigmaI a b int (λ _, int) ha hb_int) _);
+        rewrite split_def; rewrite split_def; simplify rule off;
         repeat orelse rewrite fst_conv rewrite snd_conv;
         refine negDivAlg_termination a b hb
           (∧ₑ₁ (not_zle_iff_zless Int0 (zadd a b)) h2) };
     have hbeta : π (fapply (Lambda
           (vimage_singleton
-            (measure (Sigma int (λ _, int)) (λ p, nat_of (zdiff (zminus (fst p)) (snd p))))
+            (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zdiff (zminus a) b))))
             (Pair a b))
           (λ x, negDivAlg x)) (Pair a (zmult Int2 b))
         = negDivAlg (Pair a (zmult Int2 b)))
       { refine beta
           (vimage_singleton
-            (measure (Sigma int (λ _, int)) (λ p, nat_of (zdiff (zminus (fst p)) (snd p))))
+            (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zdiff (zminus a) b))))
             (Pair a b))
           (λ x, negDivAlg x) (Pair a (zmult Int2 b)) hmem };
     rewrite hbeta;
@@ -2049,10 +2077,10 @@ opaque symbol negDivAlg_induct_lemma (P : τ ι → Prop) (u v : τ ι) :
 begin
   assume P u v prem huv;
   refine wf_induct
-    (measure (Sigma int (λ _, int)) (λ p, nat_of (zdiff (zminus (fst p)) (snd p))))
+    (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zdiff (zminus a) b))))
     (λ z, z ∈ Sigma int (λ _, int) ⇒ P z)
     (Pair u v)
-    (wf_measure (Sigma int (λ _, int)) (λ p, nat_of (zdiff (zminus (fst p)) (snd p))))
+    (wf_measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zdiff (zminus a) b))))
     _
     huv;
   assume x hpred hxA;
@@ -2071,11 +2099,12 @@ begin
   have hyA : π (Pair (fst x) (zmult Int2 (snd x)) ∈ Sigma int (λ _, int))
     { refine SigmaI (fst x) (zmult Int2 (snd x)) int (λ _, int) hfx (zmult_type Int2 (snd x)) };
   have hyr : π (Pair (Pair (fst x) (zmult Int2 (snd x))) x ∈
-      measure (Sigma int (λ _, int)) (λ p, nat_of (zdiff (zminus (fst p)) (snd p))))
+      measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zdiff (zminus a) b))))
     { refine ∧ₑ₂ (measure_iff (Sigma int (λ _, int))
-        (λ p, nat_of (zdiff (zminus (fst p)) (snd p)))
+        (split (λ a b, nat_of (zdiff (zminus a) b)))
         (Pair (fst x) (zmult Int2 (snd x))) x) _;
       refine ∧ᵢ hyA (∧ᵢ hxA _);
+      rewrite split_def; rewrite split_def; simplify rule off;
       repeat orelse rewrite fst_conv rewrite snd_conv;
       refine negDivAlg_termination (fst x) (snd x) hb' hab' };
   refine hpred (Pair (fst x) (zmult Int2 (snd x))) hyr hyA
@@ -2134,7 +2163,7 @@ begin
       refine adjust_type b2 (negDivAlg (Pair a2 (zmult Int2 b2))) (ih hncond) } }
   { assume hnpos;
     have hble : π (zle b2 Int0) { refine ∧ₑ₁ (not_zless_iff_zle Int0 b2) hnpos };
-    rewrite negDivAlg_unfold;
+    rewrite negDivAlg_unfold_fs;
     repeat orelse rewrite fst_conv rewrite snd_conv;
     rewrite (if_P (zle Int0 (zadd a2 b2) ∨ zle b2 Int0) _ _ (∨ᵢ₂ hble));
     refine SigmaI NegInt1 (zadd a2 b2) int (λ _, int) NegInt1_in_int (zadd_type a2 b2) }
@@ -2189,7 +2218,7 @@ begin
     have hr0 : π (zle Int0 (snd (negDivAlg (Pair a2 (zmult Int2 b2))))) { refine ∧ₑ₁ (∧ₑ₂ hqrE) };
     have hrb2 : π (zless (snd (negDivAlg (Pair a2 (zmult Int2 b2)))) (zmult Int2 b2))
       { refine ∧ₑ₂ (∧ₑ₂ hqrE) };
-    rewrite (adjust_def b2 (negDivAlg (Pair a2 (zmult Int2 b2))));
+    rewrite (adjust_fs b2 (negDivAlg (Pair a2 (zmult Int2 b2))));
     refine ∨ₑ (em (zle Int0 (zdiff (snd (negDivAlg (Pair a2 (zmult Int2 b2)))) b2))) _ _
     { assume hle_rb;
       rewrite (if_P (zle Int0 (zdiff (snd (negDivAlg (Pair a2 (zmult Int2 b2)))) b2)) _ _ hle_rb);
@@ -2234,7 +2263,7 @@ opaque symbol quorem_0 (b : τ ι) :
   π (b ≠ Int0) → π (b ∈ int) → π (quorem (Pair Int0 b) (Pair Int0 Int0)) ≔
 begin
   assume b hb0 hb;
-  rewrite quorem_def;
+  rewrite quorem_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   refine ∧ᵢ _ _
   { rewrite (zmult_0_right b);
@@ -2251,7 +2280,7 @@ opaque symbol posDivAlg_zero_divisor (a : τ ι) :
   π (posDivAlg (Pair a Int0) = Pair Int0 a) ≔
 begin
   assume a;
-  rewrite posDivAlg_unfold;
+  rewrite posDivAlg_unfold_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   rewrite (if_P (zless a Int0 ∨ zle Int0 Int0) _ _ (∨ᵢ₂ (zle_refl Int0)));
   reflexivity
@@ -2261,7 +2290,7 @@ opaque symbol posDivAlg_0 (b : τ ι) :
   π (posDivAlg (Pair Int0 b) = Pair Int0 Int0) ≔
 begin
   assume b;
-  rewrite posDivAlg_unfold;
+  rewrite posDivAlg_unfold_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   have hcond : π (zless Int0 b ∨ zle b Int0)
     { refine ∨ₑ (zless_linear Int0 b) _ _
@@ -2296,7 +2325,7 @@ opaque symbol negDivAlg_minus1 (b : τ ι) :
   π (negDivAlg (Pair NegInt1 b) = Pair NegInt1 (zdiff b Int1)) ≔
 begin
   assume b;
-  rewrite negDivAlg_unfold;
+  rewrite negDivAlg_unfold_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   have hcond : π (zle Int0 (zadd NegInt1 b) ∨ zle b Int0)
     { refine ∨ₑ (em (zle Int0 (zadd NegInt1 b))) _ _
@@ -2315,7 +2344,7 @@ opaque symbol negateSnd_eq (q r : τ ι) :
   π (negateSnd (Pair q r) = Pair q (zminus r)) ≔
 begin
   assume q r;
-  rewrite negateSnd_def;
+  rewrite negateSnd_fs;
   rewrite fst_conv;
   rewrite snd_conv;
   reflexivity
@@ -2325,7 +2354,7 @@ opaque symbol negateSnd_type (qr : τ ι) :
   π (qr ∈ Sigma int (λ _, int)) → π (negateSnd qr ∈ Sigma int (λ _, int)) ≔
 begin
   assume qr hqr;
-  rewrite negateSnd_def;
+  rewrite negateSnd_fs;
   refine SigmaI (fst qr) (zminus (snd qr)) int (λ _, int)
     (fst_type qr int (λ _, int) hqr)
     (zminus_type (snd qr))
@@ -2360,7 +2389,7 @@ begin
      ∧ ((zless Int0 (zminus b) ∧ zle Int0 (snd qr) ∧ zless (snd qr) (zminus b))
         ∨ (¬ (zless Int0 (zminus b)) ∧ zless (zminus b) (snd qr) ∧ zle (snd qr) Int0)))
     { refine quoremE (zminus a) (zminus b) qr hq };
-  rewrite (negateSnd_def qr);
+  rewrite (negateSnd_fs qr);
   refine quoremI a b (fst qr) (zminus (snd qr)) _ _
   { refine quorem_neg_eq a b (fst qr) (snd qr) ha (∧ₑ₁ hE) }
   { refine ∨ₑ (∧ₑ₂ hE) _ _
@@ -2405,7 +2434,7 @@ opaque symbol divAlg_correct (a b : τ ι) :
   π (quorem (Pair a b) (divAlg (Pair a b))) ≔
 begin
   assume a b hb0 ha hb;
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   refine ∨ₑ (em (zle Int0 a)) _ _
   { assume h1;
@@ -2463,7 +2492,7 @@ opaque symbol divAlg_type (a b : τ ι) :
   π (a ∈ int) → π (b ∈ int) → π (divAlg (Pair a b) ∈ Sigma int (λ _, int)) ≔
 begin
   assume a b ha hb;
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   refine ∨ₑ (em (zle Int0 a)) _ _
   { assume h1;
@@ -2564,7 +2593,7 @@ begin
   have hnn : π (¬ zless Int0 Int0) { assume hx; refine zless_not_sym Int0 Int0 hx hx };
   rewrite zdiv_def;
   rewrite (intify_ident Int0 Int0_in_int);
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   refine ∨ₑ (em (zle Int0 (intify a))) _ _
   { assume h;
@@ -2589,7 +2618,7 @@ begin
   have hnn : π (¬ zless Int0 Int0) { assume hx; refine zless_not_sym Int0 Int0 hx hx };
   rewrite zmod_def;
   rewrite (intify_ident Int0 Int0_in_int);
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   refine ∨ₑ (em (zle Int0 (intify a))) _ _
   { assume h;
@@ -3185,7 +3214,7 @@ begin
   assume b;
   rewrite zdiv_def;
   rewrite (intify_ident Int0 Int0_in_int);
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   rewrite (if_P (zle Int0 Int0) _ _ (zle_refl Int0));
   refine ∨ₑ (em (zle Int0 (intify b))) _ _
@@ -3206,7 +3235,7 @@ opaque symbol zdiv_eq_minus1 (b : τ ι) :
 begin
   assume b hb;
   rewrite zdiv_def;
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   have hnle : π (¬ zle Int0 (intify NegInt1))
     { refine ∧ₑ₂ (not_zle_iff_zless Int0 (intify NegInt1))
@@ -3225,7 +3254,7 @@ begin
   assume b;
   rewrite zmod_def;
   rewrite (intify_ident Int0 Int0_in_int);
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   rewrite (if_P (zle Int0 Int0) _ _ (zle_refl Int0));
   refine ∨ₑ (em (zle Int0 (intify b))) _ _
@@ -3246,7 +3275,7 @@ opaque symbol zdiv_minus1 (b : τ ι) :
 begin
   assume b hb;
   rewrite zdiv_def;
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   have hnle : π (¬ zle Int0 (intify NegInt1))
     { refine ∧ₑ₂ (not_zle_iff_zless Int0 (intify NegInt1))
@@ -3265,7 +3294,7 @@ opaque symbol zmod_minus1 (b : τ ι) :
 begin
   assume b hb;
   rewrite zmod_def;
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   have hnle : π (¬ zle Int0 (intify NegInt1))
     { refine ∧ₑ₂ (not_zle_iff_zless Int0 (intify NegInt1))
@@ -3287,7 +3316,7 @@ opaque symbol zdiv_pos_pos (a b : τ ι) :
 begin
   assume a b h1 h2;
   rewrite zdiv_def;
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   rewrite (if_P (zle Int0 (intify a)) _ _ (∧ₑ₂ (zle_intify2 Int0 a) (zless_imp_zle Int0 a h1)));
   rewrite (if_P (zle Int0 (intify b)) _ _ (∧ₑ₂ (zle_intify2 Int0 b) h2));
@@ -3300,7 +3329,7 @@ opaque symbol zmod_pos_pos (a b : τ ι) :
 begin
   assume a b h1 h2;
   rewrite zmod_def;
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   rewrite (if_P (zle Int0 (intify a)) _ _ (∧ₑ₂ (zle_intify2 Int0 a) (zless_imp_zle Int0 a h1)));
   rewrite (if_P (zle Int0 (intify b)) _ _ (∧ₑ₂ (zle_intify2 Int0 b) h2));
@@ -3315,7 +3344,7 @@ opaque symbol zdiv_neg_pos (a b : τ ι) :
 begin
   assume a b h1 h2;
   rewrite zdiv_def;
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   rewrite (if_not_P (zle Int0 (intify a)) _ _
     (∧ₑ₂ (not_zle_iff_zless Int0 (intify a)) (∧ₑ₂ (zless_intify1 a Int0) h1)));
@@ -3329,7 +3358,7 @@ opaque symbol zmod_neg_pos (a b : τ ι) :
 begin
   assume a b h1 h2;
   rewrite zmod_def;
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   rewrite (if_not_P (zle Int0 (intify a)) _ _
     (∧ₑ₂ (not_zle_iff_zless Int0 (intify a)) (∧ₑ₂ (zless_intify1 a Int0) h1)));
@@ -3345,7 +3374,7 @@ opaque symbol zdiv_pos_neg (a b : τ ι) :
 begin
   assume a b h1 h2;
   rewrite zdiv_def;
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   rewrite (if_P (zle Int0 (intify a)) _ _ (∧ₑ₂ (zle_intify2 Int0 a) (zless_imp_zle Int0 a h1)));
   rewrite (if_not_P (zle Int0 (intify b)) _ _
@@ -3367,7 +3396,7 @@ opaque symbol zmod_pos_neg (a b : τ ι) :
 begin
   assume a b h1 h2;
   rewrite zmod_def;
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   rewrite (if_P (zle Int0 (intify a)) _ _ (∧ₑ₂ (zle_intify2 Int0 a) (zless_imp_zle Int0 a h1)));
   rewrite (if_not_P (zle Int0 (intify b)) _ _
@@ -3391,7 +3420,7 @@ opaque symbol zdiv_neg_neg (a b : τ ι) :
 begin
   assume a b h1 h2;
   rewrite zdiv_def;
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   rewrite (if_not_P (zle Int0 (intify a)) _ _
     (∧ₑ₂ (not_zle_iff_zless Int0 (intify a)) (∧ₑ₂ (zless_intify1 a Int0) h1)));
@@ -3408,7 +3437,7 @@ opaque symbol zmod_neg_neg (a b : τ ι) :
 begin
   assume a b h1 h2;
   rewrite zmod_def;
-  rewrite divAlg_def;
+  rewrite divAlg_fs;
   repeat orelse rewrite fst_conv rewrite snd_conv;
   rewrite (if_not_P (zle Int0 (intify a)) _ _
     (∧ₑ₂ (not_zle_iff_zless Int0 (intify a)) (∧ₑ₂ (zless_intify1 a Int0) h1)));
