@@ -149,7 +149,7 @@ private opaque symbol TFin_bnd_mono (S next : τ ι) :
     (`∃ (Y : τ ι), Y ∈ Pow X ∧ z = Union Y)))) ≔
 begin
   assume S next;
-  refine bnd_monoI (Pow S) (λ X, Collect (Pow S) (λ z,
+  refine bnd_monoI_sub (Pow S) (λ X, Collect (Pow S) (λ z,
     (next ∈ increasing S ∧ `∃ (x : τ ι), x ∈ X ∧ z = fapply next x) ∨
     (`∃ (Y : τ ι), Y ∈ Pow X ∧ z = Union Y))) _ _
   { refine Collect_subset (Pow S) (λ z,
@@ -262,9 +262,9 @@ opaque symbol TFin_induct (S next n : τ ι) (P : τ ι → Prop) :
   π (P n) ≔
 begin
   assume S next n P hn hnext hunion;
-  refine induct (Pow S) n (λ X, Collect (Pow S) (λ z,
+  refine induct (Pow S) (λ X, Collect (Pow S) (λ z,
     (next ∈ increasing S ∧ `∃ (x : τ ι), x ∈ X ∧ z = fapply next x) ∨
-    (`∃ (Y : τ ι), Y ∈ Pow X ∧ z = Union Y))) P hn (TFin_bnd_mono S next) _;
+    (`∃ (Y : τ ι), Y ∈ Pow X ∧ z = Union Y))) n P (TFin_bnd_mono S next) hn _;
   assume w hw;
   have hdisj : π ((next ∈ increasing S ∧
                    `∃ (x : τ ι), x ∈ Collect (TFin S next) P ∧ w = fapply next x) ∨

@@ -57,7 +57,7 @@ opaque symbol decomp_bnd_mono (X g Y f : τ ι) :
   π (bnd_mono X (λ W, Diff X (Image g (Diff Y (Image f W))))) ≔
 begin
   assume X g Y f;
-  refine bnd_monoI X (λ W, Diff X (Image g (Diff Y (Image f W)))) _ _
+  refine bnd_monoI_sub X (λ W, Diff X (Image g (Diff Y (Image f W)))) _ _
   { assume z hz; refine DiffD1 z X (Image g (Diff Y (Image f X))) hz }
   { assume W1 W2 hW12 hW2X z hz;
     have hzX : π (z ∈ X) { refine DiffD1 z X (Image g (Diff Y (Image f W1))) hz };

@@ -25,7 +25,7 @@ constant symbol omega_def :
 opaque symbol nat_bnd_mono :
   π (bnd_mono Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i)))) ≔
 begin
-  refine bnd_monoI Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i))) _ _
+  refine bnd_monoI_sub Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i))) _ _
   { assume x hx;
     refine ∨ₑ (UnD x (singleton empty) (RepFun Inf (λ i, succ i)) hx) _ _
     { assume h0; rewrite singletonD x empty h0; refine ∧ₑ₁ infinity }
@@ -144,8 +144,7 @@ begin
   assume P hbase hstep x hx;
   have hxl : π (x ∈ lfp Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i))))
     { refine ind_eq (eq_sym omega_def) (λ w, x ∈ w) hx };
-  refine induct Inf x (λ X, Un (singleton empty) (RepFun X (λ i, succ i))) P
-    hxl nat_bnd_mono _;
+  refine induct Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i))) x P nat_bnd_mono hxl _;
   assume y hy;
   refine ∨ₑ (UnD y (singleton empty)
     (RepFun (Collect (lfp Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i)))) P)

@@ -644,8 +644,7 @@ begin
   have hab' : π (Pair a b ∈ lfp (Sigma (field r) (λ _, field r))
                                 (λ s, Un (id_rel (field r)) (rcomp r s)))
     { refine ind_eq (eq_sym (rtrancl_def_diag r)) (λ w, Pair a b ∈ w) hab };
-  refine induct (Sigma (field r) (λ _, field r)) (Pair a b)
-    (λ s, Un (id_rel (field r)) (rcomp r s)) P hab' (rtrancl_bnd_mono_diag r) _;
+  refine induct (Sigma (field r) (λ _, field r)) (λ s, Un (id_rel (field r)) (rcomp r s)) (Pair a b) P (rtrancl_bnd_mono_diag r) hab' _;
   assume p hp;
   have hp' : π (p ∈ Un (id_rel (field r))
       (rcomp r (Collect (lfp (Sigma (field r) (λ _, field r))

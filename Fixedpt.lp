@@ -56,11 +56,9 @@ end;
 // Monotone operators
 // ===========================================================================
 
-// bnd_monoI. NOTE: Isabelle's second premise is
-//   ⋀W X. ⟦W<=D; X<=D; W<=X⟧ ⟹ h(W) ⊆ h(X)
-// (it may also assume W ⊆ D); this port's premise lacks `W ⊆ D`. Kept as is
-// because Bin/Cardinal/Zorn apply it in this form.
-opaque symbol bnd_monoI (D : τ ι) (h : τ ι → τ ι) :
+// bnd_monoI_sub (port helper): bnd_monoI with the monotonicity premise
+// stated without the (derivable) `W ⊆ D`; Isabelle's bnd_monoI follows.
+opaque symbol bnd_monoI_sub (D : τ ι) (h : τ ι → τ ι) :
   π (h D ⊆ D) →
   (Π (W X : τ ι), π (W ⊆ X) → π (X ⊆ D) → π (h W ⊆ h X)) →
   π (bnd_mono D h) ≔
@@ -71,6 +69,19 @@ begin
   assume W X hWX hXD;
   refine h2 W X hWX hXD
 end;
+
+// bnd_monoI: ⟦h(D) ⊆ D; ⋀W X. ⟦W ⊆ D; X ⊆ D; W ⊆ X⟧ ⟹ h(W) ⊆ h(X)⟧ ⟹ bnd_mono(D,h)
+opaque symbol bnd_monoI (D : τ ι) (h : τ ι → τ ι) :
+  π (h D ⊆ D) →
+  (Π (W X : τ ι), π (W ⊆ D) → π (X ⊆ D) → π (W ⊆ X) → π (h W ⊆ h X)) →
+  π (bnd_mono D h) ≔
+begin
+  assume D h h1 h2;
+  refine bnd_monoI_sub D h h1 _;
+  assume W X hWX hXD;
+  refine h2 W X (subset_trans W X D hWX hXD) hXD hWX
+end;
+
 
 // bnd_mono(D,h) ⟹ h(D) ⊆ D
 opaque symbol bnd_monoD1 (D : τ ι) (h : τ ι → τ ι) :
@@ -283,15 +294,13 @@ end;
 
 // induct (Fixedpt.thy): the induction principle for lfp
 //   ⟦bnd_mono(D,h); a ∈ lfp(D,h); ⋀x. x ∈ h(Collect(lfp(D,h),P)) ⟹ P(x)⟧ ⟹ P(a)
-// NOTE: the first two premises are in swapped order w.r.t. Isabelle; kept as
-// is because Bin/Zorn apply it in this form.
-opaque symbol induct (D b : τ ι) (h : τ ι → τ ι) (P : τ ι → Prop) :
-  π (b ∈ lfp D h) →
+opaque symbol induct (D : τ ι) (h : τ ι → τ ι) (b : τ ι) (P : τ ι → Prop) :
   π (bnd_mono D h) →
+  π (b ∈ lfp D h) →
   (Π (x : τ ι), π (x ∈ h (Collect (lfp D h) P)) → π (P x)) →
   π (P b) ≔
 begin
-  assume D b h P hb hm hstep;
+  assume D h b P hm hb hstep;
   have hCD : π (Collect (lfp D h) P ⊆ D)
     { refine subset_trans (Collect (lfp D h) P) (lfp D h) D
         (Collect_subset (lfp D h) P) (lfp_subset D h) };
@@ -311,7 +320,7 @@ opaque symbol def_induct (A D a : τ ι) (h : τ ι → τ ι) (P : τ ι → Pr
   π (P a) ≔
 begin
   assume A D a h P hA hm ha hstep;
-  refine induct D a h P (ind_eq (eq_sym hA) (λ w, a ∈ w) ha) hm _;
+  refine induct D h a P hm (ind_eq (eq_sym hA) (λ w, a ∈ w) ha) _;
   assume x hx;
   refine hstep x (ind_eq hA (λ w, x ∈ h (Collect w P)) hx)
 end;

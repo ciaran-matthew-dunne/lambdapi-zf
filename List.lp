@@ -317,8 +317,7 @@ private opaque symbol list_induct (l A : τ ι) (P : τ ι → Prop) :
   π (P l) ≔
 begin
   assume l A P hl hNil hCons;
-  refine induct (univ A) l (λ X, sum (singleton empty) (Sigma A (λ _, X))) P
-    hl (list_bnd_mono A) _;
+  refine induct (univ A) (λ X, sum (singleton empty) (Sigma A (λ _, X))) l P (list_bnd_mono A) hl _;
   assume x hx;
   refine sumE x (singleton empty) (Sigma A (λ _, Collect (list A) P)) (P x) hx _ _
   { assume y hy hxeq;

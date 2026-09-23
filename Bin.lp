@@ -65,7 +65,7 @@ private symbol bin_op : τ ι → τ ι ≔
 
 private opaque symbol bin_bnd_mono : π (bnd_mono (univ bool) bin_op) ≔
 begin
-  refine bnd_monoI (univ bool) bin_op _ _
+  refine bnd_monoI_sub (univ bool) bin_op _ _
   { refine Collect_subset (univ bool) _ }
   { assume W X hWX hXD x hx;
     refine CollectE x (univ bool) _ (x ∈ bin_op X) hx _;
@@ -135,7 +135,7 @@ private opaque symbol bin_induct (P : τ ι → Prop) (z : τ ι) :
   π (P z) ≔
 begin
   assume P z hz hPls hMin hstep;
-  refine induct (univ bool) z bin_op P hz bin_bnd_mono _;
+  refine induct (univ bool) bin_op z P bin_bnd_mono hz _;
   assume x hx;
   have hd : π (x = Pls ∨ x = Min ∨
       (`∃ (b : τ ι), `∃ (w : τ ι), x = Bit w b ∧ w ∈ Collect bin P ∧ b ∈ bool))
