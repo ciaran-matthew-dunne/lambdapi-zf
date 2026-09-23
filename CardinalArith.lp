@@ -648,10 +648,10 @@ begin
 end;
 
 // Multiplication by a non-zero cardinal
-opaque symbol prod_lepoll_self (A B b : τ ι) :
+opaque symbol prod_lepoll_self (b B A : τ ι) :
   π (b ∈ B) → π (lepoll A (Sigma A (λ _, B))) ≔
 begin
-  assume A B b hb;
+  assume b B A hb;
   rewrite lepoll_def;
   refine ∃ᵢ (Lambda A (λ x, Pair x b)) _;
   refine lam_injective A (Sigma A (λ _, B)) (λ x, Pair x b) (λ p, fst p) _ _
@@ -670,7 +670,7 @@ begin
     { refine well_ord_rmult K (Memrel K) L (Memrel L)
         (well_ord_Memrel K hOK) (well_ord_Memrel L hOL) };
   have hlep : π (lepoll K (Sigma K (λ _, L)))
-    { refine prod_lepoll_self K L empty (ltD empty L h0L) };
+    { refine prod_lepoll_self empty L K (ltD empty L h0L) };
   have h2 : π (le (cardinal K) (cardinal (Sigma K (λ _, L))))
     { refine well_ord_lepoll_imp_cardinal_le (Sigma K (λ _, L))
         (rmult K (Memrel K) L (Memrel L)) K hwo hlep };
@@ -1402,11 +1402,11 @@ begin
     (ltD (fst w) (succ z) (∧ₑ₁ hle)) (ltD (snd w) (succ z) (∧ₑ₂ hle))
 end;
 
-opaque symbol csquare_ltI (x y z K : τ ι) :
+opaque symbol csquare_ltI (x z y K : τ ι) :
   π (lt x z) → π (lt y z) → π (lt z K) →
   π (Pair (Pair x y) (Pair z z) ∈ csquare_rel K) ≔
 begin
-  assume x y z K hxz hyz hzK;
+  assume x z y K hxz hyz hzK;
   have hxK : π (lt x K) { refine lt_trans x z K hxz hzK };
   have hyK : π (lt y K) { refine lt_trans y z K hyz hzK };
   have hx : π (x ∈ K) { refine ltD x K hxK };
@@ -1423,11 +1423,11 @@ begin
 end;
 
 // Part of the traditional proof. UNUSED since it's harder to prove and apply
-opaque symbol csquare_or_eqI (x y z K : τ ι) :
+opaque symbol csquare_or_eqI (x z y K : τ ι) :
   π (le x z) → π (le y z) → π (lt z K) →
   π ((Pair (Pair x y) (Pair z z) ∈ csquare_rel K) ∨ (x = z ∧ y = z)) ≔
 begin
-  assume x y z K hxz hyz hzK;
+  assume x z y K hxz hyz hzK;
   have hOz : π (Ord z) { refine lt_Ord z K hzK };
   have hOK : π (Ord K) { refine lt_Ord2 z K hzK };
   have hz : π (z ∈ K) { refine ltD z K hzK };
@@ -1436,7 +1436,7 @@ begin
     have hx : π (x ∈ K) { refine Ord_trans x z K hxmem hz hOK };
     refine ∨ₑ (leE y z hyz) _ _
     { assume hymem;
-      refine ∨ᵢ₁ (csquare_ltI x y z K (ltI x z hxmem hOz) (ltI y z hymem hOz) hzK) }
+      refine ∨ᵢ₁ (csquare_ltI x z y K (ltI x z hxmem hOz) (ltI y z hymem hOz) hzK) }
     { assume hyeq;
       have hy : π (y ∈ K) { refine ind_eq hyeq (λ w, w ∈ K) hz };
       have hUneq : π (Un x y = z)
@@ -1494,7 +1494,7 @@ begin
   have hyz : π (lt y z)
     { refine ind_eq heqz (λ w, lt y w) (Un_upper2_le x y hOx hOy) };
   have hmem : π (Pair (Pair x y) (Pair z z) ∈ csquare_rel K)
-    { refine csquare_ltI x y z K hxz hyz hzK };
+    { refine csquare_ltI x z y K hxz hyz hzK };
   have hwo : π (well_ord (Sigma K (λ _, K)) (csquare_rel K))
     { refine well_ord_csquare K hOK };
   have hxyS : π (Pair x y ∈ Sigma K (λ _, K))
@@ -2239,10 +2239,10 @@ begin
   refine lt_trans1 empty K (csucc K) (Ord_0_le K hOK) (lt_csucc K hOK)
 end;
 
-opaque symbol csucc_le (K L : τ ι) :
+opaque symbol csucc_le (L K : τ ι) :
   π (Card L) → π (lt K L) → π (le (csucc K) L) ≔
 begin
-  assume K L hCL hKL;
+  assume L K hCL hKL;
   rewrite csucc_def;
   refine Least_le (λ L', Card L' ∧ lt K L') L (∧ᵢ hCL hKL) (Card_is_Ord L hCL)
 end;
@@ -2257,7 +2257,7 @@ begin
     have hnot : π (¬ (lt K (cardinal i)))
       { assume hKlt;
         have hcs : π (le (csucc K) (cardinal i))
-          { refine csucc_le K (cardinal i) (Card_cardinal i) hKlt };
+          { refine csucc_le (cardinal i) K (Card_cardinal i) hKlt };
         have hci : π (le (cardinal i) i) { refine Ord_cardinal_le i hOi };
         have h1 : π (le (csucc K) i)
           { refine le_trans (csucc K) (cardinal i) i hcs hci };

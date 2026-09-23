@@ -193,10 +193,10 @@ end;
 // *** univ(A) closure for Quine-inspired pairs and injections ***
 
 // Quine ordered pairs
-opaque symbol QPair_subset_univ (a b A : τ ι) :
+opaque symbol QPair_subset_univ (a A b : τ ι) :
   π (a ⊆ univ A) → π (b ⊆ univ A) → π (QPair a b ⊆ univ A) ≔
 begin
-  assume a b A ha hb;
+  assume a A b ha hb;
   have ha' : π (a ⊆ Vfrom A omega)
     { refine ind_eq (eq_sym (univ_def A)) (λ w, a ⊆ w) ha };
   have hb' : π (b ⊆ Vfrom A omega)
@@ -309,7 +309,7 @@ opaque symbol QInl_subset_univ (a A : τ ι) : π (a ⊆ univ A) → π (QInl a 
 begin
   assume a A h;
   rewrite QInl_def;
-  refine QPair_subset_univ empty a A (empty_subset (univ A)) h
+  refine QPair_subset_univ empty A a (empty_subset (univ A)) h
 end;
 
 opaque symbol naturals_subset_nat (n : τ ι) : π (n ∈ omega) → π (n ⊆ omega) ≔
@@ -330,7 +330,7 @@ opaque symbol QInr_subset_univ (a A : τ ι) : π (a ⊆ univ A) → π (QInr a 
 begin
   assume a A h;
   rewrite QInr_def;
-  refine QPair_subset_univ one a A (naturals_subset_univ one A nat_1I) h
+  refine QPair_subset_univ one A a (naturals_subset_univ one A nat_1I) h
 end;
 
 // ===========================================================================
@@ -338,12 +338,12 @@ end;
 // ===========================================================================
 
 // Quine ordered pairs
-opaque symbol QPair_in_quniv (a b A : τ ι) :
+opaque symbol QPair_in_quniv (a A b : τ ι) :
   π (a ∈ quniv A) → π (b ∈ quniv A) → π (QPair a b ∈ quniv A) ≔
 begin
-  assume a b A ha hb;
+  assume a A b ha hb;
   refine qunivI (QPair a b) A
-    (QPair_subset_univ a b (eclose A) (qunivD a A ha) (qunivD b A hb))
+    (QPair_subset_univ a (eclose A) b (qunivD a A ha) (qunivD b A hb))
 end;
 
 opaque symbol QSigma_quniv (A : τ ι) : π (qprod (quniv A) (quniv A) ⊆ quniv A) ≔
@@ -351,7 +351,7 @@ begin
   assume A p hp;
   refine QSigmaE p (quniv A) (λ _, quniv A) (p ∈ quniv A) hp _;
   assume x y hx hy hpeq;
-  refine ind_eq hpeq (λ w, w ∈ quniv A) (QPair_in_quniv x y A hx hy)
+  refine ind_eq hpeq (λ w, w ∈ quniv A) (QPair_in_quniv x A y hx hy)
 end;
 
 opaque symbol QSigma_subset_quniv (A Z : τ ι) (B : τ ι → τ ι) :
@@ -391,7 +391,7 @@ begin
   assume a b A;
   refine ∧ᵢ _ _
   { assume h; refine quniv_QPair_D a b A h }
-  { assume h; refine QPair_in_quniv a b A (∧ₑ₁ h) (∧ₑ₂ h) }
+  { assume h; refine QPair_in_quniv a A b (∧ₑ₁ h) (∧ₑ₂ h) }
 end;
 
 // ===========================================================================
@@ -402,14 +402,14 @@ opaque symbol QInl_in_quniv (a A : τ ι) : π (a ∈ quniv A) → π (QInl a �
 begin
   assume a A h;
   rewrite QInl_def;
-  refine QPair_in_quniv empty a A (zero_in_quniv A) h
+  refine QPair_in_quniv empty A a (zero_in_quniv A) h
 end;
 
 opaque symbol QInr_in_quniv (b A : τ ι) : π (b ∈ quniv A) → π (QInr b ∈ quniv A) ≔
 begin
   assume b A h;
   rewrite QInr_def;
-  refine QPair_in_quniv one b A (one_in_quniv A) h
+  refine QPair_in_quniv one A b (one_in_quniv A) h
 end;
 
 opaque symbol qsum_quniv (C : τ ι) : π (qsum (quniv C) (quniv C) ⊆ quniv C) ≔
@@ -422,12 +422,12 @@ begin
     refine ind_eq hueq (λ w, w ∈ quniv C) (QInr_in_quniv y C hy) }
 end;
 
-opaque symbol qsum_subset_quniv (A B Z : τ ι) :
+opaque symbol qsum_subset_quniv (A Z B : τ ι) :
   π (A ⊆ quniv Z) → π (B ⊆ quniv Z) → π (qsum A B ⊆ quniv Z) ≔
 begin
-  assume A B Z hA hB;
+  assume A Z B hA hB;
   refine subset_trans (qsum A B) (qsum (quniv Z) (quniv Z)) (quniv Z)
-    (qsum_mono A B (quniv Z) (quniv Z) hA hB) (qsum_quniv Z)
+    (qsum_mono A (quniv Z) B (quniv Z) hA hB) (qsum_quniv Z)
 end;
 
 // ===========================================================================
@@ -531,15 +531,15 @@ begin
 end;
 
 // a ∩ Vset(i) ⊆ c → b ∩ Vset(i) ⊆ d → <a;b> ∩ Vset(i) ⊆ <c;d>
-opaque symbol QPair_Int_Vset_subset_trans (a b i c d : τ ι) :
+opaque symbol QPair_Int_Vset_subset_trans (a i c b d : τ ι) :
   π (Int a (Vset i) ⊆ c) → π (Int b (Vset i) ⊆ d) →
   π (Int (QPair a b) (Vset i) ⊆ QPair c d) ≔
 begin
-  assume a b i c d hac hbd;
+  assume a i c b d hac hbd;
   refine subset_trans (Int (QPair a b) (Vset i))
     (QPair (Int a (Vset i)) (Int b (Vset i))) (QPair c d)
     (QPair_Int_Vfrom_subset empty a b i Transset_0)
-    (QPair_mono (Int a (Vset i)) (Int b (Vset i)) c d hac hbd)
+    (QPair_mono (Int a (Vset i)) c (Int b (Vset i)) d hac hbd)
 end;
 
 opaque symbol QPair_Int_Vset_subset_UN (i a b : τ ι) :

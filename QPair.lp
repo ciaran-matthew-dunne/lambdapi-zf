@@ -76,12 +76,21 @@ begin
   refine ∧ₑ₂ (∧ₑ₁ (QPair_iff a b c d) h)
 end;
 
-// Combined injectivity
-opaque symbol QPair_inject (a b c d : τ ι) :
+// Port-internal: combined injectivity as a conjunction (QPair_iff [THEN iffD1])
+opaque symbol QPair_inject_conj (a b c d : τ ι) :
   π (QPair a b = QPair c d) → π (a = c ∧ b = d) ≔
 begin
   assume a b c d h;
   refine ∧ₑ₁ (QPair_iff a b c d) h
+end;
+
+// QPair_inject = QPair_iff [THEN iffD1, THEN conjE, elim!]:
+//   ⟦<a;b> = <c;d>; ⟦a=c; b=d⟧ ⟹ R⟧ ⟹ R
+opaque symbol QPair_inject (a b c d : τ ι) (R : Prop) :
+  π (QPair a b = QPair c d) → (π (a = c) → π (b = d) → π R) → π R ≔
+begin
+  assume a b c d R h hR;
+  refine hR (∧ₑ₁ (QPair_inject_conj a b c d h)) (∧ₑ₂ (QPair_inject_conj a b c d h))
 end;
 
 // qfst_conv: qfst(<a;b>) = a
@@ -121,10 +130,10 @@ constant symbol QSigma_def (A : τ ι) (B : τ ι → τ ι) :
      Union (RepFun A (λ x, Union (RepFun (B x) (λ y, cons (QPair x y) empty)))));
 
 // QSigmaI: a ∈ A → b ∈ B(a) → <a;b> ∈ QSigma(A,B)
-opaque symbol QSigmaI (a b A : τ ι) (B : τ ι → τ ι) :
+opaque symbol QSigmaI (a A b : τ ι) (B : τ ι → τ ι) :
   π (a ∈ A) → π (b ∈ B a) → π (QPair a b ∈ QSigma A B) ≔
 begin
-  assume a b A B haA hbB;
+  assume a A b B haA hbB;
   rewrite QSigma_def;
   refine UN_I a (QPair a b) A
     (λ x, Union (RepFun (B x) (λ y, cons (QPair x y) empty))) haA _;
@@ -195,12 +204,12 @@ begin
     refine QSigmaE c A' B _ hc _;
     assume x y hxA hyB hceq;
     rewrite hceq;
-    refine QSigmaI x y A' B' hxA (ind_eq (eq_sym (hB x hxA)) (λ s, y ∈ s) hyB) }
+    refine QSigmaI x A' y B' hxA (ind_eq (eq_sym (hB x hxA)) (λ s, y ∈ s) hyB) }
   { assume hc;
     refine QSigmaE c A' B' _ hc _;
     assume x y hxA hyB' hceq;
     rewrite hceq;
-    refine QSigmaI x y A' B hxA (ind_eq (hB x hxA) (λ s, y ∈ s) hyB') }
+    refine QSigmaI x A' y B hxA (ind_eq (hB x hxA) (λ s, y ∈ s) hyB') }
 end;
 
 // QSigma_empty1: QSigma(0,B) = 0
@@ -315,12 +324,12 @@ begin
 end;
 
 // expand_qsplit: u ∈ A<*>B → (R(qsplit(c,u)) ⟷ (∀x∈A.∀y∈B. u=<x;y> → R(c(x,y))))
-opaque symbol expand_qsplit (A B u : τ ι)
-  (c : τ ι → τ ι → τ ι) (R : τ ι → Prop) :
+opaque symbol expand_qsplit [a : Set] (u A B : τ ι)
+  (R : τ a → Prop) (c : τ ι → τ ι → τ a) :
   π (u ∈ qprod A B) →
   π (R (qsplit c u) ⇔ Ball A (λ x, Ball B (λ y, u = QPair x y ⇒ R (c x y)))) ≔
 begin
-  assume A B u c R hu;
+  assume a u A B R c hu;
   apply ∧ᵢ
   { assume hR x hx y hy hueq;
     have e : π (qsplit c u = c x y) { rewrite hueq; refine qsplit_conv c x y };
@@ -464,7 +473,7 @@ begin
   have hxA : π (x ∈ A) { refine QSigmaD1 x y A (λ _, B) hxyQ };
   have hyB : π (y ∈ B) { refine QSigmaD2 x y A (λ _, B) hxyQ };
   rewrite hzeq;
-  refine QSigmaI y x B (λ _, A) hyB hxA
+  refine QSigmaI y B x (λ _, A) hyB hxA
 end;
 
 // qconverse_prod: qconverse(A<*>B) = B<*>A
@@ -478,7 +487,7 @@ begin
     refine QSigmaE z B (λ _, A) (z ∈ qconverse (qprod A B)) hz _;
     assume y x hyB hxA hzeq;
     rewrite hzeq;
-    have hxyP : π (QPair x y ∈ qprod A B) { refine QSigmaI x y A (λ _, B) hxA hyB };
+    have hxyP : π (QPair x y ∈ qprod A B) { refine QSigmaI x A y (λ _, B) hxA hyB };
     refine qconverseI x y (qprod A B) hxyP }
 end;
 
@@ -519,19 +528,19 @@ begin
   assume a A B haA;
   rewrite QInl_def; rewrite qsum_def;
   have h : π (QPair empty a ∈ qprod (singleton empty) A)
-    { refine QSigmaI empty a (singleton empty) (λ _, A) (singletonI empty) haA };
+    { refine QSigmaI empty (singleton empty) a (λ _, A) (singletonI empty) haA };
   refine UnI1 (QPair empty a)
     (qprod (singleton empty) A) (qprod (singleton one) B) h
 end;
 
 // QInrI: b ∈ B → QInr(b) ∈ A<+>B
-opaque symbol QInrI (b A B : τ ι) :
+opaque symbol QInrI (b B A : τ ι) :
   π (b ∈ B) → π (QInr b ∈ qsum A B) ≔
 begin
-  assume b A B hbB;
+  assume b B A hbB;
   rewrite QInr_def; rewrite qsum_def;
   have h : π (QPair one b ∈ qprod (singleton one) B)
-    { refine QSigmaI one b (singleton one) (λ _, B) (singletonI one) hbB };
+    { refine QSigmaI one (singleton one) b (λ _, B) (singletonI one) hbB };
   refine UnI2 (QPair one b)
     (qprod (singleton empty) A) (qprod (singleton one) B) h
 end;
@@ -607,9 +616,9 @@ begin
 end;
 
 // QInr_QInl_iff: QInr(b)=QInl(a) ⟷ False
-opaque symbol QInr_QInl_iff (a b : τ ι) : π (QInr b = QInl a ⇔ ⊥) ≔
+opaque symbol QInr_QInl_iff (b a : τ ι) : π (QInr b = QInl a ⇔ ⊥) ≔
 begin
-  assume a b;
+  assume b a;
   apply ∧ᵢ
   { assume h;
     have h' : π (QPair one b = QPair empty a)
@@ -642,8 +651,8 @@ opaque symbol QInl_neq_QInr (a b : τ ι) (P : Prop) : π (QInl a = QInr b) → 
 begin assume a b P h; refine ⊥ₑ _; refine ∧ₑ₁ (QInl_QInr_iff a b) h end;
 
 // QInr_neq_QInl: QInr(b)=QInl(a) → P
-opaque symbol QInr_neq_QInl (a b : τ ι) (P : Prop) : π (QInr b = QInl a) → π P ≔
-begin assume a b P h; refine ⊥ₑ _; refine ∧ₑ₁ (QInr_QInl_iff a b) h end;
+opaque symbol QInr_neq_QInl (b a : τ ι) (P : Prop) : π (QInr b = QInl a) → π P ≔
+begin assume b a P h; refine ⊥ₑ _; refine ∧ₑ₁ (QInr_QInl_iff b a) h end;
 
 // QInlD: QInl(a) ∈ A<+>B → a ∈ A
 opaque symbol QInlD (a A B : τ ι) : π (QInl a ∈ qsum A B) → π (a ∈ A) ≔
@@ -661,7 +670,7 @@ opaque symbol QInrD (b A B : τ ι) : π (QInr b ∈ qsum A B) → π (b ∈ B) 
 begin
   assume b A B h;
   refine qsumE (QInr b) A B (b ∈ B) h _ _
-  { assume x hxA heq; refine QInr_neq_QInl x b (b ∈ B) heq }
+  { assume x hxA heq; refine QInr_neq_QInl b x (b ∈ B) heq }
   { assume y hyB heq;
     have hby : π (b = y) { refine QInr_inject b y heq };
     rewrite hby; apply hyB }
@@ -694,7 +703,7 @@ begin
       have hyB : π (y ∈ B) { refine ∧ₑ₁ hy };
       have hueq : π (u = QInr y) { refine ∧ₑ₂ hy };
       rewrite hueq;
-      refine QInrI y A B hyB } }
+      refine QInrI y B A hyB } }
 end;
 
 // qsum_subset_iff: A<+>B ⊆ C<+>D ⟷ A⊆C ∧ B⊆D
@@ -710,7 +719,7 @@ begin
       have h2 : π (QInl x ∈ qsum C D) { refine hsub (QInl x) h };
       refine QInlD x C D h2 }
     { assume y hy;
-      have h : π (QInr y ∈ qsum A B) { refine QInrI y A B hy };
+      have h : π (QInr y ∈ qsum A B) { refine QInrI y B A hy };
       have h2 : π (QInr y ∈ qsum C D) { refine hsub (QInr y) h };
       refine QInrD y C D h2 } }
   { assume hpair;
@@ -719,7 +728,7 @@ begin
     assume u hu;
     refine qsumE u A B _ hu _ _
     { assume x hxA hueq; rewrite hueq; refine QInlI x C D (hAC x hxA) }
-    { assume y hyB hueq; rewrite hueq; refine QInrI y C D (hBD y hyB) } }
+    { assume y hyB hueq; rewrite hueq; refine QInrI y D C (hBD y hyB) } }
 end;
 
 // qsum_equal_iff: A<+>B = C<+>D ⟷ A=C ∧ B=D
@@ -772,13 +781,13 @@ end;
 
 // qcase_type: u∈A<+>B → (⋀x. x∈A → c(x):C(QInl(x))) → (⋀y. y∈B → d(y):C(QInr(y)))
 //           → qcase(c,d,u) ∈ C(u)
-opaque symbol qcase_type (u A B : τ ι) (c d : τ ι → τ ι) (C : τ ι → τ ι) :
+opaque symbol qcase_type (u A B : τ ι) (c : τ ι → τ ι) (C : τ ι → τ ι) (d : τ ι → τ ι) :
   π (u ∈ qsum A B) →
   (Π (x : τ ι), π (x ∈ A) → π (c x ∈ C (QInl x))) →
   (Π (y : τ ι), π (y ∈ B) → π (d y ∈ C (QInr y))) →
   π (qcase c d u ∈ C u) ≔
 begin
-  assume u A B c d C hu hc hd;
+  assume u A B c C d hu hc hd;
   refine qsumE u A B (qcase c d u ∈ C u) hu _ _
   { assume x hxA hueq;
     rewrite hueq;
@@ -843,7 +852,7 @@ begin
     assume z hz;
     have hzB : π (z ∈ B) { refine ∧ₑ₁ hz };
     have hxeq : π (x = QInr z) { refine ∧ₑ₂ hz };
-    have hinr : π (QInr z ∈ qsum A B) { refine QInrI z A B hzB };
+    have hinr : π (QInr z ∈ qsum A B) { refine QInrI z B A hzB };
     have hxsum : π (x ∈ qsum A B) { refine ind_eq hxeq (λ w, w ∈ qsum A B) hinr };
     refine Part_eqI x (qsum A B) QInr z hxsum hxeq }
 end;
@@ -878,7 +887,7 @@ begin
     have hzB : π (z ∈ B) { refine PartD1 z B h hzpart };
     have hexw : π (`∃ (w : τ ι), z = h w)
       { refine ∧ₑ₂ (∧ₑ₁ (Part_iff z B h) hzpart) };
-    have hinr : π (QInr z ∈ qsum A B) { refine QInrI z A B hzB };
+    have hinr : π (QInr z ∈ qsum A B) { refine QInrI z B A hzB };
     have hxsum : π (x ∈ qsum A B) { refine ind_eq hxeq (λ w, w ∈ qsum A B) hinr };
     have hex2 : π (`∃ (w : τ ι), x = QInr (h w))
       { refine ∃ₑ hexw _;
@@ -889,10 +898,10 @@ begin
 end;
 
 // Part_qsum_equality: C ⊆ A<+>B → Part(C,QInl) ∪ Part(C,QInr) = C
-opaque symbol Part_qsum_equality (A B C : τ ι) :
+opaque symbol Part_qsum_equality (C A B : τ ι) :
   π (C ⊆ qsum A B) → π (Un (Part C QInl) (Part C QInr) = C) ≔
 begin
-  assume A B C hsub;
+  assume C A B hsub;
   refine equality_iffI (Un (Part C QInl) (Part C QInr)) C _;
   assume x;
   apply ∧ᵢ
@@ -918,10 +927,10 @@ end;
 // ---------------------------------------------------------------------------
 
 // QPair_mono: a⊆c → b⊆d → <a;b> ⊆ <c;d>   (it is sum monotonicity)
-opaque symbol QPair_mono (a b c d : τ ι) :
+opaque symbol QPair_mono (a c b d : τ ι) :
   π (a ⊆ c) → π (b ⊆ d) → π (QPair a b ⊆ QPair c d) ≔
 begin
-  assume a b c d hac hbd;
+  assume a c b d hac hbd;
   rewrite QPair_def; rewrite QPair_def;
   refine ∧ₑ₂ (sum_subset_iff a b c d) (∧ᵢ hac hbd)
 end;
@@ -934,7 +943,7 @@ begin
   refine QSigmaE z A B (z ∈ QSigma C D) hz _;
   assume x y hxA hyB hzeq;
   rewrite hzeq;
-  refine QSigmaI x y C D (hAC x hxA) (bspec A (λ w, B w ⊆ D w) x hBD hxA y hyB)
+  refine QSigmaI x C y D (hAC x hxA) (bspec A (λ w, B w ⊆ D w) x hBD hxA y hyB)
 end;
 
 // QInl_mono: a⊆b → QInl(a) ⊆ QInl(b)
@@ -942,7 +951,7 @@ opaque symbol QInl_mono (a b : τ ι) : π (a ⊆ b) → π (QInl a ⊆ QInl b) 
 begin
   assume a b h;
   rewrite QInl_def; rewrite QInl_def;
-  refine QPair_mono empty a empty b (subset_refl empty) h
+  refine QPair_mono empty empty a b (subset_refl empty) h
 end;
 
 // QInr_mono: a⊆b → QInr(a) ⊆ QInr(b)
@@ -950,13 +959,13 @@ opaque symbol QInr_mono (a b : τ ι) : π (a ⊆ b) → π (QInr a ⊆ QInr b) 
 begin
   assume a b h;
   rewrite QInr_def; rewrite QInr_def;
-  refine QPair_mono one a one b (subset_refl one) h
+  refine QPair_mono one one a b (subset_refl one) h
 end;
 
 // qsum_mono: A⊆C → B⊆D → A<+>B ⊆ C<+>D
-opaque symbol qsum_mono (A B C D : τ ι) :
+opaque symbol qsum_mono (A C B D : τ ι) :
   π (A ⊆ C) → π (B ⊆ D) → π (qsum A B ⊆ qsum C D) ≔
 begin
-  assume A B C D hAC hBD;
+  assume A C B D hAC hBD;
   refine ∧ₑ₂ (qsum_subset_iff A B C D) (∧ᵢ hAC hBD)
 end;

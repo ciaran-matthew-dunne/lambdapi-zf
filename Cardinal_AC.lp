@@ -175,15 +175,25 @@ begin
     refine Card_lt_imp_lt i (cardinal A) h2 hOi (Card_cardinal A) }
 end;
 
+// cardinal_le_imp_lepoll: i ≤ |A| ⟹ i ≲ A
 opaque symbol cardinal_le_imp_lepoll (i A : τ ι) :
-  π (le i (cardinal A)) → π (lesspoll i A ∨ eqpoll i A) ≔
+  π (le i (cardinal A)) → π (lepoll i A) ≔
 begin
   assume i A hle;
   // Ord i from le (le i j is lt i (succ j))
   have hOi : π (Ord i) { refine lt_Ord i (succ (cardinal A)) hle };
   have hle2 : π (le (cardinal i) (cardinal A))
     { refine le_trans (cardinal i) i (cardinal A) (Ord_cardinal_le i hOi) hle };
-  refine ∧ₑ₁ (lepoll_iff_leqpoll i A) (Card_le_imp_lepoll i A hle2)
+  refine Card_le_imp_lepoll i A hle2
+end;
+
+// Port-internal: cardinal_le_imp_lepoll with its conclusion unfolded through
+// lepoll_iff_leqpoll (i ≺ A ∨ i ≈ A).
+opaque symbol cardinal_le_imp_leqpoll (i A : τ ι) :
+  π (le i (cardinal A)) → π (lesspoll i A ∨ eqpoll i A) ≔
+begin
+  assume i A hle;
+  refine ∧ₑ₁ (lepoll_iff_leqpoll i A) (cardinal_le_imp_lepoll i A hle)
 end;
 
 // ===========================================================================
