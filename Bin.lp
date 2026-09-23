@@ -632,6 +632,89 @@ begin
     (λ v2 b2 r, cond b2 (bin_add (NCons r empty) w) (NCons r empty)) v b
 end;
 
+// ===========================================================================
+// Isabelle's primrec rules, under their Isabelle names (public ports of the
+// private `_eq` helpers above; `NCons_BIT` is stated as a lemma further down)
+// ===========================================================================
+
+opaque symbol integ_of_Pls : π (integ_of Pls = int_of empty) ≔
+begin refine integ_of_Pls_eq end;
+
+opaque symbol integ_of_Min : π (integ_of Min = zminus (int_of one)) ≔
+begin refine integ_of_Min_eq end;
+
+// Isabelle: integ_of (w BIT b) = $#b $+ integ_of(w) $+ integ_of(w)
+// ($+ is infixl, so the sum is left-nested).
+opaque symbol integ_of_BIT (w b : τ ι) :
+  π (integ_of (Bit w b) = zadd (zadd (int_of b) (integ_of w)) (integ_of w)) ≔
+begin
+  assume w b;
+  rewrite zadd_assoc;
+  refine integ_of_Bit_eq w b
+end;
+
+opaque symbol NCons_Pls (b : τ ι) : π (NCons Pls b = cond b (Bit Pls b) Pls) ≔
+begin assume b; refine NCons_Pls_eq b end;
+
+opaque symbol NCons_Min (b : τ ι) : π (NCons Min b = cond b Min (Bit Min b)) ≔
+begin assume b; refine NCons_Min_eq b end;
+
+opaque symbol bin_succ_Pls : π (bin_succ Pls = Bit Pls one) ≔
+begin refine bin_succ_Pls_eq end;
+
+opaque symbol bin_succ_Min : π (bin_succ Min = Pls) ≔
+begin refine bin_succ_Min_eq end;
+
+opaque symbol bin_succ_BIT (w b : τ ι) :
+  π (bin_succ (Bit w b) = cond b (Bit (bin_succ w) empty) (NCons w one)) ≔
+begin assume w b; refine bin_succ_Bit_eq w b end;
+
+opaque symbol bin_pred_Pls : π (bin_pred Pls = Min) ≔
+begin refine bin_pred_Pls_eq end;
+
+opaque symbol bin_pred_Min : π (bin_pred Min = Bit Min empty) ≔
+begin refine bin_pred_Min_eq end;
+
+opaque symbol bin_pred_BIT (w b : τ ι) :
+  π (bin_pred (Bit w b) = cond b (NCons w empty) (Bit (bin_pred w) one)) ≔
+begin assume w b; refine bin_pred_Bit_eq w b end;
+
+opaque symbol bin_minus_Pls : π (bin_minus Pls = Pls) ≔
+begin refine bin_minus_Pls_eq end;
+
+opaque symbol bin_minus_Min : π (bin_minus Min = Bit Pls one) ≔
+begin refine bin_minus_Min_eq end;
+
+opaque symbol bin_minus_BIT (w b : τ ι) :
+  π (bin_minus (Bit w b) =
+     cond b (bin_pred (NCons (bin_minus w) empty)) (Bit (bin_minus w) empty)) ≔
+begin assume w b; refine bin_minus_Bit_eq w b end;
+
+opaque symbol bin_adder_Pls : π (bin_adder Pls = Lambda bin (λ w, w)) ≔
+begin refine bin_adder_Pls_eq end;
+
+opaque symbol bin_adder_Min : π (bin_adder Min = Lambda bin (λ w, bin_pred w)) ≔
+begin refine bin_adder_Min_eq end;
+
+opaque symbol bin_adder_BIT (v x : τ ι) :
+  π (bin_adder (Bit v x) = Lambda bin (λ w,
+      bin_case (Bit v x) (bin_pred (Bit v x))
+        (λ w2 y, NCons (fapply (bin_adder v) (cond (and x y) (bin_succ w2) w2))
+                 (xor x y))
+        w)) ≔
+begin assume v x; refine bin_adder_Bit_eq v x end;
+
+opaque symbol bin_mult_Pls (w : τ ι) : π (bin_mult Pls w = Pls) ≔
+begin assume w; refine bin_mult_Pls_eq w end;
+
+opaque symbol bin_mult_Min (w : τ ι) : π (bin_mult Min w = bin_minus w) ≔
+begin assume w; refine bin_mult_Min_eq w end;
+
+opaque symbol bin_mult_BIT (v b w : τ ι) :
+  π (bin_mult (Bit v b) w =
+     cond b (bin_add (NCons (bin_mult v w) empty) w) (NCons (bin_mult v w) empty)) ≔
+begin assume v b w; refine bin_mult_Bit_eq v b w end;
+
 // port-internal helpers: numeral values
 private opaque symbol Int0_eq : π (Int0 = int_of empty) ≔
 begin refine integ_of_Pls_eq end;
