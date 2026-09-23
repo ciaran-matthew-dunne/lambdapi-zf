@@ -7,7 +7,7 @@
 //
 // Reuses: transrec/def_transrec (Epsilon.lp), If/if_P/if_not_P (upair.lp),
 // nat_case/nat_case_0/nat_case_succ (Nat_ZF.lp), not_succ_Limit/Limit_nonzero
-// (Ordinal.lp), beta/lam_cong (func.lp).
+// (Ordinal.lp), beta/lam_cong_Ball (func.lp).
 
 require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities
             ZF.func ZF.Fixedpt ZF.Trancl ZF.WF ZF.Ordinal ZF.Nat_ZF ZF.Epsilon
@@ -83,7 +83,7 @@ begin
   rewrite if_not_P (i = empty) _ _ (Limit_nonzero i hLim);
   rewrite if_P (Limit i) _ _ hLim;
   refine feq (c i) _;
-  refine lam_cong i i (λ y, fapply (Lambda i (λ x, transrec3 x a b c)) y)
+  refine lam_cong_Ball i i (λ y, fapply (Lambda i (λ x, transrec3 x a b c)) y)
     (λ j, transrec3 j a b c) (eq_refl i) _;
   assume y hy;
   refine beta i (λ x, transrec3 x a b c) y hy

@@ -85,7 +85,7 @@ begin
   assume z hz;
   refine ∃ᵢ z _;
   apply ∧ᵢ
-  { refine Pi_type z A (λ x, x) (λ _, Union A) hz _;
+  { refine Pi_weaken_type z A (λ x, x) (λ _, Union A) hz _;
     assume x hx w hw;
     refine UnionI w x A hw hx }
   { assume x hx;

@@ -166,7 +166,7 @@ end;
 
 // port-internal helper (Isabelle func.Pi_type, membership form:
 //   f ∈ Pi(A,B) → (⋀x. x∈A → f`x ∈ D(x)) → f ∈ Pi(A,D);
-//   func.lp's Pi_type is the pointwise-subset weakening, which is too weak here)
+//   func.lp's Pi_weaken_type is the pointwise-subset weakening, which is too weak here)
 private opaque symbol priv_Pi_type_mem (f A : τ ι) (B D : τ ι → τ ι) :
   π (f ∈ Pi A B) → (Π (x : τ ι), π (x ∈ A) → π (fapply f x ∈ D x)) → π (f ∈ Pi A D) ≔
 begin

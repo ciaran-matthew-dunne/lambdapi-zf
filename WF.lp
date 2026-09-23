@@ -724,7 +724,7 @@ begin
         };
         have hfunc_g : π (function g) { refine is_recfun_imp_function r b H g hrg };
         // Pair(w, fapply(g,w)) ∈ g
-        have hpg : π (Pair w (fapply g w) ∈ g) { refine apply_Pair g w hfunc_g hwdomg };
+        have hpg : π (Pair w (fapply g w) ∈ g) { refine function_apply_Pair g w hfunc_g hwdomg };
         // Pair(w, v) ∈ g since fapply(g,w) = v
         have hpwvg : π (Pair w v ∈ g)
           { refine ind_eq (eq_sym hvgw) (λ z, Pair w z ∈ g) hpg };
@@ -757,7 +757,7 @@ begin
           refine ind_eq hdom_f (λ z, w ∈ z) hwvsa
         };
         have hfunc_f : π (function f) { refine is_recfun_imp_function r a H f hrf };
-        have hpf : π (Pair w (fapply f w) ∈ f) { refine apply_Pair f w hfunc_f hwdomf };
+        have hpf : π (Pair w (fapply f w) ∈ f) { refine function_apply_Pair f w hfunc_f hwdomf };
         have hpwvf : π (Pair w v ∈ f)
           { refine ind_eq (eq_sym hvfw) (λ z, Pair w z ∈ f) hpf };
         rewrite hpwv;
@@ -809,7 +809,7 @@ begin
       have hdom_g : π (domain g = vimage_singleton r b) { refine is_recfun_domain r b H g hrg };
       refine ind_eq hdom_g (λ z, w ∈ z) hwvs
     };
-    have hpg : π (Pair w (fapply g w) ∈ g) { refine apply_Pair g w hfunc_g hwdomg };
+    have hpg : π (Pair w (fapply g w) ∈ g) { refine function_apply_Pair g w hfunc_g hwdomg };
     have hpwvg : π (Pair w v ∈ g)
       { refine ind_eq (eq_sym hvgw) (λ z, Pair w z ∈ g) hpg };
     rewrite hpwv; apply hpwvg }
@@ -852,7 +852,7 @@ begin
       have hdom_f : π (domain f = vimage_singleton r a) { refine is_recfun_domain r a H f hrf };
       refine ind_eq hdom_f (λ z, w ∈ z) hwvsa
     };
-    have hpf : π (Pair w (fapply f w) ∈ f) { refine apply_Pair f w hfunc_f hwdomf };
+    have hpf : π (Pair w (fapply f w) ∈ f) { refine function_apply_Pair f w hfunc_f hwdomf };
     // Pair(w, body(w)) ∈ f since fapply(f,w) = body(w)
     have hpwbf : π (Pair w (H w (restrict g (vimage_singleton r w))) ∈ f)
       { refine ind_eq (eq_sym hfw_body) (λ z, Pair w z ∈ f) hpf };
@@ -877,13 +877,13 @@ begin
   // Both f and g equal Lambda(r⁻¹{a}, ...)
   // f = Lambda(r⁻¹{a}, λ x. H(x, restrict(f, r⁻¹{x})))
   // g = Lambda(r⁻¹{a}, λ x. H(x, restrict(g, r⁻¹{x})))
-  // By lam_cong, suffice to show ∀x∈r⁻¹{a}. H(x, restrict(f, r⁻¹{x})) = H(x, restrict(g, r⁻¹{x}))
+  // By lam_cong_Ball, suffice to show ∀x∈r⁻¹{a}. H(x, restrict(f, r⁻¹{x})) = H(x, restrict(g, r⁻¹{x}))
   // This follows from restrict(f, r⁻¹{x}) = restrict(g, r⁻¹{x})
   // Which follows from is_recfun_equal (fapply(f,y) = fapply(g,y) for y ∈ r⁻¹{x})
   // Actually we can just use is_recfun_equal + subset_antisym on the restricts.
 
   // Actually, the simplest: f = Lambda(..._f) and g = Lambda(..._g).
-  // By lam_cong (same domain r⁻¹{a}):
+  // By lam_cong_Ball (same domain r⁻¹{a}):
   have hf_eq : π (f = Lambda (vimage_singleton r a) (λ x, H x (restrict f (vimage_singleton r x))))
     { refine is_recfunD r a H f hrf };
   have hg_eq : π (g = Lambda (vimage_singleton r a) (λ x, H x (restrict g (vimage_singleton r x))))
@@ -897,7 +897,7 @@ begin
   // H(x, restrict(f, r⁻¹{x})) = fapply(f,x) = fapply(g,x) = H(x, restrict(g, r⁻¹{x}))
   have hlam_eq : π (Lambda (vimage_singleton r a) (λ x, H x (restrict f (vimage_singleton r x))) =
     Lambda (vimage_singleton r a) (λ x, H x (restrict g (vimage_singleton r x))))
-    { refine lam_cong (vimage_singleton r a) (vimage_singleton r a)
+    { refine lam_cong_Ball (vimage_singleton r a) (vimage_singleton r a)
         (λ x, H x (restrict f (vimage_singleton r x)))
         (λ x, H x (restrict g (vimage_singleton r x)))
         (eq_refl (vimage_singleton r a)) _;
@@ -972,10 +972,10 @@ begin
   have hf0_is_recfun : π (is_recfun r x H (Lambda (vimage_singleton r x) (λ y, wftrec r y H))) {
     // Need: Lambda(r⁻¹{x}, λy. wftrec(r,y,H)) =
     //   Lambda(r⁻¹{x}, λy. H(y, restrict(Lambda(r⁻¹{x}, λz. wftrec(r,z,H)), r⁻¹{y})))
-    // By lam_cong, for y ∈ r⁻¹{x}:
+    // By lam_cong_Ball, for y ∈ r⁻¹{x}:
     //   wftrec(r,y,H) = H(y, restrict(Lambda(r⁻¹{x}, λz. wftrec(r,z,H)), r⁻¹{y}))
     rewrite is_recfun_def;
-    refine lam_cong (vimage_singleton r x) (vimage_singleton r x)
+    refine lam_cong_Ball (vimage_singleton r x) (vimage_singleton r x)
       (λ y, wftrec r y H)
       (λ y, H y (restrict (Lambda (vimage_singleton r x) (λ z, wftrec r z H)) (vimage_singleton r y)))
       (eq_refl (vimage_singleton r x)) _;
@@ -1034,7 +1034,7 @@ begin
       have hbody_eq : π (Lambda (vimage_singleton r y)
         (λ z, H z (restrict (the_recfun r y H) (vimage_singleton r z))) =
         Lambda (vimage_singleton r y) (λ z, wftrec r z H))
-        { refine lam_cong (vimage_singleton r y) (vimage_singleton r y)
+        { refine lam_cong_Ball (vimage_singleton r y) (vimage_singleton r y)
             (λ z, H z (restrict (the_recfun r y H) (vimage_singleton r z)))
             (λ z, wftrec r z H)
             (eq_refl (vimage_singleton r y)) _;
@@ -1106,7 +1106,7 @@ begin
   have hlam_eq : π (Lambda (vimage_singleton r a)
     (λ x, H x (restrict (the_recfun r a H) (vimage_singleton r x))) =
     Lambda (vimage_singleton r a) (λ x, wftrec r x H))
-    { refine lam_cong (vimage_singleton r a) (vimage_singleton r a)
+    { refine lam_cong_Ball (vimage_singleton r a) (vimage_singleton r a)
         (λ x, H x (restrict (the_recfun r a H) (vimage_singleton r x)))
         (λ x, wftrec r x H)
         (eq_refl (vimage_singleton r a)) _;
@@ -1204,11 +1204,11 @@ begin
     rewrite hstep; apply h2
   };
   // Bridge wfrec to its wftrec form: the head instance by wfrec_def, the
-  // λx-bound instance under the Lambda pointwise via lam_cong.
+  // λx-bound instance under the Lambda pointwise via lam_cong_Ball.
   have hlam2 : π (Lambda (vimage_singleton r a) (λ x, wfrec r x H) =
     Lambda (vimage_singleton r a)
       (λ x, wftrec (trancl r) x (λ y f, H y (restrict f (vimage_singleton r y)))))
-    { refine lam_cong (vimage_singleton r a) (vimage_singleton r a)
+    { refine lam_cong_Ball (vimage_singleton r a) (vimage_singleton r a)
         (λ x, wfrec r x H)
         (λ x, wftrec (trancl r) x (λ y f, H y (restrict f (vimage_singleton r y))))
         (eq_refl (vimage_singleton r a)) _;

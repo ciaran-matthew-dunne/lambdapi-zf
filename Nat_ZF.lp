@@ -399,11 +399,11 @@ begin
   assume a b;
   have hwf : π (wf (Memrel omega)) { refine wf_Memrel omega };
   // wfrec_eq unfolds the wfrec; fold the inner wfrec calls back to nat_rec
-  // with nat_rec_def via lam_cong.
+  // with nat_rec_def via lam_cong_Ball.
   have hlam : π (Lambda (vimage_singleton (Memrel omega) empty)
         (λ x, wfrec (Memrel omega) x (λ n f, nat_case a (λ m2, b m2 (fapply f m2)) n))
       = Lambda (vimage_singleton (Memrel omega) empty) (λ x, nat_rec x a b))
-    { refine lam_cong (vimage_singleton (Memrel omega) empty)
+    { refine lam_cong_Ball (vimage_singleton (Memrel omega) empty)
         (vimage_singleton (Memrel omega) empty)
         (λ x, wfrec (Memrel omega) x (λ n f, nat_case a (λ m2, b m2 (fapply f m2)) n))
         (λ x, nat_rec x a b)
@@ -439,7 +439,7 @@ begin
   have hlam : π (Lambda (vimage_singleton (Memrel omega) (succ m))
         (λ x, wfrec (Memrel omega) x (λ n f, nat_case a (λ k2, b k2 (fapply f k2)) n))
       = Lambda (vimage_singleton (Memrel omega) (succ m)) (λ x, nat_rec x a b))
-    { refine lam_cong (vimage_singleton (Memrel omega) (succ m))
+    { refine lam_cong_Ball (vimage_singleton (Memrel omega) (succ m))
         (vimage_singleton (Memrel omega) (succ m))
         (λ x, wfrec (Memrel omega) x (λ n f, nat_case a (λ k2, b k2 (fapply f k2)) n))
         (λ x, nat_rec x a b)

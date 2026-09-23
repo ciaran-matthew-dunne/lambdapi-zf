@@ -196,7 +196,7 @@ begin
   { assume x hx;
     have hxd : π (x ∈ domain f) { refine ind_eq hdom (λ w, x ∈ w) (hAC x hx) };
     refine domainI x (fapply f x) (restrict f A)
-      (restrictI x (fapply f x) f A (apply_Pair f x hfunc hxd) hx) }
+      (restrictI x (fapply f x) f A (function_apply_Pair f x hfunc hxd) hx) }
 end;
 
 // func.thy fun_extend: ⟦f ∈ A->B; c∉A⟧ ⟹ cons(⟨c,b⟩,f) ∈ cons(c,A) -> cons(b,B)

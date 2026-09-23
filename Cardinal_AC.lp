@@ -219,7 +219,7 @@ begin
   refine ∃ₑ (AC_Pi Y (λ y, vimage_singleton f y) hne) _;
   assume z hz;
   have hzX : π (z ∈ Pi Y (λ _, X))
-    { refine Pi_type z Y (λ y, vimage_singleton f y) (λ _, X) hz _;
+    { refine Pi_weaken_type z Y (λ y, vimage_singleton f y) (λ _, X) hz _;
       assume y hy x hx;
       refine domain_type x y f X (λ _, Y) (vimage_singletonD x y f hx) hfun };
   have hleft : π (Ball Y (λ y, fapply f (fapply z y) = y))

@@ -1264,7 +1264,7 @@ begin
         If (zless a b ∨ zle b Int0) (Pair Int0 a)
            (adjust b (fapply f (Pair a (zmult Int2 b)))))))
        = Lambda (vimage_singleton (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zadd (zdiff a b) Int1)))) ab) (λ x, posDivAlg x))
-    { refine lam_cong _ _ _ (λ x, posDivAlg x) (eq_refl _) _;
+    { refine lam_cong_Ball _ _ _ (λ x, posDivAlg x) (eq_refl _) _;
       assume x hx;
       rewrite posDivAlg_def;
       reflexivity };
@@ -1992,7 +1992,7 @@ begin
         If (zle Int0 (zadd a b) ∨ zle b Int0) (Pair NegInt1 (zadd a b))
            (adjust b (fapply f (Pair a (zmult Int2 b)))))))
        = Lambda (vimage_singleton (measure (Sigma int (λ _, int)) (split (λ a b, nat_of (zdiff (zminus a) b)))) ab) (λ x, negDivAlg x))
-    { refine lam_cong _ _ _ (λ x, negDivAlg x) (eq_refl _) _;
+    { refine lam_cong_Ball _ _ _ (λ x, negDivAlg x) (eq_refl _) _;
       assume x hx;
       rewrite negDivAlg_def;
       reflexivity };

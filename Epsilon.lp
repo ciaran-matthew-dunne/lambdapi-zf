@@ -454,7 +454,7 @@ begin
   // inner calls agree by the induction hypothesis
   have hbody : π (Lambda x (λ y, wfrec (Memrel (eclose (singleton i))) y H) =
       Lambda x (λ y, wfrec (Memrel (eclose (singleton j))) y H))
-    { refine lam_cong x x (λ y, wfrec (Memrel (eclose (singleton i))) y H)
+    { refine lam_cong_Ball x x (λ y, wfrec (Memrel (eclose (singleton i))) y H)
         (λ y, wfrec (Memrel (eclose (singleton j))) y H) (eq_refl x) _;
       assume y hy; refine IH y hy };
   refine eq_trans hL2 (eq_trans (feq (H x) hbody) (eq_sym hR2))
@@ -496,7 +496,7 @@ begin
   have hlam : π (Lambda (vimage_singleton (Memrel (eclose (singleton a))) a)
       (λ x, wfrec (Memrel (eclose (singleton a))) x H) =
       Lambda a (λ x, transrec x H))
-    { refine lam_cong (vimage_singleton (Memrel (eclose (singleton a))) a) a
+    { refine lam_cong_Ball (vimage_singleton (Memrel (eclose (singleton a))) a) a
         (λ x, wfrec (Memrel (eclose (singleton a))) x H) (λ x, transrec x H) hv _;
       assume x hx;
       have hxa : π (x ∈ a) { refine ind_eq (eq_sym hv) (λ z, x ∈ z) hx };
@@ -512,7 +512,7 @@ begin
   assume f H a hfdef;
   have e2 : π (transrec a H = H a (Lambda a (λ x, transrec x H))) { refine transrec_eq a H };
   have e3 : π (Lambda a (λ x, transrec x H) = Lambda a (λ x, f x))
-    { refine lam_cong a a (λ x, transrec x H) (λ x, f x) (eq_refl a) _;
+    { refine lam_cong_Ball a a (λ x, transrec x H) (λ x, f x) (eq_refl a) _;
       assume x hx; symmetry; refine hfdef x };
   refine eq_trans (hfdef a) (eq_trans e2 (feq (H a) e3))
 end;

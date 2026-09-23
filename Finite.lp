@@ -416,7 +416,7 @@ begin
   { apply ∧ᵢ
     { assume u hu;
       have hudom : π (u ∈ domain f) { refine ind_eq hdomeq (λ w, u ∈ w) (hsub u hu) };
-      have hpair : π (Pair u (fapply f u) ∈ f) { refine apply_Pair f u hfun hudom };
+      have hpair : π (Pair u (fapply f u) ∈ f) { refine function_apply_Pair f u hfun hudom };
       refine domainI u (fapply f u) (restrict f A)
         (restrictI u (fapply f u) f A hpair hu) }
     { refine function_restrictI f A hfun } }
