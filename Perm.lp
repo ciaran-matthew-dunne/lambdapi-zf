@@ -672,7 +672,7 @@ begin
     have haA : π (a ∈ A) { refine ∧ₑ₁ ha };
     have hzeq : π (z = Pair a a) { refine ∧ₑ₂ ha };
     have hadf : π (a ∈ domain f) { refine ind_eq hdom (λ w, a ∈ w) haA };
-    have hpair : π (Pair a (fapply f a) ∈ f) { refine apply_Pair f a hfunc hadf };
+    have hpair : π (Pair a (fapply f a) ∈ f) { refine function_apply_Pair f a hfunc hadf };
     have hconv : π (Pair (fapply f a) a ∈ converse f)
       { refine converseI a (fapply f a) f hpair };
     rewrite hzeq;
@@ -834,7 +834,7 @@ begin
       { assume x hxC;
         have hxA : π (x ∈ A) { refine hCA x hxC };
         have hxdom : π (x ∈ domain f) { refine ind_eq hdomf (λ z, x ∈ z) hxA };
-        have hpf : π (Pair x (fapply f x) ∈ f) { refine apply_Pair f x hfunc hxdom };
+        have hpf : π (Pair x (fapply f x) ∈ f) { refine function_apply_Pair f x hfunc hxdom };
         have hpfr : π (Pair x (fapply f x) ∈ restrict f C) { refine restrictI x (fapply f x) f C hpf hxC };
         refine domainI x (fapply f x) (restrict f C) hpfr }
       { refine function_restrictI f C hfunc } } };

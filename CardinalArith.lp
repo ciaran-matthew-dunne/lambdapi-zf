@@ -921,7 +921,7 @@ begin
   have hfun : π (function f) { refine Pi_function f A B hf };
   have hdom : π (domain f = A) { refine domain_of_fun f A B hf };
   have hadom : π (a ∈ domain f) { refine ind_eq hdom (λ w, a ∈ w) ha };
-  refine rangeI a (fapply f a) f (apply_Pair f a hfun hadom)
+  refine rangeI a (fapply f a) f (function_apply_Pair f a hfun hadom)
 end;
 
 // This proof is modelled upon one assuming nat⊆A, with injection

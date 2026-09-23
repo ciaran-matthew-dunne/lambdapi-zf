@@ -1990,7 +1990,7 @@ begin
       { assume x hxP;
         have hxA : π (x ∈ A) { refine pred_subset A a r x hxP };
         have hxdom : π (x ∈ domain f) { refine ind_eq hdomf (λ z, x ∈ z) hxA };
-        have hpf : π (Pair x (fapply f x) ∈ f) { refine apply_Pair f x hfunc hxdom };
+        have hpf : π (Pair x (fapply f x) ∈ f) { refine function_apply_Pair f x hfunc hxdom };
         have hpfr : π (Pair x (fapply f x) ∈ restrict f (pred A a r)) { refine restrictI x (fapply f x) f (pred A a r) hpf hxP };
         refine domainI x (fapply f x) (restrict f (pred A a r)) hpfr }
       { refine function_restrictI f (pred A a r) hfunc } } };
@@ -2262,7 +2262,7 @@ begin
       { assume x hxC;
         have hxA : π (x ∈ A) { refine hCA x hxC };
         have hxdom : π (x ∈ domain f) { refine ind_eq hdomf (λ z, x ∈ z) hxA };
-        have hpf : π (Pair x (fapply f x) ∈ f) { refine apply_Pair f x hfunc hxdom };
+        have hpf : π (Pair x (fapply f x) ∈ f) { refine function_apply_Pair f x hfunc hxdom };
         have hpfr : π (Pair x (fapply f x) ∈ restrict f C) { refine restrictI x (fapply f x) f C hpf hxC };
         refine domainI x (fapply f x) (restrict f C) hpfr }
       { refine function_restrictI f C hfunc } } };
@@ -2622,9 +2622,9 @@ begin
       Pair x y ∈ r ⇒ Pair (fapply k x) (fapply k y) ∈ s))) hfun _;
   assume x hx y hy hxy;
   have hpx : π (Pair x (fapply (ord_iso_map A r B s) x) ∈ ord_iso_map A r B s)
-    { refine apply_Pair (ord_iso_map A r B s) x hfunc hx };
+    { refine function_apply_Pair (ord_iso_map A r B s) x hfunc hx };
   have hpy : π (Pair y (fapply (ord_iso_map A r B s) y) ∈ ord_iso_map A r B s)
-    { refine apply_Pair (ord_iso_map A r B s) y hfunc hy };
+    { refine function_apply_Pair (ord_iso_map A r B s) y hfunc hy };
   refine ∃ₑ (ord_iso_mapE (Pair x (fapply (ord_iso_map A r B s) x)) A r B s hpx) _;
   assume x1 h1;
   refine ∃ₑ h1 _;

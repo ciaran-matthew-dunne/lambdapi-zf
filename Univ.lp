@@ -527,7 +527,7 @@ begin
           (λ xk, transrec xk (λ x2 g, Lambda (Vset (succ x2))
             (λ z, H z (Lambda (Vset x2) (λ w2, fapply (fapply g (rank w2)) w2)))))) (rank w)) w)
       = Lambda (Vset (rank a)) (λ x, Vrec x H)) {
-    refine lam_cong (Vset (rank a)) (Vset (rank a)) _ _ (eq_refl (Vset (rank a))) _;
+    refine lam_cong_Ball (Vset (rank a)) (Vset (rank a)) _ _ (eq_refl (Vset (rank a))) _;
     assume w hw;
     have hrw : π (rank w ∈ rank a)
       { refine ltD (rank w) (rank a) (VsetD (rank a) w hOra hw) };
@@ -575,7 +575,7 @@ begin
           (λ xk, transrec xk (λ x2 g, Lambda (Vset (succ x2))
             (λ z, H (Lambda (Vset x2) (λ w2, fapply (fapply g (rank w2)) w2)) z)))) (rank w)) w)
       = Lambda (Vset (rank a)) (λ x, Vrecursor H x)) {
-    refine lam_cong (Vset (rank a)) (Vset (rank a)) _ _ (eq_refl (Vset (rank a))) _;
+    refine lam_cong_Ball (Vset (rank a)) (Vset (rank a)) _ _ (eq_refl (Vset (rank a))) _;
     assume w hw;
     have hrw : π (rank w ∈ rank a)
       { refine ltD (rank w) (rank a) (VsetD (rank a) w hOra hw) };
@@ -616,7 +616,7 @@ begin
   assume h H hdef a;
   rewrite (hdef a);
   have hlam : π (Lambda (Vset (rank a)) (λ x, h x) = Lambda (Vset (rank a)) (λ x, Vrec x H))
-    { refine lam_cong (Vset (rank a)) (Vset (rank a)) _ _ (eq_refl (Vset (rank a))) _;
+    { refine lam_cong_Ball (Vset (rank a)) (Vset (rank a)) _ _ (eq_refl (Vset (rank a))) _;
       assume x hx; refine hdef x };
   rewrite hlam;
   refine Vrec_eq a H
@@ -629,7 +629,7 @@ begin
   assume h H hdef a;
   rewrite (hdef a);
   have hlam : π (Lambda (Vset (rank a)) (λ x, h x) = Lambda (Vset (rank a)) (λ x, Vrecursor H x))
-    { refine lam_cong (Vset (rank a)) (Vset (rank a)) _ _ (eq_refl (Vset (rank a))) _;
+    { refine lam_cong_Ball (Vset (rank a)) (Vset (rank a)) _ _ (eq_refl (Vset (rank a))) _;
       assume x hx; refine hdef x };
   rewrite hlam;
   refine Vrecursor_eq H a

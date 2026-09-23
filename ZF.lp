@@ -104,7 +104,7 @@ begin
   rewrite If_not_P (i = empty) _ _ (Limit_nonzero i hLim);
   rewrite If_P (Limit i) _ _ hLim;
   refine feq (c i) _;
-  refine lam_cong i i (λ y, fapply (Lambda i (λ x, transrec3 x a b c)) y)
+  refine lam_cong_Ball i i (λ y, fapply (Lambda i (λ x, transrec3 x a b c)) y)
     (λ j, transrec3 j a b c) (eq_refl i) _;
   assume y hy;
   refine beta i (λ x, transrec3 x a b c) y hy

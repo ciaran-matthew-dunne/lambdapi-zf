@@ -1228,7 +1228,7 @@ begin
                    (measure (Sigma int (λ _, int))
                       (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1))) ab)
            (λ x, posDivAlg x))
-    { refine lam_cong
+    { refine lam_cong_Ball
         (vimage_singleton
            (measure (Sigma int (λ _, int))
               (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1))) ab)
@@ -1966,7 +1966,7 @@ begin
                    (measure (Sigma int (λ _, int))
                       (λ p, nat_of (zdiff (zminus (fst p)) (snd p)))) ab)
            (λ x, negDivAlg x))
-    { refine lam_cong
+    { refine lam_cong_Ball
         (vimage_singleton
            (measure (Sigma int (λ _, int))
               (λ p, nat_of (zdiff (zminus (fst p)) (snd p)))) ab)
