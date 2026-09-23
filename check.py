@@ -14,6 +14,7 @@ One script, one loop: build → worklist → gates → NEXT action.
   ./check.py --admits [Mod]   the admit worklist as full statements
   ./check.py --missing [Mod]  completeness vs isabelle-src: every named fact
                               (and anonymous `@<line>` lemma) not yet ported
+  ./check.py --table          markdown coverage table (README.md)
   ./check.py --fidelity Mod [--only NAME] [--diff]
                               Isabelle statement vs .lp statement side by side
                               (--diff: only suspicious pairs; --json works too)
@@ -1025,6 +1026,22 @@ def cmd_missing(mod, as_json):
                   + ", ".join(r["skip"]))
 
 
+def cmd_table():
+    """Markdown coverage table for README.md (regenerate, never hand-edit)."""
+    rows = [r for r in (audit_module(m) for m in ported_modules()) if r]
+    print("| Theory | port | ported / Isabelle facts | missing |")
+    print("|---|---|--:|--:|")
+    tot = have = 0
+    for r in rows:
+        n_have = len(r["present"]) + len(r["elsewhere"])
+        miss = len(r["genuine"]) + len(r["renamed"])
+        tot += r["total"]
+        have += n_have
+        print(f"| {r['thy']} | [`{r['module']}.lp`]({r['module']}.lp) | "
+              f"{n_have}/{r['total']} | {miss or ''} |")
+    print(f"| **all** | | **{have}/{tot}** | **{tot - have or ''}** |")
+
+
 def cmd_fidelity(module, only, diff, as_json):
     rows = fidelity_pairs(module)
     if only:
@@ -1057,6 +1074,8 @@ def main():
                    help="dump the admit worklist (all modules, or one)")
     p.add_argument("--missing", nargs="?", const="", metavar="MOD",
                    help="completeness detail vs isabelle-src")
+    p.add_argument("--table", action="store_true",
+                   help="markdown coverage table for README.md")
     p.add_argument("--fidelity", metavar="MOD",
                    help="Isabelle vs .lp statements, side by side")
     p.add_argument("--only", metavar="NAME", help="with --fidelity: one lemma")
@@ -1074,6 +1093,9 @@ def main():
         return
     if args.fidelity:
         cmd_fidelity(args.fidelity, args.only, args.diff, args.json)
+        return
+    if args.table:
+        cmd_table()
         return
 
     s = gather()
