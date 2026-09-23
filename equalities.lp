@@ -14,7 +14,7 @@ require open ZF.ZF_Base ZF.upair ZF.pair;
 // entry.
 // ===========================================================================
 
-// upair.thy UnE:  ⟦c ∈ A ∪ B; c ∈ A ⟹ P; c ∈ B ⟹ P⟧ ⟹ P
+// upair.thy UnD:  ⟦c ∈ A ∪ B; c ∈ A ⟹ P; c ∈ B ⟹ P⟧ ⟹ P
 private opaque symbol UnE_h (c A B : τ ι) (P : Prop) :
   π (c ∈ Un A B) → (π (c ∈ A) → π P) → (π (c ∈ B) → π P) → π P ≔
 begin
@@ -54,7 +54,7 @@ begin
   { assume h; refine SigmaI a b A B (∧ₑ₁ h) (∧ₑ₂ h) }
 end;
 
-// pair.thy SigmaE:
+// pair.thy SigmaD:
 //   ⟦c ∈ Sigma(A,B); ⋀x y.⟦x ∈ A; y ∈ B(x); c=⟨x,y⟩⟧ ⟹ P⟧ ⟹ P
 private opaque symbol SigmaE_h (c A : τ ι) (B : τ ι → τ ι) (P : Prop) :
   π (c ∈ Sigma A B) →
@@ -317,7 +317,7 @@ begin
       { assume e; rewrite e; refine consI1 a B }
       { assume hne;
         refine consI2 x a B (∧ₑ₂ h2 x (DiffI x C (singleton a) hx _));
-        assume hs; refine hne (singletonE x a hs) } } }
+        assume hs; refine hne (singletonD x a hs) } } }
 end;
 
 opaque symbol cons_eq (a B : τ ι) : π (Un (singleton a) B = cons a B) ≔
@@ -325,7 +325,7 @@ begin
   assume a B;
   refine equality_iffI (Un (singleton a) B) (cons a B) (λ x,
       ∧ᵢ (λ h, UnE_h x (singleton a) B (x ∈ cons a B) h
-              (λ h1, ind_eq (singletonE x a h1) (λ w, w ∈ cons a B) (consI1 a B))
+              (λ h1, ind_eq (singletonD x a h1) (λ w, w ∈ cons a B) (consI1 a B))
               (λ h2, consI2 x a B h2))
          (λ h, consE_h x a B (x ∈ Un (singleton a) B) h
               (λ e, UnI1 x (singleton a) B (ind_eq e (λ w, w ∈ singleton a) (singletonI a)))
@@ -375,7 +375,7 @@ begin
     { assume e; rewrite e; refine consI1 a (Diff B (singleton a)) }
     { assume hne;
       refine consI2 x a (Diff B (singleton a)) (DiffI x B (singleton a) h _);
-      assume hs; refine hne (singletonE x a hs) } }
+      assume hs; refine hne (singletonD x a hs) } }
 end;
 
 opaque symbol Diff_cons_eq (a B C : τ ι) :
@@ -384,7 +384,7 @@ begin
   assume a B C;
   refine ∨ₑ (em (a ∈ C)) _ _
   { assume ha;
-    rewrite (If_P (a ∈ C) (Diff B C) (cons a (Diff B C)) ha);
+    rewrite (if_P (a ∈ C) (Diff B C) (cons a (Diff B C)) ha);
     refine equality_iffI _ _ (λ x, ∧ᵢ _ _)
     { assume h;
       refine consE_h x a B _ (DiffD1 x (cons a B) C h) _ _
@@ -393,7 +393,7 @@ begin
     { assume h;
       refine DiffI x (cons a B) C (consI2 x a B (DiffD1 x B C h)) (DiffD2 x B C h) } }
   { assume hna;
-    rewrite (If_not_P (a ∈ C) (Diff B C) (cons a (Diff B C)) hna);
+    rewrite (if_not_P (a ∈ C) (Diff B C) (cons a (Diff B C)) hna);
     refine equality_iffI _ _ (λ x, ∧ᵢ _ _)
     { assume h;
       refine consE_h x a B _ (DiffD1 x (cons a B) C h) _ _
@@ -412,7 +412,7 @@ begin
   assume a C b;
   refine λ ha h, equality_iffI C (singleton b) (λ x,
       ∧ᵢ (λ hx, ∧ₑ₂ (singleton_iff x b) (h x hx))
-         (λ hx, ind_eq (singletonE x b hx) (λ w, w ∈ C)
+         (λ hx, ind_eq (singletonD x b hx) (λ w, w ∈ C)
                   (ind_eq (eq_sym (h a ha)) (λ w, w ∈ C) ha)))
 end;
 
@@ -599,12 +599,12 @@ begin
   { assume h;
     have hA : π (x ∈ A) { refine IntD1 x A (Un B C) h };
     have hBC : π (x ∈ Un B C) { refine IntD2 x A (Un B C) h };
-    have hdisj : π (x ∈ B ∨ x ∈ C) { refine UnE x B C hBC };
+    have hdisj : π (x ∈ B ∨ x ∈ C) { refine UnD x B C hBC };
     refine ∨ₑ hdisj _ _
     { assume hB; refine UnI1 x (Int A B) (Int A C) (IntI x A B hA hB) }
     { assume hC; refine UnI2 x (Int A B) (Int A C) (IntI x A C hA hC) } }
   { assume h;
-    have hdisj : π (x ∈ Int A B ∨ x ∈ Int A C) { refine UnE x (Int A B) (Int A C) h };
+    have hdisj : π (x ∈ Int A B ∨ x ∈ Int A C) { refine UnD x (Int A B) (Int A C) h };
     refine ∨ₑ hdisj _ _
     { assume hAB;
       have hA : π (x ∈ A) { refine IntD1 x A B hAB };
@@ -659,14 +659,14 @@ begin
   assume a A B;
   refine ∨ₑ (em (a ∈ B)) _ _
   { assume ha;
-    rewrite (If_P (a ∈ B) (cons a (Int A B)) (Int A B) ha);
+    rewrite (if_P (a ∈ B) (cons a (Int A B)) (Int A B) ha);
     refine equality_iffI _ _ (λ x, ∧ᵢ (Int_cons a A B x) _);
     assume h;
     refine consE_h x a (Int A B) _ h _ _
     { assume e; rewrite e; refine IntI a (cons a A) B (consI1 a A) ha }
     { assume h2; refine IntI x (cons a A) B (consI2 x a A (IntD1 x A B h2)) (IntD2 x A B h2) } }
   { assume hna;
-    rewrite (If_not_P (a ∈ B) (cons a (Int A B)) (Int A B) hna);
+    rewrite (if_not_P (a ∈ B) (cons a (Int A B)) (Int A B) hna);
     refine equality_iffI _ _ (λ x, ∧ᵢ _ _)
     { assume h;
       refine consE_h x a A _ (IntD1 x (cons a A) B h) _ _
@@ -741,7 +741,7 @@ opaque symbol Un_least (A B C : τ ι) :
   π (A ⊆ C) → π (B ⊆ C) → π (Un A B ⊆ C) ≔
 begin
   assume A B C hAC hBC x hx;
-  have hdisj : π (x ∈ A ∨ x ∈ B) { refine UnE x A B hx };
+  have hdisj : π (x ∈ A ∨ x ∈ B) { refine UnD x A B hx };
   refine ∨ₑ hdisj _ _
   { assume hA; refine hAC x hA }
   { assume hB; refine hBC x hB }
@@ -756,7 +756,7 @@ begin
   assume w;
   apply ∧ᵢ
   { assume hw;
-    refine ∨ₑ (UnE w (cons x y) c hw) _ _
+    refine ∨ₑ (UnD w (cons x y) c hw) _ _
     { assume hcons;
       refine ∨ₑ (∧ₑ₁ (cons_iff w x y) hcons) _ _
       { assume hwx; rewrite hwx; refine consI1 x (Un y c) }
@@ -766,7 +766,7 @@ begin
     refine ∨ₑ (∧ₑ₁ (cons_iff w x (Un y c)) hw) _ _
     { assume hwx; rewrite hwx; refine UnI1 x (cons x y) c (consI1 x y) }
     { assume hwUn;
-      refine ∨ₑ (UnE w y c hwUn) _ _
+      refine ∨ₑ (UnD w y c hwUn) _ _
       { assume hwy; refine UnI1 w (cons x y) c (consI2 w x y hwy) }
       { assume hwc; refine UnI2 w (cons x y) c hwc } } }
 end;
@@ -785,7 +785,7 @@ begin
   assume x;
   apply ∧ᵢ
   { assume h;
-    have hdisj : π (x ∈ A ∨ x ∈ A) { refine UnE x A A h };
+    have hdisj : π (x ∈ A ∨ x ∈ A) { refine UnD x A A h };
     refine ∨ₑ hdisj _ _
     { assume hA; apply hA }
     { assume hA; apply hA } }
@@ -808,12 +808,12 @@ begin
   assume x;
   apply ∧ᵢ
   { assume h;
-    have hdisj : π (x ∈ A ∨ x ∈ B) { refine UnE x A B h };
+    have hdisj : π (x ∈ A ∨ x ∈ B) { refine UnD x A B h };
     refine ∨ₑ hdisj _ _
     { assume hA; refine UnI2 x B A hA }
     { assume hB; refine UnI1 x B A hB } }
   { assume h;
-    have hdisj : π (x ∈ B ∨ x ∈ A) { refine UnE x B A h };
+    have hdisj : π (x ∈ B ∨ x ∈ A) { refine UnD x B A h };
     refine ∨ₑ hdisj _ _
     { assume hB; refine UnI2 x A B hB }
     { assume hA; refine UnI1 x A B hA } }
@@ -844,20 +844,20 @@ begin
   assume x;
   apply ∧ᵢ
   { assume h;
-    have h1 : π (x ∈ Un A B ∨ x ∈ C) { refine UnE x (Un A B) C h };
+    have h1 : π (x ∈ Un A B ∨ x ∈ C) { refine UnD x (Un A B) C h };
     refine ∨ₑ h1 _ _
     { assume hAB;
-      have h2 : π (x ∈ A ∨ x ∈ B) { refine UnE x A B hAB };
+      have h2 : π (x ∈ A ∨ x ∈ B) { refine UnD x A B hAB };
       refine ∨ₑ h2 _ _
       { assume hA; refine UnI1 x A (Un B C) hA }
       { assume hB; refine UnI2 x A (Un B C) (UnI1 x B C hB) } }
     { assume hC; refine UnI2 x A (Un B C) (UnI2 x B C hC) } }
   { assume h;
-    have h1 : π (x ∈ A ∨ x ∈ Un B C) { refine UnE x A (Un B C) h };
+    have h1 : π (x ∈ A ∨ x ∈ Un B C) { refine UnD x A (Un B C) h };
     refine ∨ₑ h1 _ _
     { assume hA; refine UnI1 x (Un A B) C (UnI1 x A B hA) }
     { assume hBC;
-      have h2 : π (x ∈ B ∨ x ∈ C) { refine UnE x B C hBC };
+      have h2 : π (x ∈ B ∨ x ∈ C) { refine UnD x B C hBC };
       refine ∨ₑ h2 _ _
       { assume hB; refine UnI1 x (Un A B) C (UnI2 x A B hB) }
       { assume hC; refine UnI2 x (Un A B) C hC } } }
@@ -917,7 +917,7 @@ begin
   assume x;
   apply ∧ᵢ
   { assume h;
-    have hdisj : π (x ∈ empty ∨ x ∈ A) { refine UnE x empty A h };
+    have hdisj : π (x ∈ empty ∨ x ∈ A) { refine UnD x empty A h };
     refine ∨ₑ hdisj _ _
     { assume he; refine ⊥ₑ (emptyE x he) }
     { assume hA; apply hA } }
@@ -932,7 +932,7 @@ begin
   assume x;
   apply ∧ᵢ
   { assume h;
-    have hdisj : π (x ∈ A ∨ x ∈ empty) { refine UnE x A empty h };
+    have hdisj : π (x ∈ A ∨ x ∈ empty) { refine UnD x A empty h };
     refine ∨ₑ hdisj _ _
     { assume hA; apply hA }
     { assume he; refine ⊥ₑ (emptyE x he) } }
@@ -960,7 +960,7 @@ begin
          (λ h, UnionE_h x (cons A (singleton B)) (x ∈ Un A B) h
                  (λ C hxC hC, consE_h C A (singleton B) (x ∈ Un A B) hC
                     (λ e, UnI1 x A B (ind_eq (eq_sym e) (λ w, x ∈ w) hxC))
-                    (λ hCB, UnI2 x A B (ind_eq (eq_sym (singletonE C B hCB)) (λ w, x ∈ w) hxC)))))
+                    (λ hCB, UnI2 x A B (ind_eq (eq_sym (singletonD C B hCB)) (λ w, x ∈ w) hxC)))))
 end;
 
 // ===========================================================================
@@ -1052,7 +1052,7 @@ begin
                  (DiffI x A B (DiffD1 x A (cons a B) h)
                     (λ hB, DiffD2 x A (cons a B) h (consI2 x a B hB)))
                  (λ hs, DiffD2 x A (cons a B) h
-                    (ind_eq (singletonE x a hs) (λ w, w ∈ cons a B) (consI1 a B))))
+                    (ind_eq (singletonD x a hs) (λ w, w ∈ cons a B) (consI1 a B))))
          (λ h, DiffI x A (cons a B) (DiffD1 x A B (DiffD1 x (Diff A B) (singleton a) h))
                  (λ hc, consE_h x a B ⊥ hc
                     (λ e, DiffD2 x (Diff A B) (singleton a) h
@@ -1068,7 +1068,7 @@ begin
       ∧ᵢ (λ h, DiffI x (Diff A (singleton a)) B
                  (DiffI x A (singleton a) (DiffD1 x A (cons a B) h)
                     (λ hs, DiffD2 x A (cons a B) h
-                       (ind_eq (singletonE x a hs) (λ w, w ∈ cons a B) (consI1 a B))))
+                       (ind_eq (singletonD x a hs) (λ w, w ∈ cons a B) (consI1 a B))))
                  (λ hB, DiffD2 x A (cons a B) h (consI2 x a B hB)))
          (λ h, DiffI x A (cons a B) (DiffD1 x A (singleton a) (DiffD1 x (Diff A (singleton a)) B h))
                  (λ hc, consE_h x a B ⊥ hc
@@ -1461,7 +1461,7 @@ begin
   assume b;
   refine equality_iffI (Union (singleton b)) b (λ x,
       ∧ᵢ (λ h, UnionE_h x (singleton b) (x ∈ b) h
-                 (λ D hxD hD, ind_eq (eq_sym (singletonE D b hD)) (λ w, x ∈ w) hxD))
+                 (λ D hxD hD, ind_eq (eq_sym (singletonD D b hD)) (λ w, x ∈ w) hxD))
          (λ h, UnionI x b (singleton b) h (singletonI b)))
 end;
 
@@ -1471,7 +1471,7 @@ begin
   refine equality_iffI (Inter (singleton b)) b (λ x,
       ∧ᵢ (λ h, InterD x b (singleton b) h (singletonI b))
          (λ h, InterI x (singleton b)
-                 (λ D hD, ind_eq (singletonE D b hD) (λ w, x ∈ w) h)
+                 (λ D hD, ind_eq (singletonD D b hD) (λ w, x ∈ w) h)
                  (not_emptyI b (singleton b) (singletonI b))))
 end;
 
@@ -1481,17 +1481,17 @@ begin
   assume a B;
   refine ∨ₑ (em (B = empty)) _ _
   { assume e;
-    rewrite (If_P (B = empty) a (Int a (Inter B)) e);
+    rewrite (if_P (B = empty) a (Int a (Inter B)) e);
     rewrite e;
     refine Inter_singleton a }
   { assume hne;
-    rewrite (If_not_P (B = empty) a (Int a (Inter B)) hne);
+    rewrite (if_not_P (B = empty) a (Int a (Inter B)) hne);
     refine equality_iffI _ _ (λ x, ∧ᵢ _ _)
     { assume h;
       refine IntI x a (Inter B) (InterD x a (cons a B) h (consI1 a B)) _;
       refine InterI x B (λ D hD, InterD x D (cons a B) h (consI2 D a B hD)) hne }
     { assume h;
-      refine InterI x (cons a B) _ (cons_not_empty a B);
+      refine InterI x (cons a B) _ (cons_not_0 a B);
       assume D hD;
       refine consE_h D a B _ hD _ _
       { assume e; rewrite e; refine IntD1 x a (Inter B) h }
@@ -1547,7 +1547,7 @@ begin
   assume A;
   refine equality_iffI (Union (RepFun A (λ x, singleton x))) A (λ y,
       ∧ᵢ (λ h, UN_E y A (λ x, singleton x) (y ∈ A) h
-                 (λ x hx hyx, ind_eq (singletonE y x hyx) (λ w, w ∈ A) hx))
+                 (λ x hx hyx, ind_eq (singletonD y x hyx) (λ w, w ∈ A) hx))
          (λ h, UN_I y y A (λ x, singleton x) h (singletonI y)))
 end;
 
@@ -1576,21 +1576,21 @@ begin
   assume I J A;
   refine ∨ₑ (em (I = empty)) _ _
   { assume eI;
-    rewrite (If_P (I = empty) (Inter (RepFun J A))
+    rewrite (if_P (I = empty) (Inter (RepFun J A))
                (If (J = empty) (Inter (RepFun I A))
                   (Int (Inter (RepFun I A)) (Inter (RepFun J A)))) eI);
     rewrite eI; rewrite (Un_empty_left J); reflexivity }
   { assume hI;
-    rewrite (If_not_P (I = empty) (Inter (RepFun J A))
+    rewrite (if_not_P (I = empty) (Inter (RepFun J A))
                (If (J = empty) (Inter (RepFun I A))
                   (Int (Inter (RepFun I A)) (Inter (RepFun J A)))) hI);
     refine ∨ₑ (em (J = empty)) _ _
     { assume eJ;
-      rewrite (If_P (J = empty) (Inter (RepFun I A))
+      rewrite (if_P (J = empty) (Inter (RepFun I A))
                  (Int (Inter (RepFun I A)) (Inter (RepFun J A))) eJ);
       rewrite eJ; rewrite (Un_empty_right I); reflexivity }
     { assume hJ;
-      rewrite (If_not_P (J = empty) (Inter (RepFun I A))
+      rewrite (if_not_P (J = empty) (Inter (RepFun I A))
                  (Int (Inter (RepFun I A)) (Inter (RepFun J A))) hJ);
       refine equality_iffI _ _ (λ x, ∧ᵢ _ _)
       { assume hx;
@@ -1714,10 +1714,10 @@ begin
   assume A c;
   refine ∨ₑ (em (A = empty)) _ _
   { assume e;
-    rewrite (If_P (A = empty) empty c e);
+    rewrite (if_P (A = empty) empty c e);
     rewrite e; refine UN_0 (λ _, c) }
   { assume hne;
-    rewrite (If_not_P (A = empty) empty c hne);
+    rewrite (if_not_P (A = empty) empty c hne);
     refine equality_iffI _ _ (λ x, ∧ᵢ _ _)
     { assume h; refine UN_E x A (λ _, c) (x ∈ c) h (λ _ _ hx, hx) }
     { assume h; refine not_emptyE A _ hne (λ a ha, UN_I a x A (λ _, c) ha h) } }
@@ -1729,12 +1729,12 @@ begin
   assume A c;
   refine ∨ₑ (em (A = empty)) _ _
   { assume e;
-    rewrite (If_P (A = empty) empty c e);
+    rewrite (if_P (A = empty) empty c e);
     rewrite e;
     refine equals0I (Inter (RepFun empty (λ _, c)))
       (λ y hy, ∧ₑ₂ (∧ₑ₁ (INT_iff y empty (λ _, c)) hy) (eq_refl empty)) }
   { assume hne;
-    rewrite (If_not_P (A = empty) empty c hne);
+    rewrite (if_not_P (A = empty) empty c hne);
     refine equality_iffI _ _ (λ x, ∧ᵢ _ _)
     { assume h; refine not_emptyE A _ hne (λ a ha, INT_E x a A (λ _, c) h ha) }
     { assume h; refine INT_I x A (λ _, c) (λ _ _, h) hne } }
@@ -1943,7 +1943,7 @@ begin
     { assume h1;
       refine SigmaE_h z (singleton a) (λ _, C a) _ h1 _;
       assume x y hx hy e;
-      have ex : π (x = a) { refine singletonE x a hx };
+      have ex : π (x = a) { refine singletonD x a hx };
       rewrite e;
       refine SigmaI x y (cons a B) C
         (ind_eq ex (λ w, w ∈ cons a B) (consI1 a B)) (ind_eq ex (λ w, y ∈ C w) hy) }
@@ -1977,7 +1977,7 @@ begin
       assume x y hx hy e;
       rewrite e;
       refine SigmaI x y A (λ _, cons b B) hx
-        (ind_eq (singletonE y b hy) (λ w, w ∈ cons b B) (consI1 b B)) }
+        (ind_eq (singletonD y b hy) (λ w, w ∈ cons b B) (consI1 b B)) }
     { assume h2;
       refine SigmaE_h z A (λ _, B) _ h2 _;
       assume x y hx hy e;
@@ -2161,7 +2161,7 @@ begin
     assume i hi hz;
     refine SigmaE_h z (singleton i) (λ _, A i) _ hz _;
     assume x y hx hy e;
-    have ex : π (x = i) { refine singletonE x i hx };
+    have ex : π (x = i) { refine singletonD x i hx };
     rewrite e;
     refine SigmaI x y I A (ind_eq ex (λ w, w ∈ I) hi) (ind_eq ex (λ w, y ∈ A w) hy) }
 end;
@@ -2717,11 +2717,11 @@ begin
       rewrite (Pair_inject1 x y a b e);
       refine domainI a c (Diff r (singleton (Pair a b))) _;
       refine DiffI (Pair a c) r (singleton (Pair a b)) hac _;
-      assume hs; refine hcb (Pair_inject2 a c a b (singletonE (Pair a c) (Pair a b) hs)) }
+      assume hs; refine hcb (Pair_inject2 a c a b (singletonD (Pair a c) (Pair a b) hs)) }
     { assume hne;
       refine domainI x y (Diff r (singleton (Pair a b))) _;
       refine DiffI (Pair x y) r (singleton (Pair a b)) hy _;
-      assume hs; refine hne (singletonE (Pair x y) (Pair a b) hs) } }
+      assume hs; refine hne (singletonD (Pair x y) (Pair a b) hs) } }
 end;
 
 opaque symbol range_Diff_eq (c b r a : τ ι) :
@@ -2741,11 +2741,11 @@ begin
       rewrite (Pair_inject2 x y a b e);
       refine rangeI c b (Diff r (singleton (Pair a b))) _;
       refine DiffI (Pair c b) r (singleton (Pair a b)) hcb _;
-      assume hs; refine hca (Pair_inject1 c b a b (singletonE (Pair c b) (Pair a b) hs)) }
+      assume hs; refine hca (Pair_inject1 c b a b (singletonD (Pair c b) (Pair a b) hs)) }
     { assume hne;
       refine rangeI x y (Diff r (singleton (Pair a b))) _;
       refine DiffI (Pair x y) r (singleton (Pair a b)) hx _;
-      assume hs; refine hne (singletonE (Pair x y) (Pair a b) hs) } }
+      assume hs; refine hne (singletonD (Pair x y) (Pair a b) hs) } }
 end;
 
 // field_rel_subset: r ⊆ A*A → field(r) ⊆ A   (port helper, used by Order/WF)
@@ -3028,7 +3028,7 @@ begin
          (λ hx, UN_E x B (λ y, vimage f (singleton y)) (x ∈ vimage f B) hx
                   (λ y hy hxy, vimageE x f (singleton y) (x ∈ vimage f B) hxy
                      (λ z hxz hz, vimageI x z f B hxz
-                                    (ind_eq (singletonE z y hz) (λ w, w ∈ B) hy)))))
+                                    (ind_eq (singletonD z y hz) (λ w, w ∈ B) hy)))))
 end;
 
 // function(f) unfolded (Isabelle proves these lemmas by `unfold function_def`)
@@ -3307,7 +3307,7 @@ opaque symbol Pow_0 : π (Pow empty = singleton empty) ≔
 begin
   refine equality_iffI (Pow empty) (singleton empty) (λ x,
       ∧ᵢ (λ hx, ∧ₑ₂ (singleton_iff x empty) (subset_empty x (PowD x empty hx)))
-         (λ hx, ind_eq (singletonE x empty hx) (λ w, w ∈ Pow empty) (Pow_bottom empty)))
+         (λ hx, ind_eq (singletonD x empty hx) (λ w, w ∈ Pow empty) (Pow_bottom empty)))
 end;
 
 opaque symbol Pow_insert (a A : τ ι) :
@@ -3435,15 +3435,15 @@ begin
   assume A c;
   refine ∨ₑ (em (A = empty)) _ _
   { assume e;
-    rewrite (If_P (A = empty) empty (singleton c) e);
+    rewrite (if_P (A = empty) empty (singleton c) e);
     refine ∧ₑ₂ (RepFun_eq_0_iff A (λ _, c)) e }
   { assume hne;
-    rewrite (If_not_P (A = empty) empty (singleton c) hne);
+    rewrite (if_not_P (A = empty) empty (singleton c) hne);
     refine equality_iffI _ _ (λ y, ∧ᵢ _ _)
     { assume hy;
       refine RepFunE y A (λ _, c) _ hy (λ x _ e, ∧ₑ₂ (singleton_iff y c) e) }
     { assume hy;
-      refine not_emptyE A _ hne (λ a ha, RepFun_eqI y a A (λ _, c) (singletonE y c hy) ha) } }
+      refine not_emptyE A _ hne (λ a ha, RepFun_eqI y a A (λ _, c) (singletonD y c hy) ha) } }
 end;
 
 // ===========================================================================
@@ -3498,7 +3498,7 @@ begin
   assume a B P;
   refine ∨ₑ (em (P a)) _ _
   { assume hP;
-    rewrite (If_P (P a) (cons a (Collect B P)) (Collect B P) hP);
+    rewrite (if_P (P a) (cons a (Collect B P)) (Collect B P) hP);
     refine equality_iffI _ _ (λ x, ∧ᵢ _ _)
     { assume hx;
       refine consE_h x a B _ (CollectD1 x (cons a B) P hx) _ _
@@ -3510,7 +3510,7 @@ begin
       { assume h;
         refine CollectI x (cons a B) P (consI2 x a B (CollectD1 x B P h)) (CollectD2 x B P h) } } }
   { assume hnP;
-    rewrite (If_not_P (P a) (cons a (Collect B P)) (Collect B P) hnP);
+    rewrite (if_not_P (P a) (cons a (Collect B P)) (Collect B P) hnP);
     refine equality_iffI _ _ (λ x, ∧ᵢ _ _)
     { assume hx;
       refine consE_h x a B _ (CollectD1 x (cons a B) P hx) _ _
