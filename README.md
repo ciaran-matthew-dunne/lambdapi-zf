@@ -2,76 +2,105 @@
 
 A [Lambdapi](https://github.com/Deducteam/lambdapi) port of **Isabelle/ZF** —
 Zermelo–Fraenkel set theory with the Axiom of Choice, in first-order logic.
-Each module translates the corresponding theory from Isabelle's `src/ZF/`; the
-`.thy` sources are under [`isabelle-src/`](isabelle-src/).
+Each module ports the corresponding theory of Isabelle's `src/ZF/`; the
+`.thy` sources are vendored under [`isabelle-src/`](isabelle-src/).
 
-**Status: complete.** All 40 modules type-check on a cold build (~5 s) with
-**zero `admit`s**. The port asserts *only* the axioms of ZFC —
-extensionality, the empty set, union, power set, foundation and replacement
-([`ZF_Base`](ZF_Base.lp)), infinity ([`upair`](upair.lp)) and choice
-([`AC`](AC.lp)) — and **proves every other definition, lemma and theorem** from
-them. Build, admit worklist and anti-cheat gates are all driven by one tool:
+## Status
+
+- **Completeness:** every named fact of every theory in `isabelle-src/` —
+  3105 definitions, lemmas, primrec equations, inductive rules and (tagged)
+  anonymous lemmas — has a public port, all fully proved: **0 admits**.
+- **Trusted base:** exactly the axioms of Isabelle/ZF, stated verbatim —
+  extensionality, `Union_iff`, `Pow_iff`, infinity, foundation and
+  replacement (`ZF_Base.thy`'s `axiomatization`) — plus choice (`AC.thy`),
+  pinned in [`trusted-axioms.txt`](trusted-axioms.txt). The emptiness of `0`
+  is *proved* from foundation, as in Isabelle. Every other constant is a
+  definitional extension `X_def : X params = <Isabelle's body>`.
+- **Definitions:** the foundations are Isabelle's verbatim — [`ZF_Base.lp`](ZF_Base.lp)
+  holds every `ZF_Base.thy` definition (`Replace`, `RepFun`, `Collect`, `Upair`,
+  `The`, `Pair = {{a,a},{a,b}}`, `Sigma`, `converse`, `domain`, relational
+  `Image`, `vimage`, `apply = ⋃(f``{a})`, `Pi`, …); `wf`/`wf_on`, `nat`, `comp`,
+  the `bin` datatype encoding, `Int`, `IntDiv`, `QPair`, `CardinalArith`,
+  `ordermap` and `measure` likewise.
+
+Build, census and anti-cheat gates are one tool:
 
 ```bash
-./check.py          # cold build of the whole port + admit count + gates (~5 s)
-./check.py --gate   # exit non-zero iff the build is red or a gate fails
+./check.py                   # cold build + admits + census + gates (~6 s)
+./check.py --gate            # exit non-zero iff build red or a gate fails
+./check.py --missing [Mod]   # Isabelle facts without a port (currently none)
+./check.py --table           # regenerates the coverage table below
 ```
 
-The **coverage** column below is the number of Isabelle source statements that
-have a port, over the total in the source `.thy`, as reported by
-`./check.py --json`. It is *not* a measure of how much is proved — **every
-ported statement is proved**. Foundation modules deliberately port only the
-subset the development uses, so their coverage reads low even though every
-downstream dependency is present (the untracked remainder is Isabelle
-simp/rewrite-lemma noise the development never cites). The mathematical target
-modules — the ordinal/cardinal chain up to [`Cardinal`](Cardinal.lp) and the
-arithmetic chain through [`IntDiv`](IntDiv.lp)/[`List`](List.lp)/
-[`CardinalArith`](CardinalArith.lp) — sit at or near 100 %. The **Notes**
-column records faithfulness caveats: deliberate encoding choices and the few
-statement-level divergences from the Isabelle source.
+## Known fidelity gaps
 
-| Theory | coverage | Notes |
-|---|--:|---|
-| [`ZF_Base`](ZF_Base.lp) | 32/110 | the six ZF axioms are declared here as constants; `empty_ax` is axiomatized though Isabelle derives it (conservative); theory content is split across `upair`/`pair`/`func`/`equalities`; low coverage is simp-lemma noise |
-| [`upair`](upair.lp) | 32/101 | `The` (definite description) is ε-free — encoded via guarded replacement, so no choice leaks in (`theI`/`the_0` proved); the axiom of infinity is declared here |
-| [`pair`](pair.lp) | 12/33 | ordered pairs are concrete Kuratowski `{{a},{a,b}}`; projections need `fst_conv`/`snd_conv` (no definitional reduction) |
-| [`equalities`](equalities.lp) | 15/263 | the Boolean-algebra-of-sets simp corpus; ports the downstream-used subset — every ported lemma faithful |
-| [`func`](func.lp) | 17/122 | `Image` is the **function** image (`f` applied across `C ∩ domain f`), agreeing with Isabelle's relational image only when `function f` holds — genuine relations use `rel_image_sing`; `restrict_apply`/`apply_iff` carry extra well-formedness hypotheses |
-| [`Bool`](Bool_ZF.lp) | 6/44 | deliberate `cond`-focused subset of Isabelle's `Bool` |
-| [`Sum`](Sum.lp) | 39/47 | disjoint sums, `case`, `Part`; ported subset faithful |
-| [`QPair`](QPair.lp) | 70/71 | quasi-pairs / quasi-sums; faithful and complete |
-| [`Fixedpt`](Fixedpt.lp) | 13/41 | Knaster–Tarski least/greatest fixed points (`lfp`/`gfp`) |
-| [`Trancl`](Trancl.lp) | 19/60 | reflexive/transitive closure |
-| [`WF`](WF.lp) | 18/47 | well-founded relations and recursion |
-| [`Perm`](Perm.lp) | 27/88 | injections, surjections, bijections, inverses, composition |
-| [`EquivClass`](EquivClass.lp) | 30/32 | quotients; faithful and complete (only `respects`/`respects2` sugar unported) |
-| [`Ordinal`](Ordinal.lp) | 89/154 | `lt`/`le` carry `Ord` exactly as Isabelle; `Ord_linear`, transfinite induction |
-| [`OrdLeast`](OrdLeast.lp) | — | port-internal split of Isabelle's least-ordinal `Least` (μ) operator, ε-free; homed separately so downstream need not import `Cardinal` |
-| [`OrdQuant`](OrdQuant.lp) | 52/63 | bounded ordinal quantifiers `oall`/`oex`, `OUN` |
-| [`Nat`](Nat_ZF.lp) | 40/52 | naturals; `omega` uses a provably-equal non-`lfp` body |
-| [`Epsilon`](Epsilon.lp) | 40/62 | ε-recursion, `rank`, transitive closure `eclose` |
-| [`Order`](Order.lp) | 95/95 | partial/total/well-orders, order isomorphisms; `well_ord_trichotomy` now proved |
-| [`OrderArith`](OrderArith.lp) | 76/76 | order sums/products `radd`/`rmult`/`rvimage` and their bijections — complete (was 7 admits) |
-| [`Inductive`](Inductive.lp) | 3/3 | `inductive`-package glue; faithful and complete |
-| [`Finite`](Finite.lp) | 25/25 | `Fin`/`FiniteFun` from Knaster–Tarski; faithful and complete |
-| [`OrderType`](OrderType.lp) | 124/124 | order types, `ordermap`/`ordertype`, ordinal `oadd`/`omult` with associativity & distributivity — complete (was ~78 admits) |
-| [`Cardinal`](Cardinal.lp) | 160/160 | **the north star** — cardinality (`cardinal`), `Card`, Cantor, Schröder–Bernstein; complete (was a skeleton) |
-| [`Univ`](Univ.lp) | 27/114 | `Vfrom`/`Vset`/`univ`, `Vrec`; fully proved *without* importing `Cardinal` (Isabelle's `Univ` imports it, but the ported lemmas do not need it) |
-| [`Arith`](Arith.lp) | 95/101 | natural-number arithmetic `+`/`×`/`−`/`div`/`mod` |
-| [`ArithSimp`](ArithSimp.lp) | 78/79 | arithmetic simplification lemmas |
-| [`Bin`](Bin.lp) | 94/99 | binary integer numerals |
-| [`Int`](Int.lp) | 182/186 | integers as equivalence classes of nat pairs |
-| [`IntDiv`](IntDiv.lp) | 202/202 | integer division/modulo via `posDivAlg`/`negDivAlg`; complete |
-| [`List`](List.lp) | 171/171 | finite lists, `map`/`app`/`rev`/`length`; complete |
-| [`CardinalArith`](CardinalArith.lp) | 94/94 | cardinal `+`/`×`, `csucc`, `InfCard`; complete |
-| [`Zorn`](Zorn.lp) | 41/41 | Zorn's lemma, Hausdorff maximal principle; complete |
-| [`Cardinal_AC`](Cardinal_AC.lp) | 22/22 | cardinal arithmetic with choice; complete |
-| [`QUniv`](QUniv.lp) | 39/39 | quasi-universe for codatatypes; complete |
-| [`InfDatatype`](InfDatatype.lp) | 17/19 | infinite-branching datatypes |
-| [`Datatype`](Datatype.lp) | — | `datatype`/`codatatype` package glue — no object-level statements (concrete datatypes are built at the `lfp`/`Vset` level in their own modules) |
-| [`AC`](AC.lp) | 8/8 | the Axiom of Choice (functional form) as the sole axiom, plus its consequences — all proved |
-| [`ZF`](ZF.lp) | 5/10 | transfinite-recursion section of `ZF.thy` (`transrec3`) + the ordinal predecessor `pred` |
-| [`ZFC`](ZFC.lp) | — | marker bundling `ZF` + `InfDatatype`; empty theory body |
+Completeness is total; a few definitions and statements are not yet
+*verbatim* Isabelle (all provably equivalent unless noted):
+
+- Definitions: `Limit` (uses `≠ 0`/`∈` for `0<`/`<`), Nat's `Le/Lt/Ge/Gt`,
+  List's `upt`/`repeat` (via `nat_rec`, not the package's `recursor` — these
+  differ off `nat`), `FiniteFun`, `TFin`, `quotient`, `rtrancl` (a helper for
+  `id`); Bool's `not`/`and`/`xor` are still transparent.
+- Duplicate constants: Order.lp redeclares `refl_on`/`irrefl_on`/`trans_on`
+  and EquivClass.lp `equiv`/`refl_on` (Isabelle: Trancl's `refl`, `irrefl`,
+  `trans_on`, `equiv`); OrderType.lp has a local `Lt`; the unused
+  `OrdLeast.lp` duplicates Cardinal's `Least`; a few lemmas are declared in
+  two modules.
+- Statements: `Fixedpt.bnd_monoI`/`induct`, `EquivClass.quotientE`,
+  `Zorn.increasing_trans`, `Transset_doubleton_D` and some Univ doubleton
+  lemmas (`Upair` for `{a,b}`), a handful of Order/OrderArith lemmas.
+- Non-forced renames: `rcomp` (Isabelle `comp`), `id_fun` (`id`), `omega`
+  (`nat`), `case_sum` (`case`). Names Lambdapi forces are tagged
+  `// isa: <isabelle name>` (e.g. `fapply` for `apply`).
+
+Port-shaped helper lemmas kept for convenience carry non-Isabelle names
+(`*_bex`, `*_ex`, `*_mem`, `leD_or`, …); an Isabelle name always carries
+Isabelle's statement.
+
+## Coverage (generated by `./check.py --table`)
+
+| Theory | port | ported / Isabelle facts | missing |
+|---|---|--:|--:|
+| AC | [`AC.lp`](AC.lp) | 9/9 |  |
+| Arith | [`Arith.lp`](Arith.lp) | 103/103 |  |
+| ArithSimp | [`ArithSimp.lp`](ArithSimp.lp) | 78/78 |  |
+| Bin | [`Bin.lp`](Bin.lp) | 122/122 |  |
+| Bool | [`Bool_ZF.lp`](Bool_ZF.lp) | 49/49 |  |
+| Cardinal | [`Cardinal.lp`](Cardinal.lp) | 160/160 |  |
+| CardinalArith | [`CardinalArith.lp`](CardinalArith.lp) | 94/94 |  |
+| Cardinal_AC | [`Cardinal_AC.lp`](Cardinal_AC.lp) | 22/22 |  |
+| Datatype | [`Datatype.lp`](Datatype.lp) | 0/0 |  |
+| Epsilon | [`Epsilon.lp`](Epsilon.lp) | 62/62 |  |
+| EquivClass | [`EquivClass.lp`](EquivClass.lp) | 32/32 |  |
+| Finite | [`Finite.lp`](Finite.lp) | 28/28 |  |
+| Fixedpt | [`Fixedpt.lp`](Fixedpt.lp) | 41/41 |  |
+| Inductive | [`Inductive.lp`](Inductive.lp) | 3/3 |  |
+| InfDatatype | [`InfDatatype.lp`](InfDatatype.lp) | 17/17 |  |
+| Int | [`Int.lp`](Int.lp) | 182/182 |  |
+| IntDiv | [`IntDiv.lp`](IntDiv.lp) | 200/200 |  |
+| List | [`List.lp`](List.lp) | 191/191 |  |
+| Nat | [`Nat_ZF.lp`](Nat_ZF.lp) | 54/54 |  |
+| OrdQuant | [`OrdQuant.lp`](OrdQuant.lp) | 63/63 |  |
+| Order | [`Order.lp`](Order.lp) | 99/99 |  |
+| OrderArith | [`OrderArith.lp`](OrderArith.lp) | 76/76 |  |
+| OrderType | [`OrderType.lp`](OrderType.lp) | 124/124 |  |
+| Ordinal | [`Ordinal.lp`](Ordinal.lp) | 154/154 |  |
+| Perm | [`Perm.lp`](Perm.lp) | 88/88 |  |
+| QPair | [`QPair.lp`](QPair.lp) | 70/70 |  |
+| QUniv | [`QUniv.lp`](QUniv.lp) | 39/39 |  |
+| Sum | [`Sum.lp`](Sum.lp) | 46/46 |  |
+| Trancl | [`Trancl.lp`](Trancl.lp) | 60/60 |  |
+| Univ | [`Univ.lp`](Univ.lp) | 113/113 |  |
+| WF | [`WF.lp`](WF.lp) | 47/47 |  |
+| ZF | [`ZF.lp`](ZF.lp) | 11/11 |  |
+| ZFC | [`ZFC.lp`](ZFC.lp) | 0/0 |  |
+| ZF_Base | [`ZF_Base.lp`](ZF_Base.lp) | 118/118 |  |
+| Zorn | [`Zorn.lp`](Zorn.lp) | 43/43 |  |
+| equalities | [`equalities.lp`](equalities.lp) | 261/261 |  |
+| func | [`func.lp`](func.lp) | 120/120 |  |
+| pair | [`pair.lp`](pair.lp) | 33/33 |  |
+| upair | [`upair.lp`](upair.lp) | 93/93 |  |
+| **all** | | **3105/3105** | **** |
 
 ## Dependency tree
 
@@ -116,7 +145,7 @@ Orders · inductive definitions
 Toward Cardinal  (north star)
   OrderType     ← OrderArith, OrdQuant, Nat
   Cardinal      ← OrderType, Finite, Nat, Sum
-  Univ          ← Epsilon, Cardinal          · port proves Univ without the Cardinal import (used lemmas don't need it)
+  Univ          ← Epsilon, Cardinal
 
 Arithmetic · integers · datatypes
   Arith         ← Univ
