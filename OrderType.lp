@@ -3560,7 +3560,7 @@ begin
         (Sigma (ordertype (sum j k) (radd j (Memrel j) k (Memrel k))) (λ _, i))
         (rmult (ordertype (sum j k) (radd j (Memrel j) k (Memrel k)))
                (Memrel (ordertype (sum j k) (radd j (Memrel j) k (Memrel k)))) i (Memrel i))
-        (prod_ord_iso_cong (ordermap (sum j k) (radd j (Memrel j) k (Memrel k))) (id_fun i)
+        (prod_ord_iso_cong_fs (ordermap (sum j k) (radd j (Memrel j) k (Memrel k))) (id_fun i)
           (sum j k) (radd j (Memrel j) k (Memrel k))
           (ordertype (sum j k) (radd j (Memrel j) k (Memrel k)))
           (Memrel (ordertype (sum j k) (radd j (Memrel j) k (Memrel k))))
@@ -3581,7 +3581,7 @@ begin
         (sum (Sigma j (λ _, i)) (Sigma k (λ _, i)))
         (radd (Sigma j (λ _, i)) (rmult j (Memrel j) i (Memrel i))
               (Sigma k (λ _, i)) (rmult k (Memrel k) i (Memrel i)))
-        (sum_prod_distrib_ord_iso j (Memrel j) k (Memrel k) i (Memrel i))
+        (sum_prod_distrib_ord_iso_fs j (Memrel j) k (Memrel k) i (Memrel i))
         (well_ord_radd (Sigma j (λ _, i)) (rmult j (Memrel j) i (Memrel i))
           (Sigma k (λ _, i)) (rmult k (Memrel k) i (Memrel i)) woSj woSk) };
   have step3 : π (ordertype (sum (Sigma j (λ _, i)) (Sigma k (λ _, i)))
@@ -3667,7 +3667,7 @@ begin
         (rmult k (Memrel k)
                (ordertype (Sigma j (λ _, i)) (rmult j (Memrel j) i (Memrel i)))
                (Memrel (ordertype (Sigma j (λ _, i)) (rmult j (Memrel j) i (Memrel i)))))
-        (prod_ord_iso_cong (id_fun k)
+        (prod_ord_iso_cong_fs (id_fun k)
           (ordermap (Sigma j (λ _, i)) (rmult j (Memrel j) i (Memrel i)))
           k (Memrel k) k (Memrel k)
           (Sigma j (λ _, i)) (rmult j (Memrel j) i (Memrel i))
@@ -3693,7 +3693,7 @@ begin
           (rmult (Sigma k (λ _, j)) (rmult k (Memrel k) j (Memrel j)) i (Memrel i))
           (Sigma k (λ _, Sigma j (λ _, i)))
           (rmult k (Memrel k) (Sigma j (λ _, i)) (rmult j (Memrel j) i (Memrel i)))
-          (prod_assoc_ord_iso k (Memrel k) j (Memrel j) i (Memrel i)))
+          (prod_assoc_ord_iso_fs k (Memrel k) j (Memrel j) i (Memrel i)))
         (well_ord_rmult (Sigma k (λ _, j)) (rmult k (Memrel k) j (Memrel j)) i (Memrel i)
           woSkj woi) };
   have step3 : π (ordertype (Sigma (Sigma k (λ _, j)) (λ _, i))
@@ -3709,7 +3709,7 @@ begin
         (rmult (ordertype (Sigma k (λ _, j)) (rmult k (Memrel k) j (Memrel j)))
                (Memrel (ordertype (Sigma k (λ _, j)) (rmult k (Memrel k) j (Memrel j))))
                i (Memrel i))
-        (prod_ord_iso_cong
+        (prod_ord_iso_cong_fs
           (ordermap (Sigma k (λ _, j)) (rmult k (Memrel k) j (Memrel j))) (id_fun i)
           (Sigma k (λ _, j)) (rmult k (Memrel k) j (Memrel j))
           (ordertype (Sigma k (λ _, j)) (rmult k (Memrel k) j (Memrel j)))

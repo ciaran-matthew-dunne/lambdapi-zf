@@ -480,7 +480,7 @@ opaque symbol prod_assoc_eqpoll (A B C : τ ι) :
 begin
   assume A B C;
   rewrite eqpoll_def;
-  refine ∃ᵢ _ (prod_assoc_bij A B C)
+  refine ∃ᵢ _ (prod_assoc_bij_fs A B C)
 end;
 
 // Unconditional version requires AC
@@ -524,7 +524,7 @@ opaque symbol sum_prod_distrib_eqpoll (A B C : τ ι) :
 begin
   assume A B C;
   rewrite eqpoll_def;
-  refine ∃ᵢ _ (sum_prod_distrib_bij A B C)
+  refine ∃ᵢ _ (sum_prod_distrib_bij_fs A B C)
 end;
 
 opaque symbol well_ord_cadd_cmult_distrib (i ri j rj k rk : τ ι) :

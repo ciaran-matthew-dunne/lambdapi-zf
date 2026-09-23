@@ -1489,8 +1489,8 @@ end;
 
 // --- ord_iso congruence law ---
 
-// prod_bij
-opaque symbol prod_bij (f g A B C D : τ ι) :
+// prod_bij_fs
+opaque symbol prod_bij_fs (f g A B C D : τ ι) :
   π (f ∈ bij A C) → π (g ∈ bij B D) →
   π (Lambda (Sigma A (λ _, B)) (λ p, Pair (fapply f (fst p)) (fapply g (snd p)))
        ∈ bij (Sigma A (λ _, B)) (Sigma C (λ _, D))) ≔
@@ -1526,7 +1526,20 @@ begin
     refine Pair_fst_snd_eq q C (λ _, D) hq }
 end;
 
-// Computation helper: the prod_bij Lambda applied to a pair, β-normal.
+opaque symbol prod_bij (f g A B C D : τ ι) :
+  π (f ∈ bij A C) → π (g ∈ bij B D) →
+  π (Lambda (Sigma A (λ _, B)) (split (λ x y, Pair (fapply f x) (fapply g y)))
+       ∈ bij (Sigma A (λ _, B)) (Sigma C (λ _, D))) ≔
+begin
+  assume f g A B C D hf hg;
+  have heq : π (Lambda (Sigma A (λ _, B)) (split (λ x y, Pair (fapply f x) (fapply g y))) = Lambda (Sigma A (λ _, B)) (λ p, Pair (fapply f (fst p)) (fapply g (snd p))))
+    { refine lam_cong (Sigma A (λ _, B)) (Sigma A (λ _, B)) _ _ (eq_refl (Sigma A (λ _, B))) _;
+      assume p hp; rewrite split_def; reflexivity };
+  rewrite heq; refine prod_bij_fs f g A B C D hf hg
+end;
+
+
+// Computation helper: the prod_bij_fs Lambda applied to a pair, β-normal.
 private opaque symbol prod_bij_lam_pair (f g A B x y : τ ι) :
   π (x ∈ A) → π (y ∈ B) →
   π (fapply (Lambda (Sigma A (λ _, B))
@@ -1546,8 +1559,8 @@ begin
   reflexivity
 end;
 
-// prod_ord_iso_cong
-opaque symbol prod_ord_iso_cong (f g A r Ap rp B s Bp sp : τ ι) :
+// prod_ord_iso_cong_fs
+opaque symbol prod_ord_iso_cong_fs (f g A r Ap rp B s Bp sp : τ ι) :
   π (f ∈ ord_iso A r Ap rp) → π (g ∈ ord_iso B s Bp sp) →
   π (Lambda (Sigma A (λ _, B)) (λ p, Pair (fapply f (fst p)) (fapply g (snd p)))
        ∈ ord_iso (Sigma A (λ _, B)) (rmult A r B s)
@@ -1565,7 +1578,7 @@ begin
   refine ord_isoI (Lambda (Sigma A (λ _, B))
       (λ p, Pair (fapply f (fst p)) (fapply g (snd p))))
     (Sigma A (λ _, B)) (rmult A r B s) (Sigma Ap (λ _, Bp)) (rmult Ap rp Bp sp)
-    (prod_bij f g A B Ap Bp hbf hbg) _;
+    (prod_bij_fs f g A B Ap Bp hbf hbg) _;
   assume p hp q hq;
   refine ∃ₑ (SigmaD p A (λ _, B) hp) _; assume x hx;
   refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
@@ -1627,6 +1640,19 @@ begin
         (∨ᵢ₂ (∧ᵢ (∧ₑ₂ (hcondg y hyB v hvB) (∧ₑ₁ h2))
              (∧ᵢ hxu (∧ᵢ huA (∧ᵢ hyB hvB))))) } }
 end;
+
+opaque symbol prod_ord_iso_cong (f g A r Ap rp B s Bp sp : τ ι) :
+  π (f ∈ ord_iso A r Ap rp) → π (g ∈ ord_iso B s Bp sp) →
+  π (Lambda (Sigma A (λ _, B)) (split (λ x y, Pair (fapply f x) (fapply g y)))
+       ∈ ord_iso (Sigma A (λ _, B)) (rmult A r B s) (Sigma Ap (λ _, Bp)) (rmult Ap rp Bp sp)) ≔
+begin
+  assume f g A r Ap rp B s Bp sp hf hg;
+  have heq : π (Lambda (Sigma A (λ _, B)) (split (λ x y, Pair (fapply f x) (fapply g y))) = Lambda (Sigma A (λ _, B)) (λ p, Pair (fapply f (fst p)) (fapply g (snd p))))
+    { refine lam_cong (Sigma A (λ _, B)) (Sigma A (λ _, B)) _ _ (eq_refl (Sigma A (λ _, B))) _;
+      assume p hp; rewrite split_def; reflexivity };
+  rewrite heq; refine prod_ord_iso_cong_fs f g A r Ap rp B s Bp sp hf hg
+end;
+
 
 // singleton_prod_bij: (λz∈A. <x,z>) ∈ bij(A, {x}*A)
 opaque symbol singleton_prod_bij (x A : τ ι) :
@@ -1925,8 +1951,8 @@ end;
 
 // --- Distributive law ---
 
-// sum_prod_distrib_bij
-opaque symbol sum_prod_distrib_bij (A B C : τ ι) :
+// sum_prod_distrib_bij_fs
+opaque symbol sum_prod_distrib_bij_fs (A B C : τ ι) :
   π (Lambda (Sigma (sum A B) (λ _, C))
        (λ p, case_sum (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) (fst p))
        ∈ bij (Sigma (sum A B) (λ _, C))
@@ -2034,6 +2060,18 @@ begin
       reflexivity } }
 end;
 
+opaque symbol sum_prod_distrib_bij (A B C : τ ι) :
+  π (Lambda (Sigma (sum A B) (λ _, C)) (split (λ x z, case_sum (λ y, Inl (Pair y z)) (λ y, Inr (Pair y z)) x))
+       ∈ bij (Sigma (sum A B) (λ _, C)) (sum (Sigma A (λ _, C)) (Sigma B (λ _, C)))) ≔
+begin
+  assume A B C;
+  have heq : π (Lambda (Sigma (sum A B) (λ _, C)) (split (λ x z, case_sum (λ y, Inl (Pair y z)) (λ y, Inr (Pair y z)) x)) = Lambda (Sigma (sum A B) (λ _, C)) (λ p, case_sum (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) (fst p)))
+    { refine lam_cong (Sigma (sum A B) (λ _, C)) (Sigma (sum A B) (λ _, C)) _ _ (eq_refl (Sigma (sum A B) (λ _, C))) _;
+      assume p hp; rewrite split_def; reflexivity };
+  rewrite heq; refine sum_prod_distrib_bij_fs A B C
+end;
+
+
 // Beta-computation helpers for the distributive map.
 private opaque symbol sum_prod_distrib_lam_Inl (A B C x c : τ ι) :
   π (x ∈ A) → π (c ∈ C) →
@@ -2077,8 +2115,8 @@ begin
   refine hstep
 end;
 
-// sum_prod_distrib_ord_iso
-opaque symbol sum_prod_distrib_ord_iso (A r B s C t : τ ι) :
+// sum_prod_distrib_ord_iso_fs
+opaque symbol sum_prod_distrib_ord_iso_fs (A r B s C t : τ ι) :
   π (Lambda (Sigma (sum A B) (λ _, C))
        (λ p, case_sum (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) (fst p))
        ∈ ord_iso (Sigma (sum A B) (λ _, C)) (rmult (sum A B) (radd A r B s) C t)
@@ -2092,7 +2130,7 @@ begin
     (Sigma (sum A B) (λ _, C)) (rmult (sum A B) (radd A r B s) C t)
     (sum (Sigma A (λ _, C)) (Sigma B (λ _, C)))
     (radd (Sigma A (λ _, C)) (rmult A r C t) (Sigma B (λ _, C)) (rmult B s C t))
-    (sum_prod_distrib_bij A B C) _;
+    (sum_prod_distrib_bij_fs A B C) _;
   assume p hp q hq;
   refine ∃ₑ (SigmaD p (sum A B) (λ _, C) hp) _; assume u1 hu1;
   refine ∃ₑ (∧ₑ₂ hu1) _; assume c1 hc1;
@@ -2221,10 +2259,22 @@ begin
             (∨ᵢ₂ (∧ᵢ (∧ₑ₁ h2) (∧ᵢ heq (∧ᵢ (InrI y2 A B hy2) (∧ᵢ hc1C hc2C))))) } } } }
 end;
 
+opaque symbol sum_prod_distrib_ord_iso (A r B s C t : τ ι) :
+  π (Lambda (Sigma (sum A B) (λ _, C)) (split (λ x z, case_sum (λ y, Inl (Pair y z)) (λ y, Inr (Pair y z)) x))
+       ∈ ord_iso (Sigma (sum A B) (λ _, C)) (rmult (sum A B) (radd A r B s) C t) (sum (Sigma A (λ _, C)) (Sigma B (λ _, C))) (radd (Sigma A (λ _, C)) (rmult A r C t) (Sigma B (λ _, C)) (rmult B s C t))) ≔
+begin
+  assume A r B s C t;
+  have heq : π (Lambda (Sigma (sum A B) (λ _, C)) (split (λ x z, case_sum (λ y, Inl (Pair y z)) (λ y, Inr (Pair y z)) x)) = Lambda (Sigma (sum A B) (λ _, C)) (λ p, case_sum (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) (fst p)))
+    { refine lam_cong (Sigma (sum A B) (λ _, C)) (Sigma (sum A B) (λ _, C)) _ _ (eq_refl (Sigma (sum A B) (λ _, C))) _;
+      assume p hp; rewrite split_def; reflexivity };
+  rewrite heq; refine sum_prod_distrib_ord_iso_fs A r B s C t
+end;
+
+
 // --- Associativity ---
 
-// prod_assoc_bij
-opaque symbol prod_assoc_bij (A B C : τ ι) :
+// prod_assoc_bij_fs
+opaque symbol prod_assoc_bij_fs (A B C : τ ι) :
   π (Lambda (Sigma (Sigma A (λ _, B)) (λ _, C))
        (λ p, Pair (fst (fst p)) (Pair (snd (fst p)) (snd p)))
        ∈ bij (Sigma (Sigma A (λ _, B)) (λ _, C)) (Sigma A (λ _, Sigma B (λ _, C)))) ≔
@@ -2268,8 +2318,20 @@ begin
     refine Pair_fst_snd_eq q A (λ _, Sigma B (λ _, C)) hq }
 end;
 
-// prod_assoc_ord_iso
-opaque symbol prod_assoc_ord_iso (A r B s C t : τ ι) :
+opaque symbol prod_assoc_bij (A B C : τ ι) :
+  π (Lambda (Sigma (Sigma A (λ _, B)) (λ _, C)) (split (split (λ x y z, Pair x (Pair y z))))
+       ∈ bij (Sigma (Sigma A (λ _, B)) (λ _, C)) (Sigma A (λ _, Sigma B (λ _, C)))) ≔
+begin
+  assume A B C;
+  have heq : π (Lambda (Sigma (Sigma A (λ _, B)) (λ _, C)) (split (split (λ x y z, Pair x (Pair y z)))) = Lambda (Sigma (Sigma A (λ _, B)) (λ _, C)) (λ p, Pair (fst (fst p)) (Pair (snd (fst p)) (snd p))))
+    { refine lam_cong (Sigma (Sigma A (λ _, B)) (λ _, C)) (Sigma (Sigma A (λ _, B)) (λ _, C)) _ _ (eq_refl (Sigma (Sigma A (λ _, B)) (λ _, C))) _;
+      assume p hp; rewrite split_def; rewrite split_def; reflexivity };
+  rewrite heq; refine prod_assoc_bij_fs A B C
+end;
+
+
+// prod_assoc_ord_iso_fs
+opaque symbol prod_assoc_ord_iso_fs (A r B s C t : τ ι) :
   π (Lambda (Sigma (Sigma A (λ _, B)) (λ _, C))
        (λ p, Pair (fst (fst p)) (Pair (snd (fst p)) (snd p)))
        ∈ ord_iso (Sigma (Sigma A (λ _, B)) (λ _, C)) (rmult (Sigma A (λ _, B)) (rmult A r B s) C t)
@@ -2280,7 +2342,7 @@ begin
        (λ w, Pair (fst (fst w)) (Pair (snd (fst w)) (snd w))))
     (Sigma (Sigma A (λ _, B)) (λ _, C)) (rmult (Sigma A (λ _, B)) (rmult A r B s) C t)
     (Sigma A (λ _, Sigma B (λ _, C))) (rmult A r (Sigma B (λ _, C)) (rmult B s C t))
-    (prod_assoc_bij A B C) _;
+    (prod_assoc_bij_fs A B C) _;
   assume p hp q hq;
   refine ∃ₑ (SigmaD p (Sigma A (λ _, B)) (λ _, C) hp) _; assume u1 hu1;
   refine ∃ₑ (∧ₑ₂ hu1) _; assume c1 hc1;
@@ -2390,6 +2452,18 @@ begin
                       (Sigma A (λ _, B)) (rmult A r B s) C t)
           (∨ᵢ₂ (∧ᵢ (∧ₑ₁ h2b) (∧ᵢ habeq (∧ᵢ hab2 (∧ᵢ hc1C hc2C))))) } } }
 end;
+
+opaque symbol prod_assoc_ord_iso (A r B s C t : τ ι) :
+  π (Lambda (Sigma (Sigma A (λ _, B)) (λ _, C)) (split (split (λ x y z, Pair x (Pair y z))))
+       ∈ ord_iso (Sigma (Sigma A (λ _, B)) (λ _, C)) (rmult (Sigma A (λ _, B)) (rmult A r B s) C t) (Sigma A (λ _, Sigma B (λ _, C))) (rmult A r (Sigma B (λ _, C)) (rmult B s C t))) ≔
+begin
+  assume A r B s C t;
+  have heq : π (Lambda (Sigma (Sigma A (λ _, B)) (λ _, C)) (split (split (λ x y z, Pair x (Pair y z)))) = Lambda (Sigma (Sigma A (λ _, B)) (λ _, C)) (λ p, Pair (fst (fst p)) (Pair (snd (fst p)) (snd p))))
+    { refine lam_cong (Sigma (Sigma A (λ _, B)) (λ _, C)) (Sigma (Sigma A (λ _, B)) (λ _, C)) _ _ (eq_refl (Sigma (Sigma A (λ _, B)) (λ _, C))) _;
+      assume p hp; rewrite split_def; rewrite split_def; reflexivity };
+  rewrite heq; refine prod_assoc_ord_iso_fs A r B s C t
+end;
+
 
 // ===========================================================================
 // Inverse Image of a Relation
