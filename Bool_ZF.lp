@@ -6,12 +6,9 @@
 //
 // Encoding notes:
 //  * `1`/`2` are Isabelle abbreviations → transparent `one`/`two`.
-//  * `bool`, `cond`, `or`, `bool_of_o` are Isabelle definitions → declared
-//    constant + `_def` axiom whose RHS is Isabelle's body verbatim.
-//  * `not`, `and`, `xor` are Isabelle definitions too, but stay transparent
-//    `≔` (with Isabelle's body verbatim): Bin.lp's port-internal helpers
-//    (`and_0`/`and_1`/`xor_0`/`xor_1_0`/`xor_1_1`, all private) rely on their
-//    δ-unfolding to `cond`, and Bin.lp is outside this module.
+//  * `bool`, `cond`, `not`, `and`, `or`, `xor`, `bool_of_o` are Isabelle
+//    definitions → declared constant + `_def` axiom whose RHS is Isabelle's
+//    body verbatim.
 //  * `bool_set` is a port-internal alias of `bool`, kept because downstream
 //    modules (Bin, Nat_ZF, QUniv) name the set that way.
 
