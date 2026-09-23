@@ -561,10 +561,14 @@ symbol flat (l : τ ι) : τ ι ≔ list_rec Nil (λ a l2 r, app a r) l;
 
 symbol list_add (l : τ ι) : τ ι ≔ list_rec empty (λ a l2 r, add a r) l;
 
-symbol drop (i l : τ ι) : τ ι ≔ nat_rec i l (λ i2 r, tl r);
+// drop is a primrec over nat; Isabelle's primrec package builds it on the
+// unconditional nat recursor (`rec`/`recursor`), so drop_succ needs no
+// i ∈ nat premise.
+symbol drop (i l : τ ι) : τ ι ≔ rec i l (λ i2 r, tl r);
 
-// port-internal helpers — the primrec equations for the functions above
-// (definitional instances of list_rec_Nil/list_rec_Cons resp. nat_rec_0/succ).
+// The primrec equations for the functions above (definitional instances of
+// list_rec_Nil/list_rec_Cons resp. rec_0/rec_succ).  Only app_Nil/app_Cons and
+// drop_0/drop_succ carry Isabelle names; the rest are port-internal.
 private opaque symbol map_Nil (f : τ ι → τ ι) : π (map f Nil = Nil) ≔
   list_rec_Nil Nil (λ a l2 r, Cons (f a) r);
 private opaque symbol map_Cons (f : τ ι → τ ι) (a l : τ ι) :
@@ -575,9 +579,9 @@ private opaque symbol set_of_list_Nil : π (set_of_list Nil = empty) ≔
 private opaque symbol set_of_list_Cons (a l : τ ι) :
   π (set_of_list (Cons a l) = cons a (set_of_list l)) ≔
   list_rec_Cons empty (λ a2 l2 r, cons a2 r) a l;
-private opaque symbol app_Nil (ys : τ ι) : π (app Nil ys = ys) ≔
+opaque symbol app_Nil (ys : τ ι) : π (app Nil ys = ys) ≔
   list_rec_Nil ys (λ a l2 r, Cons a r);
-private opaque symbol app_Cons (a l ys : τ ι) :
+opaque symbol app_Cons (a l ys : τ ι) :
   π (app (Cons a l) ys = Cons a (app l ys)) ≔
   list_rec_Cons ys (λ a2 l2 r, Cons a2 r) a l;
 private opaque symbol rev_Nil : π (rev Nil = Nil) ≔
@@ -595,11 +599,11 @@ private opaque symbol list_add_Nil : π (list_add Nil = empty) ≔
 private opaque symbol list_add_Cons (a l : τ ι) :
   π (list_add (Cons a l) = add a (list_add l)) ≔
   list_rec_Cons empty (λ a2 l2 r, add a2 r) a l;
-private opaque symbol drop_0 (l : τ ι) : π (drop empty l = l) ≔
-  nat_rec_0 l (λ i2 r, tl r);
-private opaque symbol drop_succ (i l : τ ι) :
-  π (i ∈ omega) → π (drop (succ i) l = tl (drop i l)) ≔
-  λ hi, nat_rec_succ i l (λ i2 r, tl r) hi;
+opaque symbol drop_0 (l : τ ι) : π (drop empty l = l) ≔
+  rec_0 l (λ i2 r, tl r);
+opaque symbol drop_succ (i l : τ ι) :
+  π (drop (succ i) l = tl (drop i l)) ≔
+  rec_succ i l (λ i2 r, tl r);
 
 // ===========================================================================
 // (** Type checking -- proved by induction, as usual **))
@@ -817,6 +821,7 @@ constant symbol sublist_def (xs A : τ ι) :
 
 // Named `list_repeat`, not `repeat` (Isabelle's name): `repeat` is a
 // reserved tactical keyword in Lambdapi (the `repeat` tactic combinator).
+// isa: repeat
 symbol list_repeat (a n : τ ι) : τ ι ≔ nat_rec n Nil (λ n2 r, Cons a r);
 
 // ===========================================================================
@@ -829,7 +834,7 @@ begin
   refine nat_induct (λ w, drop w Nil = Nil) _ _ i hi
   { refine drop_0 Nil }
   { assume n hn hIH;
-    rewrite (drop_succ n Nil hn);
+    rewrite (drop_succ n Nil);
     rewrite hIH;
     refine tl_Nil }
 end;
@@ -840,13 +845,13 @@ begin
   assume i a l hi;
   refine nat_induct (λ w, drop (succ w) (Cons a l) = drop w l) _ _ i hi
   { simplify rule off;
-    rewrite (drop_succ empty (Cons a l) zero_in_omega);
+    rewrite (drop_succ empty (Cons a l));
     rewrite drop_0; rewrite drop_0;
     refine tl_Cons a l }
   { assume n hn hIH;
-    rewrite (drop_succ (succ n) (Cons a l) (succ_in_omega n hn));
+    rewrite (drop_succ (succ n) (Cons a l));
     rewrite hIH;
-    refine eq_sym (drop_succ n l hn) }
+    refine eq_sym (drop_succ n l) }
 end;
 
 opaque symbol drop_type (i l A : τ ι) :
@@ -856,7 +861,7 @@ begin
   refine nat_induct (λ w, drop w l ∈ list A) _ _ i hi
   { refine ind_eq (drop_0 l) (λ w, w ∈ list A) hl }
   { assume n hn hIH;
-    refine ind_eq (drop_succ n l hn) (λ w, w ∈ list A)
+    refine ind_eq (drop_succ n l) (λ w, w ∈ list A)
       (tl_type (drop n l) A hIH) }
 end;
 
