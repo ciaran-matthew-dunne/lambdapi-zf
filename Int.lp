@@ -73,7 +73,7 @@ constant symbol int_def :
 // $# m ≡ intrel``{⟨natify(m),0⟩}   (coercion from nat to int)
 constant symbol int_of (m : τ ι) : τ ι;
 constant symbol int_of_def (m : τ ι) :
-  π (int_of m = rel_image_sing intrel (Pair (natify m) empty));
+  π (int_of m = Image intrel (singleton (Pair (natify m) empty)));
 
 // intify(m) ≡ if m ∈ int then m else $#0   (coercion from ANYTHING to int)
 constant symbol intify (m : τ ι) : τ ι;
@@ -81,10 +81,11 @@ constant symbol intify_def (m : τ ι) :
   π (intify m = If (m ∈ int) m (int_of empty));
 
 // raw_zminus(z) ≡ ⋃⟨x,y⟩∈z. intrel``{⟨y,x⟩}
+//   (⋃⟨x,y⟩∈z. B is ⋃({(λ⟨x,y⟩. B)(p). p∈z}), and λ⟨x,y⟩. B is split(λx y. B))
 constant symbol raw_zminus (z : τ ι) : τ ι;
 constant symbol raw_zminus_def (z : τ ι) :
   π (raw_zminus z =
-     Union (RepFun z (λ p, rel_image_sing intrel (Pair (snd p) (fst p)))));
+     Union (RepFun z (split (λ x y, Image intrel (singleton (Pair y x))))));
 
 // $- z ≡ raw_zminus(intify(z))
 constant symbol zminus (z : τ ι) : τ ι;
@@ -105,7 +106,7 @@ constant symbol iszero_def (z : τ ι) :
 // raw_nat_of(z) ≡ natify(⋃⟨x,y⟩∈z. x#-y)
 constant symbol raw_nat_of (z : τ ι) : τ ι;
 constant symbol raw_nat_of_def (z : τ ι) :
-  π (raw_nat_of z = natify (Union (RepFun z (λ p, diff (fst p) (snd p)))));
+  π (raw_nat_of z = natify (Union (RepFun z (split (λ x y, diff x y)))));
 
 // nat_of(z) ≡ raw_nat_of(intify(z))
 constant symbol nat_of (z : τ ι) : τ ι;
@@ -125,9 +126,9 @@ constant symbol raw_zmult (z1 z2 : τ ι) : τ ι;
 constant symbol raw_zmult_def (z1 z2 : τ ι) :
   π (raw_zmult z1 z2 =
      Union (RepFun z1 (λ p1, Union (RepFun z2 (λ p2,
-       rel_image_sing intrel (Pair
-         (add (mult (fst p1) (fst p2)) (mult (snd p1) (snd p2)))
-         (add (mult (fst p1) (snd p2)) (mult (snd p1) (fst p2)))))))));
+       split (λ x1 y1, split (λ x2 y2,
+         Image intrel (singleton (Pair (add (mult x1 x2) (mult y1 y2))
+                                       (add (mult x1 y2) (mult y1 x2))))) p2) p1)))));
 
 // z1 $* z2 ≡ raw_zmult(intify(z1),intify(z2))
 constant symbol zmult (z1 z2 : τ ι) : τ ι;
@@ -135,11 +136,15 @@ constant symbol zmult_def (z1 z2 : τ ι) :
   π (zmult z1 z2 = raw_zmult (intify z1) (intify z2));
 
 // raw_zadd(z1,z2) ≡ ⋃z1∈z1. ⋃z2∈z2. let ⟨x1,y1⟩=z1;⟨x2,y2⟩=z2 in intrel``{⟨x1+x2,y1+y2⟩}
+//   (FOL's `let p = s in B` is Let(s, λp. B) with Let(s,f) ≡ f(s), so
+//    `let ⟨x1,y1⟩=z1 in B` is split(λx1 y1. B)(z1); the bound z1/z2 shadow
+//    the parameters exactly as in Isabelle)
 constant symbol raw_zadd (z1 z2 : τ ι) : τ ι;
 constant symbol raw_zadd_def (z1 z2 : τ ι) :
   π (raw_zadd z1 z2 =
-     Union (RepFun z1 (λ p1, Union (RepFun z2 (λ p2,
-       rel_image_sing intrel (Pair (add (fst p1) (fst p2)) (add (snd p1) (snd p2))))))));
+     Union (RepFun z1 (λ z1, Union (RepFun z2 (λ z2,
+       split (λ x1 y1, split (λ x2 y2,
+         Image intrel (singleton (Pair (add x1 x2) (add y1 y2)))) z2) z1)))));
 
 // z1 $+ z2 ≡ raw_zadd(intify(z1),intify(z2))
 constant symbol zadd (z1 z2 : τ ι) : τ ι;
@@ -160,6 +165,88 @@ constant symbol zless_def (z1 z2 : τ ι) :
 constant symbol zle (z1 z2 : τ ι) : Prop;
 constant symbol zle_def (z1 z2 : τ ι) :
   π (zle z1 z2 = (zless z1 z2 ∨ intify z1 = intify z2));
+
+// ===========================================================================
+// port-internal bridges: the pattern-matching bodies above with `split`
+// unfolded (split_def) to fst/snd — the form the proofs below work with
+// ===========================================================================
+
+private opaque symbol int_of_fs (m : τ ι) :
+  π (int_of m = rel_image_sing intrel (Pair (natify m) empty)) ≔
+begin
+  assume m; refine int_of_def m
+end;
+
+private opaque symbol raw_zminus_fs (z : τ ι) :
+  π (raw_zminus z =
+     Union (RepFun z (λ p, rel_image_sing intrel (Pair (snd p) (fst p))))) ≔
+begin
+  assume z;
+  rewrite raw_zminus_def;
+  refine UN_cong z z _ _ (eq_refl z) (λ p _, split_def _ p)
+end;
+
+private opaque symbol raw_nat_of_fs (z : τ ι) :
+  π (raw_nat_of z = natify (Union (RepFun z (λ p, diff (fst p) (snd p))))) ≔
+begin
+  assume z;
+  rewrite raw_nat_of_def;
+  rewrite (UN_cong z z (split (λ x y, diff x y)) (λ p, diff (fst p) (snd p))
+    (eq_refl z) (λ p _, split_def _ p));
+  reflexivity
+end;
+
+private opaque symbol raw_zmult_fs (z1 z2 : τ ι) :
+  π (raw_zmult z1 z2 =
+     Union (RepFun z1 (λ p1, Union (RepFun z2 (λ p2,
+       rel_image_sing intrel (Pair
+         (add (mult (fst p1) (fst p2)) (mult (snd p1) (snd p2)))
+         (add (mult (fst p1) (snd p2)) (mult (snd p1) (fst p2))))))))) ≔
+begin
+  assume z1 z2;
+  rewrite raw_zmult_def;
+  refine UN_cong z1 z1 _ _ (eq_refl z1) _;
+  assume p1 hp1;
+  refine UN_cong z2 z2 _ _ (eq_refl z2) _;
+  assume p2 hp2;
+  rewrite split_def; simplify rule off; rewrite split_def; reflexivity
+end;
+
+private opaque symbol raw_zadd_fs (z1 z2 : τ ι) :
+  π (raw_zadd z1 z2 =
+     Union (RepFun z1 (λ p1, Union (RepFun z2 (λ p2,
+       rel_image_sing intrel (Pair (add (fst p1) (fst p2)) (add (snd p1) (snd p2)))))))) ≔
+begin
+  assume z1 z2;
+  rewrite raw_zadd_def;
+  refine UN_cong z1 z1 _ _ (eq_refl z1) _;
+  assume p1 hp1;
+  refine UN_cong z2 z2 _ _ (eq_refl z2) _;
+  assume p2 hp2;
+  rewrite split_def; simplify rule off; rewrite split_def; reflexivity
+end;
+
+// port-internal: congruence is invariant under pointwise-equal functions
+private opaque symbol congruent_ext_h (r : τ ι) (b c : τ ι → τ ι) :
+  (Π (p : τ ι), π (b p = c p)) → π (congruent r b) → π (congruent r c) ≔
+begin
+  assume r b c hbc h;
+  refine congruentI r c _;
+  assume y z hyz;
+  rewrite left hbc y; rewrite left hbc z;
+  refine congruentD r b y z h hyz
+end;
+
+private opaque symbol congruent2_ext_h (r1 r2 : τ ι) (b c : τ ι → τ ι → τ ι) :
+  (Π (p q : τ ι), π (b p q = c p q)) → π (congruent2 r1 r2 b) →
+  π (congruent2 r1 r2 c) ≔
+begin
+  assume r1 r2 b c hbc h;
+  rewrite congruent2_def;
+  assume y1 z1 y2 z2 h1 h2;
+  rewrite left hbc y1 y2; rewrite left hbc z1 z2;
+  refine congruent2D r1 r2 b y1 z1 y2 z2 h h1 h2
+end;
 
 // ===========================================================================
 // Proving that intrel is an equivalence relation
@@ -374,7 +461,7 @@ end;
 opaque symbol int_of_type (m : τ ι) : π (int_of m ∈ int) ≔
 begin
   assume m;
-  rewrite int_of_def;
+  rewrite int_of_fs;
   refine image_intrel_int (natify m) empty (natify_in_nat m) zero_in_omega
 end;
 
@@ -386,7 +473,7 @@ begin
   { assume h;
     have h' : π (rel_image_sing intrel (Pair (natify m) empty)
                = rel_image_sing intrel (Pair (natify n) empty))
-      { rewrite left int_of_def; rewrite left int_of_def; refine h };
+      { rewrite left int_of_fs; rewrite left int_of_fs; refine h };
     have hmem : π (Pair (Pair (natify m) empty) (Pair (natify n) empty) ∈ intrel)
       { refine eq_intrelD (Pair (natify m) empty) (Pair (natify n) empty) h'
           (SigmaI (natify n) empty omega (λ _, omega) (natify_in_nat n) zero_in_omega) };
@@ -397,7 +484,7 @@ begin
       (eq_sym (eq_trans (add_0_right_natify (natify m)) (natify_idem m)))
       (eq_trans hadd (eq_trans (add_0_right_natify (natify n)) (natify_idem n))) }
   { assume h;
-    rewrite int_of_def; rewrite int_of_def;
+    rewrite int_of_fs; rewrite int_of_fs;
     rewrite h; reflexivity }
 end;
 
@@ -443,7 +530,7 @@ end;
 opaque symbol int_of_natify (m : τ ι) : π (int_of (natify m) = int_of m) ≔
 begin
   assume m;
-  rewrite int_of_def; rewrite int_of_def;
+  rewrite int_of_fs; rewrite int_of_fs;
   rewrite natify_idem; reflexivity
 end;
 
@@ -548,7 +635,7 @@ end;
 // zminus: unary negation on int
 // ===========================================================================
 
-opaque symbol zminus_congruent :
+private opaque symbol zminus_congruent_fs :
   π (congruent intrel (λ p, rel_image_sing intrel (Pair (snd p) (fst p)))) ≔
 begin
   refine congruentI intrel (λ p, rel_image_sing intrel (Pair (snd p) (fst p))) _;
@@ -566,17 +653,26 @@ begin
   refine eq_sym heq
 end;
 
+// zminus_congruent: (λ⟨x,y⟩. intrel``{⟨y,x⟩}) respects intrel
+opaque symbol zminus_congruent :
+  π (congruent intrel (split (λ x y, Image intrel (singleton (Pair y x))))) ≔
+begin
+  refine congruent_ext_h intrel
+    (λ p, rel_image_sing intrel (Pair (snd p) (fst p))) _
+    (λ p, eq_sym (split_def _ p)) zminus_congruent_fs
+end;
+
 opaque symbol raw_zminus_type (z : τ ι) : π (z ∈ int) → π (raw_zminus z ∈ int) ≔
 begin
   assume z hz;
   have hzq : π (z ∈ quotient (Sigma omega (λ _, omega)) intrel)
     { refine ind_eq (eq_sym int_def) (λ w, z ∈ w) hz };
-  rewrite raw_zminus_def;
+  rewrite raw_zminus_fs;
   rewrite int_def;
   refine UN_equiv_class_type (Sigma omega (λ _, omega)) intrel
     (quotient (Sigma omega (λ _, omega)) intrel)
     (λ p, rel_image_sing intrel (Pair (snd p) (fst p))) z
-    equiv_intrel zminus_congruent hzq _;
+    equiv_intrel zminus_congruent_fs hzq _;
   assume x hx;
   refine quotientI (Pair (snd x) (fst x)) (Sigma omega (λ _, omega)) intrel
     (SigmaI (snd x) (fst x) omega (λ _, omega)
@@ -596,14 +692,14 @@ begin
   assume z w h hz hw;
   have hU : π (Union (RepFun z (λ p, rel_image_sing intrel (Pair (snd p) (fst p))))
              = Union (RepFun w (λ p, rel_image_sing intrel (Pair (snd p) (fst p)))))
-    { rewrite left raw_zminus_def; rewrite left raw_zminus_def; refine h };
+    { rewrite left raw_zminus_fs; rewrite left raw_zminus_fs; refine h };
   have hzq : π (z ∈ quotient (Sigma omega (λ _, omega)) intrel)
     { refine ind_eq (eq_sym int_def) (λ v, z ∈ v) hz };
   have hwq : π (w ∈ quotient (Sigma omega (λ _, omega)) intrel)
     { refine ind_eq (eq_sym int_def) (λ v, w ∈ v) hw };
   refine UN_equiv_class_inject (Sigma omega (λ _, omega)) intrel
     (λ p, rel_image_sing intrel (Pair (snd p) (fst p))) z w
-    equiv_intrel zminus_congruent hU hzq hwq _;
+    equiv_intrel zminus_congruent_fs hU hzq hwq _;
   assume x y hxS hyS hbeq;
   have hfx : π (fst x ∈ omega) { refine SigmaD1 x omega (λ _, omega) hxS };
   have hsx : π (snd x ∈ omega) { refine SigmaD2 x omega (λ _, omega) hxS };
@@ -644,21 +740,23 @@ begin
 end;
 
 // raw_zminus (name collision with the `raw_zminus` definition; see header)
+// isa: raw_zminus
 opaque symbol raw_zminus_eq (x y : τ ι) :
   π (x ∈ omega) → π (y ∈ omega) →
   π (raw_zminus (rel_image_sing intrel (Pair x y)) = rel_image_sing intrel (Pair y x)) ≔
 begin
   assume x y hx hy;
-  rewrite raw_zminus_def;
+  rewrite raw_zminus_fs;
   rewrite (UN_equiv_class (Sigma omega (λ _, omega)) intrel
     (λ p, rel_image_sing intrel (Pair (snd p) (fst p))) (Pair x y)
-    equiv_intrel zminus_congruent (SigmaI x y omega (λ _, omega) hx hy));
+    equiv_intrel zminus_congruent_fs (SigmaI x y omega (λ _, omega) hx hy));
   simplify rule off;
   rewrite fst_conv; rewrite snd_conv;
   reflexivity
 end;
 
 // zminus (name collision with the `zminus` definition; see header)
+// isa: zminus
 opaque symbol zminus_eq (x y : τ ι) :
   π (x ∈ omega) → π (y ∈ omega) →
   π (zminus (rel_image_sing intrel (Pair x y)) = rel_image_sing intrel (Pair y x)) ≔
@@ -702,7 +800,7 @@ end;
 
 opaque symbol zminus_int0 : π (zminus (int_of empty) = int_of empty) ≔
 begin
-  rewrite int_of_def;
+  rewrite int_of_fs;
   rewrite natify_0;
   rewrite (zminus_eq empty empty zero_in_omega zero_in_omega);
   reflexivity
@@ -720,6 +818,7 @@ end;
 // ===========================================================================
 
 // znegative (name collision with the `znegative` definition; see header)
+// isa: znegative
 opaque symbol znegative_eq (x y : τ ι) :
   π (x ∈ omega) → π (y ∈ omega) →
   π (znegative (rel_image_sing intrel (Pair x y)) ⇔ lt x y) ≔
@@ -761,7 +860,7 @@ opaque symbol not_znegative_int_of (n : τ ι) : π (¬ znegative (int_of n)) �
 begin
   assume n hneg;
   have hneg' : π (znegative (rel_image_sing intrel (Pair (natify n) empty)))
-    { refine ind_eq (eq_sym (int_of_def n)) (λ w, znegative w) hneg };
+    { refine ind_eq (eq_sym (int_of_fs n)) (λ w, znegative w) hneg };
   have hlt : π (lt (natify n) empty)
     { refine ∧ₑ₁ (znegative_eq (natify n) empty (natify_in_nat n) zero_in_omega)
         hneg' };
@@ -774,7 +873,7 @@ begin
   assume n;
   have hsn : π (succ (natify n) ∈ omega)
     { refine succ_in_omega (natify n) (natify_in_nat n) };
-  rewrite int_of_def;
+  rewrite int_of_fs;
   rewrite natify_succ;
   rewrite (zminus_eq (succ (natify n)) empty hsn zero_in_omega);
   refine ∧ₑ₂ (znegative_eq empty (succ (natify n)) zero_in_omega hsn) _;
@@ -788,7 +887,7 @@ opaque symbol not_znegative_imp_zero (n : τ ι) :
 begin
   assume n hn;
   have hcls : π (zminus (int_of n) = rel_image_sing intrel (Pair empty (natify n)))
-    { rewrite int_of_def;
+    { rewrite int_of_fs;
       refine zminus_eq (natify n) empty (natify_in_nat n) zero_in_omega };
   refine ∨ₑ (em (natify n = empty)) _ _
   { assume h; refine h }
@@ -813,7 +912,7 @@ begin
   rewrite intify_idem; reflexivity
 end;
 
-opaque symbol nat_of_congruent :
+private opaque symbol nat_of_congruent_fs :
   π (congruent intrel (λ p, diff (fst p) (snd p))) ≔
 begin
   refine congruentI intrel (λ p, diff (fst p) (snd p)) _;
@@ -830,16 +929,25 @@ begin
   refine diff_cancel2 x2 y2 y1
 end;
 
+// nat_of_congruent: (λx. (λ⟨x,y⟩. x #- y)(x)) respects intrel
+opaque symbol nat_of_congruent :
+  π (congruent intrel (λ x, split (λ x y, diff x y) x)) ≔
+begin
+  refine congruent_ext_h intrel (λ p, diff (fst p) (snd p)) _
+    (λ p, eq_sym (split_def _ p)) nat_of_congruent_fs
+end;
+
 // raw_nat_of (name collision with the `raw_nat_of` definition; see header)
+// isa: raw_nat_of
 opaque symbol raw_nat_of_eq (x y : τ ι) :
   π (x ∈ omega) → π (y ∈ omega) →
   π (raw_nat_of (rel_image_sing intrel (Pair x y)) = diff x y) ≔
 begin
   assume x y hx hy;
-  rewrite raw_nat_of_def;
+  rewrite raw_nat_of_fs;
   rewrite (UN_equiv_class (Sigma omega (λ _, omega)) intrel
     (λ p, diff (fst p) (snd p)) (Pair x y)
-    equiv_intrel nat_of_congruent (SigmaI x y omega (λ _, omega) hx hy));
+    equiv_intrel nat_of_congruent_fs (SigmaI x y omega (λ _, omega) hx hy));
   simplify rule off;
   rewrite fst_conv; rewrite snd_conv;
   refine natify_ident (diff x y) (diff_type x y)
@@ -848,7 +956,7 @@ end;
 opaque symbol raw_nat_of_int_of (n : τ ι) : π (raw_nat_of (int_of n) = natify n) ≔
 begin
   assume n;
-  rewrite int_of_def;
+  rewrite int_of_fs;
   rewrite (raw_nat_of_eq (natify n) empty (natify_in_nat n) zero_in_omega);
   rewrite diff_0;
   refine natify_idem n
@@ -865,7 +973,7 @@ end;
 opaque symbol raw_nat_of_type (z : τ ι) : π (raw_nat_of z ∈ omega) ≔
 begin
   assume z;
-  rewrite raw_nat_of_def;
+  rewrite raw_nat_of_fs;
   refine natify_in_nat (Union (RepFun z (λ p, diff (fst p) (snd p))))
 end;
 
@@ -998,7 +1106,7 @@ begin
     { refine not_lt_imp_le (fst p) (snd p)
         (nat_into_Ord (fst p) hx) (nat_into_Ord (snd p) hy) hnlt };
   refine ∃ᵢ (diff (fst p) (snd p)) (∧ᵢ (diff_type (fst p) (snd p)) _);
-  rewrite int_of_def;
+  rewrite int_of_fs;
   rewrite (natify_ident (diff (fst p) (snd p)) (diff_type (fst p) (snd p)));
   rewrite hzeq2;
   refine equiv_class_eq (Sigma omega (λ _, omega)) (Pair (fst p) (snd p))
@@ -1042,7 +1150,7 @@ begin
   have hkw : π (k ∈ omega) { refine ∧ₑ₁ hk };
   have hsnd : π (snd p = succ (add (fst p) k)) { refine ∧ₑ₂ hk };
   refine ∃ᵢ k (∧ᵢ hkw _);
-  rewrite int_of_def;
+  rewrite int_of_fs;
   rewrite natify_succ;
   rewrite (natify_ident k hkw);
   rewrite (zminus_eq (succ k) empty (succ_in_omega k hkw) zero_in_omega);
@@ -1159,7 +1267,7 @@ begin
 end;
 
 // Congruence Property for Addition
-opaque symbol zadd_congruent2 :
+private opaque symbol zadd_congruent2_fs :
   π (congruent2 intrel intrel (λ z1 z2,
     rel_image_sing intrel (Pair (add (fst z1) (fst z2)) (add (snd z1) (snd z2))))) ≔
 begin
@@ -1207,6 +1315,20 @@ begin
     reflexivity }
 end;
 
+// zadd_congruent2:
+//   (λz1 z2. let ⟨x1,y1⟩=z1; ⟨x2,y2⟩=z2 in intrel``{<x1#+x2, y1#+y2>}) respects2 intrel
+opaque symbol zadd_congruent2 :
+  π (congruent2 intrel intrel (λ z1 z2,
+    split (λ x1 y1, split (λ x2 y2,
+      Image intrel (singleton (Pair (add x1 x2) (add y1 y2)))) z2) z1)) ≔
+begin
+  refine congruent2_ext_h intrel intrel
+    (λ z1 z2, rel_image_sing intrel (Pair (add (fst z1) (fst z2)) (add (snd z1) (snd z2))))
+    _ _ zadd_congruent2_fs;
+  assume p q;
+  rewrite split_def; simplify rule off; rewrite split_def; reflexivity
+end;
+
 opaque symbol raw_zadd_type (z w : τ ι) :
   π (z ∈ int) → π (w ∈ int) → π (raw_zadd z w ∈ int) ≔
 begin
@@ -1215,13 +1337,13 @@ begin
     { refine ind_eq (eq_sym int_def) (λ v, z ∈ v) hz };
   have hwq : π (w ∈ quotient (Sigma omega (λ _, omega)) intrel)
     { refine ind_eq (eq_sym int_def) (λ v, w ∈ v) hw };
-  rewrite raw_zadd_def;
+  rewrite raw_zadd_fs;
   rewrite int_def;
   refine UN_equiv_class_type2 (Sigma omega (λ _, omega)) intrel
     (quotient (Sigma omega (λ _, omega)) intrel) z w
     (λ p1 p2, rel_image_sing intrel
       (Pair (add (fst p1) (fst p2)) (add (snd p1) (snd p2))))
-    equiv_intrel zadd_congruent2 hzq hwq _;
+    equiv_intrel zadd_congruent2_fs hzq hwq _;
   assume x1 x2 h1 h2;
   refine quotientI (Pair (add (fst x1) (fst x2)) (add (snd x1) (snd x2)))
     (Sigma omega (λ _, omega)) intrel
@@ -1237,18 +1359,19 @@ begin
 end;
 
 // raw_zadd (name collision with the `raw_zadd` definition; see header)
+// isa: raw_zadd
 opaque symbol raw_zadd_eq (x1 y1 x2 y2 : τ ι) :
   π (x1 ∈ omega) → π (y1 ∈ omega) → π (x2 ∈ omega) → π (y2 ∈ omega) →
   π (raw_zadd (rel_image_sing intrel (Pair x1 y1)) (rel_image_sing intrel (Pair x2 y2))
      = rel_image_sing intrel (Pair (add x1 x2) (add y1 y2))) ≔
 begin
   assume x1 y1 x2 y2 h1 h2 h3 h4;
-  rewrite raw_zadd_def;
+  rewrite raw_zadd_fs;
   refine eq_trans (UN_equiv_class2 (Sigma omega (λ _, omega))
     (Sigma omega (λ _, omega)) intrel intrel
     (λ p1 p2, rel_image_sing intrel
       (Pair (add (fst p1) (fst p2)) (add (snd p1) (snd p2))))
-    (Pair x1 y1) (Pair x2 y2) equiv_intrel equiv_intrel zadd_congruent2
+    (Pair x1 y1) (Pair x2 y2) equiv_intrel equiv_intrel zadd_congruent2_fs
     (SigmaI x1 y1 omega (λ _, omega) h1 h2)
     (SigmaI x2 y2 omega (λ _, omega) h3 h4)) _;
   rewrite fst_conv; rewrite snd_conv; rewrite fst_conv; rewrite snd_conv;
@@ -1256,6 +1379,7 @@ begin
 end;
 
 // zadd (name collision with the `zadd` definition; see header)
+// isa: zadd
 opaque symbol zadd_eq (x1 y1 x2 y2 : τ ι) :
   π (x1 ∈ omega) → π (y1 ∈ omega) → π (x2 ∈ omega) → π (y2 ∈ omega) →
   π (zadd (rel_image_sing intrel (Pair x1 y1)) (rel_image_sing intrel (Pair x2 y2))
@@ -1277,7 +1401,7 @@ begin
   refine intE z _ hz _;
   assume x y hx hy hzeq;
   rewrite hzeq;
-  rewrite int_of_def; rewrite natify_0;
+  rewrite int_of_fs; rewrite natify_0;
   rewrite (raw_zadd_eq empty empty x y zero_in_omega zero_in_omega hx hy);
   rewrite (add_0 x hx); rewrite (add_0 y hy);
   reflexivity
@@ -1402,7 +1526,7 @@ opaque symbol int_of_add (m n : τ ι) :
   π (int_of (add m n) = zadd (int_of m) (int_of n)) ≔
 begin
   assume m n;
-  rewrite int_of_def; rewrite int_of_def; rewrite int_of_def;
+  rewrite int_of_fs; rewrite int_of_fs; rewrite int_of_fs;
   rewrite (zadd_eq (natify m) empty (natify n) empty
     (natify_in_nat m) zero_in_omega (natify_in_nat n) zero_in_omega);
   rewrite (natify_ident (add m n) (add_type m n));
@@ -1431,11 +1555,11 @@ begin
   assume m n hm hle;
   have hn : π (n ∈ omega) { refine le_in_nat n m hle hm };
   rewrite zdiff_def;
-  rewrite int_of_def;
+  rewrite int_of_fs;
   rewrite (natify_ident (diff m n) (diff_type m n));
-  rewrite int_of_def;
+  rewrite int_of_fs;
   rewrite (natify_ident m hm);
-  rewrite int_of_def;
+  rewrite int_of_fs;
   rewrite (natify_ident n hn);
   rewrite (zminus_eq n empty hn zero_in_omega);
   rewrite (zadd_eq m empty empty n hm zero_in_omega zero_in_omega hn);
@@ -1456,7 +1580,7 @@ begin
   rewrite hzeq;
   rewrite (zminus_eq x y hx hy);
   rewrite (raw_zadd_eq x y y x hx hy hy hx);
-  rewrite int_of_def; rewrite natify_0;
+  rewrite int_of_fs; rewrite natify_0;
   refine equiv_class_eq (Sigma omega (λ _, omega))
     (Pair (add x y) (add y x)) (Pair empty empty) intrel equiv_intrel _;
   refine intrelI (add x y) (add y x) empty empty _
@@ -1505,7 +1629,7 @@ end;
 // ===========================================================================
 
 // Congruence property for multiplication
-opaque symbol zmult_congruent2 :
+private opaque symbol zmult_congruent2_fs :
   π (congruent2 intrel intrel (λ p1 p2,
     rel_image_sing intrel (Pair
       (add (mult (fst p1) (fst p2)) (mult (snd p1) (snd p2)))
@@ -1561,6 +1685,24 @@ begin
     reflexivity }
 end;
 
+// zmult_congruent2:
+//   (λp1 p2. split(λx1 y1. split(λx2 y2.
+//      intrel``{<x1#*x2 #+ y1#*y2, x1#*y2 #+ y1#*x2>}, p2), p1)) respects2 intrel
+opaque symbol zmult_congruent2 :
+  π (congruent2 intrel intrel (λ p1 p2,
+    split (λ x1 y1, split (λ x2 y2,
+      Image intrel (singleton (Pair (add (mult x1 x2) (mult y1 y2))
+                                    (add (mult x1 y2) (mult y1 x2))))) p2) p1)) ≔
+begin
+  refine congruent2_ext_h intrel intrel
+    (λ p1 p2, rel_image_sing intrel (Pair
+      (add (mult (fst p1) (fst p2)) (mult (snd p1) (snd p2)))
+      (add (mult (fst p1) (snd p2)) (mult (snd p1) (fst p2)))))
+    _ _ zmult_congruent2_fs;
+  assume p q;
+  rewrite split_def; simplify rule off; rewrite split_def; reflexivity
+end;
+
 opaque symbol raw_zmult_type (z w : τ ι) :
   π (z ∈ int) → π (w ∈ int) → π (raw_zmult z w ∈ int) ≔
 begin
@@ -1569,14 +1711,14 @@ begin
     { refine ind_eq (eq_sym int_def) (λ v, z ∈ v) hz };
   have hwq : π (w ∈ quotient (Sigma omega (λ _, omega)) intrel)
     { refine ind_eq (eq_sym int_def) (λ v, w ∈ v) hw };
-  rewrite raw_zmult_def;
+  rewrite raw_zmult_fs;
   rewrite int_def;
   refine UN_equiv_class_type2 (Sigma omega (λ _, omega)) intrel
     (quotient (Sigma omega (λ _, omega)) intrel) z w
     (λ p1 p2, rel_image_sing intrel (Pair
       (add (mult (fst p1) (fst p2)) (mult (snd p1) (snd p2)))
       (add (mult (fst p1) (snd p2)) (mult (snd p1) (fst p2)))))
-    equiv_intrel zmult_congruent2 hzq hwq _;
+    equiv_intrel zmult_congruent2_fs hzq hwq _;
   assume x1 x2 h1 h2;
   refine quotientI (Pair
       (add (mult (fst x1) (fst x2)) (mult (snd x1) (snd x2)))
@@ -1596,6 +1738,7 @@ begin
 end;
 
 // raw_zmult (name collision with the `raw_zmult` definition; see header)
+// isa: raw_zmult
 opaque symbol raw_zmult_eq (x1 y1 x2 y2 : τ ι) :
   π (x1 ∈ omega) → π (y1 ∈ omega) → π (x2 ∈ omega) → π (y2 ∈ omega) →
   π (raw_zmult (rel_image_sing intrel (Pair x1 y1)) (rel_image_sing intrel (Pair x2 y2))
@@ -1603,13 +1746,13 @@ opaque symbol raw_zmult_eq (x1 y1 x2 y2 : τ ι) :
          (Pair (add (mult x1 x2) (mult y1 y2)) (add (mult x1 y2) (mult y1 x2)))) ≔
 begin
   assume x1 y1 x2 y2 h1 h2 h3 h4;
-  rewrite raw_zmult_def;
+  rewrite raw_zmult_fs;
   refine eq_trans (UN_equiv_class2 (Sigma omega (λ _, omega))
     (Sigma omega (λ _, omega)) intrel intrel
     (λ p1 p2, rel_image_sing intrel (Pair
       (add (mult (fst p1) (fst p2)) (mult (snd p1) (snd p2)))
       (add (mult (fst p1) (snd p2)) (mult (snd p1) (fst p2)))))
-    (Pair x1 y1) (Pair x2 y2) equiv_intrel equiv_intrel zmult_congruent2
+    (Pair x1 y1) (Pair x2 y2) equiv_intrel equiv_intrel zmult_congruent2_fs
     (SigmaI x1 y1 omega (λ _, omega) h1 h2)
     (SigmaI x2 y2 omega (λ _, omega) h3 h4)) _;
   rewrite fst_conv; rewrite snd_conv; rewrite fst_conv; rewrite snd_conv;
@@ -1617,6 +1760,7 @@ begin
 end;
 
 // zmult (name collision with the `zmult` definition; see header)
+// isa: zmult
 opaque symbol zmult_eq (x1 y1 x2 y2 : τ ι) :
   π (x1 ∈ omega) → π (y1 ∈ omega) → π (x2 ∈ omega) → π (y2 ∈ omega) →
   π (zmult (rel_image_sing intrel (Pair x1 y1)) (rel_image_sing intrel (Pair x2 y2))
@@ -1638,7 +1782,7 @@ begin
   assume z hz;
   refine intE z _ hz _; assume x y hx hy hzeq;
   rewrite hzeq;
-  rewrite int_of_def; rewrite natify_0;
+  rewrite int_of_fs; rewrite natify_0;
   rewrite (raw_zmult_eq empty empty x y zero_in_omega zero_in_omega hx hy);
   rewrite (mult_0 x); rewrite (mult_0 y);
   rewrite (add_0 empty zero_in_omega);
@@ -1659,7 +1803,7 @@ begin
   assume z hz;
   refine intE z _ hz _; assume x y hx hy hzeq;
   rewrite hzeq;
-  rewrite int_of_def;
+  rewrite int_of_fs;
   rewrite natify_succ; rewrite natify_0;
   rewrite (raw_zmult_eq (succ empty) empty x y nat_1I zero_in_omega hx hy);
   rewrite (mult_1 x hx); rewrite (mult_1 y hy);
@@ -2057,7 +2201,7 @@ begin
   have hk : π (add y1 x2 = succ (add (add x1 y2) k)) { refine ∧ₑ₂ hkk };
   refine ∃ᵢ k (∧ᵢ hkw _);
   rewrite he1; rewrite he2;
-  rewrite int_of_def;
+  rewrite int_of_fs;
   rewrite natify_succ; rewrite (natify_ident k hkw);
   rewrite (zadd_eq x1 y1 (succ k) empty hx1 hy1
     (succ_in_omega k hkw) zero_in_omega);
@@ -2098,7 +2242,7 @@ begin
   rewrite zless_def;
   rewrite zdiff_def;
   rewrite hweq;
-  rewrite int_of_def; rewrite natify_succ;
+  rewrite int_of_fs; rewrite natify_succ;
   rewrite (zadd_eq x y (succ (natify n)) empty hx hy
     (succ_in_omega (natify n) (natify_in_nat n)) zero_in_omega);
   rewrite (zminus_eq (add x (succ (natify n))) (add y empty)
@@ -2149,8 +2293,8 @@ begin
   assume m n hm hn;
   have hd : π (zdiff (int_of m) (int_of n) = rel_image_sing intrel (Pair m n))
     { rewrite zdiff_def;
-      rewrite int_of_def; rewrite (natify_ident m hm);
-      rewrite int_of_def; rewrite (natify_ident n hn);
+      rewrite int_of_fs; rewrite (natify_ident m hm);
+      rewrite int_of_fs; rewrite (natify_ident n hn);
       rewrite (zminus_eq n empty hn zero_in_omega);
       rewrite (zadd_eq m empty empty n hm zero_in_omega zero_in_omega hn);
       rewrite (add_0_right m hm);
