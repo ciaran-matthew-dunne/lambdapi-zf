@@ -434,8 +434,8 @@ begin
   refine RepFunI x A (λ w, rel_image_sing r w) hxA
 end;
 
-// quotientE: X ∈ A//r → ∃x∈A. X = r``{x}
-opaque symbol quotientE (X A r : τ ι) :
+// quotientE_bex: X ∈ A//r → ∃x∈A. X = r``{x}
+opaque symbol quotientE_bex (X A r : τ ι) :
   π (X ∈ quotient A r) →
   π (Bex A (λ x, X = rel_image_sing r x)) ≔
 begin
@@ -444,6 +444,17 @@ begin
     { refine ind_eq (eq_sym (quotient_def A r)) (λ w, X ∈ w) hX };
   refine ∧ₑ₁ (RepFun_iff X A (λ w, rel_image_sing r w)) hX'
 end;
+
+// quotientE: ⟦X ∈ A//r; ⋀x. ⟦X = r``{x}; x ∈ A⟧ ⟹ P⟧ ⟹ P
+opaque symbol quotientE (X A r : τ ι) (P : Prop) :
+  π (X ∈ quotient A r) →
+  (Π (x : τ ι), π (X = Image r (singleton x)) → π (x ∈ A) → π P) → π P ≔
+begin
+  assume X A r P hX hP;
+  refine ∃ₑ (quotientE_bex X A r hX) _; assume x hx;
+  refine hP x (∧ₑ₂ hx) (∧ₑ₁ hx)
+end;
+
 
 // Union_quotient: equiv(A,r) → ⋃(A//r) = A
 opaque symbol Union_quotient (A r : τ ι) :
@@ -455,7 +466,7 @@ begin
   { // ⋃(A//r) ⊆ A: each class element is related to a class rep, hence in A.
     assume y hy;
     refine ∃ₑ (UnionE_bex y (quotient A r) hy) _; assume X hX;
-    refine ∃ₑ (quotientE X A r (∧ₑ₁ hX)) _; assume x hxX;
+    refine ∃ₑ (quotientE_bex X A r (∧ₑ₁ hX)) _; assume x hxX;
     have hXeq : π (X = rel_image_sing r x) { refine ∧ₑ₂ hxX };
     have hyRel : π (y ∈ rel_image_sing r x)
       { refine ind_eq (eq_sym hXeq) (λ w, y ∈ w) (∧ₑ₂ hX) };
@@ -474,9 +485,9 @@ opaque symbol quotient_disj (A r X Y : τ ι) :
   π (X = Y ∨ Int X Y ⊆ empty) ≔
 begin
   assume A r X Y heq hX hY;
-  refine ∃ₑ (quotientE X A r hX) _; assume a haX;
+  refine ∃ₑ (quotientE_bex X A r hX) _; assume a haX;
   have hXeq : π (X = rel_image_sing r a) { refine ∧ₑ₂ haX };
-  refine ∃ₑ (quotientE Y A r hY) _; assume b hbY;
+  refine ∃ₑ (quotientE_bex Y A r hY) _; assume b hbY;
   have hYeq : π (Y = rel_image_sing r b) { refine ∧ₑ₂ hbY };
   refine ∨ₑ (em (Int X Y = empty)) _ _
   { // disjoint
@@ -527,7 +538,7 @@ opaque symbol UN_equiv_class_type (A r B : τ ι) (b : τ ι → τ ι) (X : τ 
   π (Union (RepFun X b) ∈ B) ≔
 begin
   assume A r B b X heq hcong hX hbB;
-  refine ∃ₑ (quotientE X A r hX) _; assume a haX;
+  refine ∃ₑ (quotientE_bex X A r hX) _; assume a haX;
   have haA : π (a ∈ A) { refine ∧ₑ₁ haX };
   have hval : π (Union (RepFun X b) = b a)
     { rewrite (∧ₑ₂ haX); refine UN_equiv_class A r b a heq hcong haA };
@@ -546,10 +557,10 @@ opaque symbol UN_equiv_class_inject (A r : τ ι) (b : τ ι → τ ι) (X Y : �
   π (X = Y) ≔
 begin
   assume A r b X Y heq hcong hunion hXq hYq hinj;
-  refine ∃ₑ (quotientE X A r hXq) _; assume a haX;
+  refine ∃ₑ (quotientE_bex X A r hXq) _; assume a haX;
   have haA : π (a ∈ A) { refine ∧ₑ₁ haX };
   have hXeq : π (X = rel_image_sing r a) { refine ∧ₑ₂ haX };
-  refine ∃ₑ (quotientE Y A r hYq) _; assume c hcY;
+  refine ∃ₑ (quotientE_bex Y A r hYq) _; assume c hcY;
   have hcA : π (c ∈ A) { refine ∧ₑ₁ hcY };
   have hYeq : π (Y = rel_image_sing r c) { refine ∧ₑ₂ hcY };
   have hXval : π (Union (RepFun X b) = b a)
@@ -652,9 +663,9 @@ opaque symbol UN_equiv_class_type2 (A r B X1 X2 : τ ι)
   π (Union (RepFun X1 (λ x1, Union (RepFun X2 (λ x2, b x1 x2)))) ∈ B) ≔
 begin
   assume A r B X1 X2 b heq hcong2 hX1 hX2 hbB;
-  refine ∃ₑ (quotientE X1 A r hX1) _; assume a1 ha1X;
+  refine ∃ₑ (quotientE_bex X1 A r hX1) _; assume a1 ha1X;
   have ha1A : π (a1 ∈ A) { refine ∧ₑ₁ ha1X };
-  refine ∃ₑ (quotientE X2 A r hX2) _; assume a2 ha2X;
+  refine ∃ₑ (quotientE_bex X2 A r hX2) _; assume a2 ha2X;
   have ha2A : π (a2 ∈ A) { refine ∧ₑ₁ ha2X };
   have hval : π (Union (RepFun X1 (λ x1, Union (RepFun X2 (λ x2, b x1 x2)))) = b a1 a2)
     { rewrite (∧ₑ₂ ha1X); rewrite (∧ₑ₂ ha2X);
@@ -727,7 +738,7 @@ opaque symbol congruent_commuteI (A r Z : τ ι) (b : τ ι → τ ι → τ ι)
   π (congruent r (λ w, Union (RepFun Z (λ z, b w z)))) ≔
 begin
   assume A r Z b heq hZ hcongw hcomm;
-  refine ∃ₑ (quotientE Z A r hZ) _; assume a haZ;
+  refine ∃ₑ (quotientE_bex Z A r hZ) _; assume a haZ;
   have haA : π (a ∈ A) { refine ∧ₑ₁ haZ };
   have hZeq : π (Z = rel_image_sing r a) { refine ∧ₑ₂ haZ };
   rewrite congruent_def;

@@ -17,10 +17,10 @@
 // naming convention.
 //
 // SKIPPED (no portable propositional content):
-//   - `declare quotientE [elim!]`, `declare equiv_intrel [THEN
+//   - `declare quotientE_bex [elim!]`, `declare equiv_intrel [THEN
 //     eq_equiv_class_iff, simp]`, `declare conj_cong [cong]` — these are
 //     simp/elim-set attribute declarations on ALREADY-existing facts
-//     (quotientE lives in EquivClass.lp; conj_cong is a generic HOL fact),
+//     (quotientE_bex lives in EquivClass.lp; conj_cong is a generic HOL fact),
 //     not new statements.
 //   - `lemmas zadd_ac = zadd_assoc zadd_commute zadd_left_commute` and
 //     `lemmas zmult_ac = zmult_assoc zmult_commute zmult_left_commute`: named
@@ -776,7 +776,7 @@ begin
   assume z hz;
   have hzq : π (z ∈ quotient (Sigma omega (λ _, omega)) intrel)
     { refine ind_eq (eq_sym int_def) (λ w, z ∈ w) hz };
-  refine ∃ₑ (quotientE z (Sigma omega (λ _, omega)) intrel hzq) _; assume x hxz;
+  refine ∃ₑ (quotientE_bex z (Sigma omega (λ _, omega)) intrel hzq) _; assume x hxz;
   have hxS : π (x ∈ Sigma omega (λ _, omega)) { refine ∧ₑ₁ hxz };
   have hzeq : π (z = rel_image_sing intrel x) { refine ∧ₑ₂ hxz };
   have hfst : π (fst x ∈ omega) { refine fst_type x omega (λ _, omega) hxS };
@@ -1091,7 +1091,7 @@ begin
   assume z hz hnneg;
   have hzq : π (z ∈ quotient (Sigma omega (λ _, omega)) intrel)
     { refine ind_eq (eq_sym int_def) (λ w, z ∈ w) hz };
-  refine ∃ₑ (quotientE z (Sigma omega (λ _, omega)) intrel hzq) _; assume p hp;
+  refine ∃ₑ (quotientE_bex z (Sigma omega (λ _, omega)) intrel hzq) _; assume p hp;
   have hpS : π (p ∈ Sigma omega (λ _, omega)) { refine ∧ₑ₁ hp };
   have hzeq : π (z = rel_image_sing intrel p) { refine ∧ₑ₂ hp };
   have hx : π (fst p ∈ omega) { refine fst_type p omega (λ _, omega) hpS };
@@ -1136,7 +1136,7 @@ begin
   assume z hneg hz;
   have hzq : π (z ∈ quotient (Sigma omega (λ _, omega)) intrel)
     { refine ind_eq (eq_sym int_def) (λ w, z ∈ w) hz };
-  refine ∃ₑ (quotientE z (Sigma omega (λ _, omega)) intrel hzq) _; assume p hp;
+  refine ∃ₑ (quotientE_bex z (Sigma omega (λ _, omega)) intrel hzq) _; assume p hp;
   have hpS : π (p ∈ Sigma omega (λ _, omega)) { refine ∧ₑ₁ hp };
   have hzeq : π (z = rel_image_sing intrel p) { refine ∧ₑ₂ hp };
   have hx : π (fst p ∈ omega) { refine fst_type p omega (λ _, omega) hpS };
@@ -1226,7 +1226,7 @@ begin
   assume z hneg;
   have hzq : π (intify z ∈ quotient (Sigma omega (λ _, omega)) intrel)
     { refine ind_eq (eq_sym int_def) (λ w, intify z ∈ w) (intify_in_int z) };
-  refine ∃ₑ (quotientE (intify z) (Sigma omega (λ _, omega)) intrel hzq) _;
+  refine ∃ₑ (quotientE_bex (intify z) (Sigma omega (λ _, omega)) intrel hzq) _;
   assume p hp;
   have hpS : π (p ∈ Sigma omega (λ _, omega)) { refine ∧ₑ₁ hp };
   have hzeq : π (intify z = rel_image_sing intrel p) { refine ∧ₑ₂ hp };
@@ -1250,7 +1250,7 @@ end;
 // ===========================================================================
 
 // port-internal helper: every z ∈ int is the intrel-class of a pair of
-// naturals (quotientE + surjective pairing, packaged as an eliminator).
+// naturals (quotientE_bex + surjective pairing, packaged as an eliminator).
 private opaque symbol intE (z : τ ι) (Q : Prop) :
   π (z ∈ int) →
   (Π (x y : τ ι), π (x ∈ omega) → π (y ∈ omega) →
@@ -1259,7 +1259,7 @@ begin
   assume z Q hz hcont;
   have hzq : π (z ∈ quotient (Sigma omega (λ _, omega)) intrel)
     { refine ind_eq (eq_sym int_def) (λ w, z ∈ w) hz };
-  refine ∃ₑ (quotientE z (Sigma omega (λ _, omega)) intrel hzq) _; assume p hp;
+  refine ∃ₑ (quotientE_bex z (Sigma omega (λ _, omega)) intrel hzq) _; assume p hp;
   have hpS : π (p ∈ Sigma omega (λ _, omega)) { refine ∧ₑ₁ hp };
   have hppair : π (Pair (fst p) (snd p) = p)
     { refine Pair_fst_snd_eq p omega (λ _, omega) hpS };
