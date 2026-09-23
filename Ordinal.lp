@@ -4,7 +4,7 @@
 // Defines: Transset, Ord, lt, Limit, succ_ord
 // Key: ordinals are transitive sets well-ordered by ∈
 
-require open ZF.ZF_Base ZF.upair ZF.pair ZF.Trancl ZF.WF ZF.equalities;
+require open ZF.ZF_Base ZF.upair ZF.pair ZF.Trancl ZF.WF ZF.equalities ZF.Bool_ZF;
 
 // ===========================================================================
 // Transitive sets

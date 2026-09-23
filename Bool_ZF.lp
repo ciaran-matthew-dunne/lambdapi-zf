@@ -15,7 +15,7 @@
 //  * `bool_set` is a port-internal alias of `bool`, kept because downstream
 //    modules (Bin, Nat_ZF, QUniv) name the set that way.
 
-require open ZF.ZF_Base ZF.upair;
+require open ZF.ZF_Base ZF.upair ZF.pair;
 
 // ---------------------------------------------------------------------------
 // Abbreviations 1 and 2

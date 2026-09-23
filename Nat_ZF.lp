@@ -4,7 +4,7 @@
 // Defines: nat (ported as `omega`), nat_case, nat_rec
 // nat ≡ lfp(Inf, λX. {0} ∪ {succ(i). i ∈ X}) — Isabelle's definition verbatim
 
-require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.func ZF.Fixedpt ZF.WF ZF.Ordinal ZF.Bool_ZF;
+require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.func ZF.Fixedpt ZF.WF ZF.Ordinal ZF.Bool_ZF ZF.OrdQuant;
 
 // ===========================================================================
 // nat — the set of natural numbers (Isabelle `nat`, ported as `omega`)
