@@ -558,7 +558,7 @@ begin
   have hu' : π (u ∈ Un (qprod (singleton empty) A) (qprod (singleton one) B))
     { refine ind_eq (eq_sym (qsum_def A B)) (λ w, u ∈ w) hu };
   have hdisj : π (u ∈ qprod (singleton empty) A ∨ u ∈ qprod (singleton one) B)
-    { refine UnE u (qprod (singleton empty) A) (qprod (singleton one) B) hu' };
+    { refine UnD u (qprod (singleton empty) A) (qprod (singleton one) B) hu' };
   refine ∨ₑ hdisj _ _
   { assume hleftσ;
     refine QSigmaE u (singleton empty) (λ _, A) P hleftσ _;
@@ -909,7 +909,7 @@ begin
   apply ∧ᵢ
   { assume hx;
     have hdisj : π (x ∈ Part C QInl ∨ x ∈ Part C QInr)
-      { refine UnE x (Part C QInl) (Part C QInr) hx };
+      { refine UnD x (Part C QInl) (Part C QInr) hx };
     refine ∨ₑ hdisj _ _
     { assume h; refine PartD1 x C QInl h }
     { assume h; refine PartD1 x C QInr h } }

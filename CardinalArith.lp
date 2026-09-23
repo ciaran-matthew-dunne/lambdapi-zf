@@ -314,34 +314,34 @@ begin
       refine ∨ₑ (∧ₑ₁ (succ_iff x A) hx) _ _
       { assume hxA;
         have hzIA : π (z = Inl A) { rewrite heq; rewrite hxA; reflexivity };
-        rewrite (If_P (z = Inl A) (sum A B) z hzIA);
+        rewrite (if_P (z = Inl A) (sum A B) z hzIA);
         refine succI1 (sum A B) }
       { assume hxinA;
         have hne : π (¬ (z = Inl A))
           { assume hzeq;
             have hxeqA : π (x = A)
               { refine Inl_inject x A (eq_trans (eq_sym heq) hzeq) };
-            refine mem_irrefl A (ind_eq (eq_sym hxeqA) (λ w, w ∈ A) hxinA) };
-        rewrite (If_not_P (z = Inl A) (sum A B) z hne);
+            refine mem_not_refl A (ind_eq (eq_sym hxeqA) (λ w, w ∈ A) hxinA) };
+        rewrite (if_not_P (z = Inl A) (sum A B) z hne);
         rewrite heq;
         refine succI2 (Inl x) (sum A B) (InlI x A B hxinA) } }
     { assume y hy heq;
       have hne : π (¬ (z = Inl A))
         { assume hzeq; refine Inr_neq_Inl A y ⊥ (eq_trans (eq_sym heq) hzeq) };
-      rewrite (If_not_P (z = Inl A) (sum A B) z hne);
+      rewrite (if_not_P (z = Inl A) (sum A B) z hne);
       rewrite heq;
       refine succI2 (Inr y) (sum A B) (InrI y A B hy) } }
   { assume w hw;
     refine ∨ₑ (∧ₑ₁ (succ_iff w (sum A B)) hw) _ _
     { assume hweq;
-      rewrite (If_P (w = sum A B) (Inl A) w hweq);
+      rewrite (if_P (w = sum A B) (Inl A) w hweq);
       refine InlI A (succ A) B (succI1 A) }
     { assume hwin;
       have hne : π (¬ (w = sum A B))
         { assume hweq;
-          refine mem_irrefl (sum A B)
+          refine mem_not_refl (sum A B)
             (ind_eq (eq_sym hweq) (λ v, v ∈ sum A B) hwin) };
-      rewrite (If_not_P (w = sum A B) (Inl A) w hne);
+      rewrite (if_not_P (w = sum A B) (Inl A) w hne);
       refine sumE w A B _ hwin _ _
       { assume x hx heq; rewrite heq; refine InlI x (succ A) B (succI2 x A hx) }
       { assume y hy heq; rewrite heq; refine InrI y (succ A) B hy } } }
@@ -351,52 +351,52 @@ begin
       refine ∨ₑ (∧ₑ₁ (succ_iff x A) hx) _ _
       { assume hxA;
         have hzIA : π (z = Inl A) { rewrite heq; rewrite hxA; reflexivity };
-        rewrite (If_P (z = Inl A) (sum A B) z hzIA);
-        rewrite (If_P (sum A B = sum A B) (Inl A) (sum A B) (eq_refl (sum A B)));
+        rewrite (if_P (z = Inl A) (sum A B) z hzIA);
+        rewrite (if_P (sum A B = sum A B) (Inl A) (sum A B) (eq_refl (sum A B)));
         rewrite hzIA; reflexivity }
       { assume hxinA;
         have hne : π (¬ (z = Inl A))
           { assume hzeq;
             have hxeqA : π (x = A)
               { refine Inl_inject x A (eq_trans (eq_sym heq) hzeq) };
-            refine mem_irrefl A (ind_eq (eq_sym hxeqA) (λ w, w ∈ A) hxinA) };
-        rewrite (If_not_P (z = Inl A) (sum A B) z hne);
+            refine mem_not_refl A (ind_eq (eq_sym hxeqA) (λ w, w ∈ A) hxinA) };
+        rewrite (if_not_P (z = Inl A) (sum A B) z hne);
         have hzin : π (z ∈ sum A B) { rewrite heq; refine InlI x A B hxinA };
         have hne2 : π (¬ (z = sum A B))
           { assume hzeq;
-            refine mem_irrefl (sum A B)
+            refine mem_not_refl (sum A B)
               (ind_eq (eq_sym hzeq) (λ v, v ∈ sum A B) hzin) };
-        rewrite (If_not_P (z = sum A B) (Inl A) z hne2);
+        rewrite (if_not_P (z = sum A B) (Inl A) z hne2);
         reflexivity } }
     { assume y hy heq;
       have hne : π (¬ (z = Inl A))
         { assume hzeq; refine Inr_neq_Inl A y ⊥ (eq_trans (eq_sym heq) hzeq) };
-      rewrite (If_not_P (z = Inl A) (sum A B) z hne);
+      rewrite (if_not_P (z = Inl A) (sum A B) z hne);
       have hzin : π (z ∈ sum A B) { rewrite heq; refine InrI y A B hy };
       have hne2 : π (¬ (z = sum A B))
         { assume hzeq;
-          refine mem_irrefl (sum A B)
+          refine mem_not_refl (sum A B)
             (ind_eq (eq_sym hzeq) (λ v, v ∈ sum A B) hzin) };
-      rewrite (If_not_P (z = sum A B) (Inl A) z hne2);
+      rewrite (if_not_P (z = sum A B) (Inl A) z hne2);
       reflexivity } }
   { assume w hw;
     refine ∨ₑ (∧ₑ₁ (succ_iff w (sum A B)) hw) _ _
     { assume hweq;
-      rewrite (If_P (w = sum A B) (Inl A) w hweq);
-      rewrite (If_P (Inl A = Inl A) (sum A B) (Inl A) (eq_refl (Inl A)));
+      rewrite (if_P (w = sum A B) (Inl A) w hweq);
+      rewrite (if_P (Inl A = Inl A) (sum A B) (Inl A) (eq_refl (Inl A)));
       rewrite hweq; reflexivity }
     { assume hwin;
       have hne : π (¬ (w = sum A B))
         { assume hweq;
-          refine mem_irrefl (sum A B)
+          refine mem_not_refl (sum A B)
             (ind_eq (eq_sym hweq) (λ v, v ∈ sum A B) hwin) };
-      rewrite (If_not_P (w = sum A B) (Inl A) w hne);
+      rewrite (if_not_P (w = sum A B) (Inl A) w hne);
       have hne2 : π (¬ (w = Inl A))
         { assume hweq;
           have hIA : π (Inl A ∈ sum A B)
             { refine ind_eq (eq_sym hweq) (λ v, v ∈ sum A B) hwin };
-          refine mem_irrefl A (∧ₑ₁ (Inl_in_sum_iff A A B) hIA) };
-      rewrite (If_not_P (w = Inl A) (sum A B) w hne2);
+          refine mem_not_refl A (∧ₑ₁ (Inl_in_sum_iff A A B) hIA) };
+      rewrite (if_not_P (w = Inl A) (sum A B) w hne2);
       reflexivity } }
 end;
 
@@ -454,16 +454,16 @@ begin
     (λ p, Pair (snd p) (fst p)) (λ p, Pair (snd p) (fst p)) _ _ _ _
   { assume p hp;
     refine SigmaI (snd p) (fst p) B (λ _, A)
-      (SigmaD2 p A (λ _, B) hp) (SigmaD1 p A (λ _, B) hp) }
+      (snd_type p A (λ _, B) hp) (fst_type p A (λ _, B) hp) }
   { assume p hp;
     refine SigmaI (snd p) (fst p) A (λ _, B)
-      (SigmaD2 p B (λ _, A) hp) (SigmaD1 p B (λ _, A) hp) }
+      (snd_type p B (λ _, A) hp) (fst_type p B (λ _, A) hp) }
   { assume p hp;
     rewrite fst_conv; rewrite snd_conv;
-    refine Pair_fst_snd p A (λ _, B) hp }
+    refine Pair_fst_snd_eq p A (λ _, B) hp }
   { assume p hp;
     rewrite fst_conv; rewrite snd_conv;
-    refine Pair_fst_snd p B (λ _, A) hp }
+    refine Pair_fst_snd_eq p B (λ _, A) hp }
 end;
 
 opaque symbol cmult_commute (i j : τ ι) :
@@ -574,7 +574,7 @@ begin
   rewrite eqpoll_def;
   refine ∃ᵢ (Lambda (Sigma empty (λ _, A)) (λ z, z)) _;
   refine lam_bijective (Sigma empty (λ _, A)) empty (λ z, z) (λ z, z) _ _ _ _
-  { assume z hz; refine ⊥ₑ (emptyE (fst z) (SigmaD1 z empty (λ _, A) hz)) }
+  { assume z hz; refine ⊥ₑ (emptyE (fst z) (fst_type z empty (λ _, A) hz)) }
   { assume z hz; refine ⊥ₑ (emptyE z hz) }
   { assume z hz; reflexivity }
   { assume z hz; refine ⊥ₑ (emptyE z hz) }
@@ -698,14 +698,14 @@ begin
   { assume p hp;
     refine SigmaI (fapply f (fst p)) (fapply g (snd p)) C (λ _, D)
       (fapply_type f (fst p) A (λ _, C) (inj_is_fun f A C hf)
-         (SigmaD1 p A (λ _, B) hp))
+         (fst_type p A (λ _, B) hp))
       (fapply_type g (snd p) B (λ _, D) (inj_is_fun g B D hg)
-         (SigmaD2 p A (λ _, B) hp)) }
+         (snd_type p A (λ _, B) hp)) }
   { assume p hp;
     rewrite fst_conv; rewrite snd_conv;
-    rewrite (left_inverse f A C (fst p) hf (SigmaD1 p A (λ _, B) hp));
-    rewrite (left_inverse g B D (snd p) hg (SigmaD2 p A (λ _, B) hp));
-    refine Pair_fst_snd p A (λ _, B) hp }
+    rewrite (left_inverse f A C (fst p) hf (fst_type p A (λ _, B) hp));
+    rewrite (left_inverse g B D (snd p) hg (snd_type p A (λ _, B) hp));
+    refine Pair_fst_snd_eq p A (λ _, B) hp }
 end;
 
 opaque symbol cmult_le_mono (K' K L' L : τ ι) :
@@ -737,19 +737,19 @@ begin
     (λ p, If (fst p = A) (Inl (snd p)) (Inr p))
     (λ w, case_sum (λ y, Pair A y) (λ z, z) w) _ _ _ _
   { assume p hp;
-    have hfp : π (fst p ∈ succ A) { refine SigmaD1 p (succ A) (λ _, B) hp };
-    have hsp : π (snd p ∈ B) { refine SigmaD2 p (succ A) (λ _, B) hp };
+    have hfp : π (fst p ∈ succ A) { refine fst_type p (succ A) (λ _, B) hp };
+    have hsp : π (snd p ∈ B) { refine snd_type p (succ A) (λ _, B) hp };
     refine ∨ₑ (∧ₑ₁ (succ_iff (fst p) A) hfp) _ _
     { assume hfA;
-      rewrite (If_P (fst p = A) (Inl (snd p)) (Inr p) hfA);
+      rewrite (if_P (fst p = A) (Inl (snd p)) (Inr p) hfA);
       refine InlI (snd p) B (Sigma A (λ _, B)) hsp }
     { assume hfinA;
       have hne : π (¬ (fst p = A))
         { assume hfA;
-          refine mem_irrefl A (ind_eq (eq_sym hfA) (λ w, w ∈ A) hfinA) };
-      rewrite (If_not_P (fst p = A) (Inl (snd p)) (Inr p) hne);
+          refine mem_not_refl A (ind_eq (eq_sym hfA) (λ w, w ∈ A) hfinA) };
+      rewrite (if_not_P (fst p = A) (Inl (snd p)) (Inr p) hne);
       refine InrI p B (Sigma A (λ _, B))
-        (ind_eq (eq_sym (Pair_fst_snd p (succ A) (λ _, B) hp))
+        (ind_eq (eq_sym (Pair_fst_snd_eq p (succ A) (λ _, B) hp))
            (λ w, w ∈ Sigma A (λ _, B))
            (SigmaI (fst p) (snd p) A (λ _, B) hfinA hsp)) } }
   { assume w hw;
@@ -757,39 +757,39 @@ begin
     { assume y hy heq; rewrite heq; rewrite case_Inl; simplify rule off;
       refine SigmaI A y (succ A) (λ _, B) (succI1 A) hy }
     { assume q hq heq; rewrite heq; rewrite case_Inr; simplify rule off;
-      refine ind_eq (eq_sym (Pair_fst_snd q A (λ _, B) hq))
+      refine ind_eq (eq_sym (Pair_fst_snd_eq q A (λ _, B) hq))
         (λ v, v ∈ Sigma (succ A) (λ _, B))
         (SigmaI (fst q) (snd q) (succ A) (λ _, B)
-           (succI2 (fst q) A (SigmaD1 q A (λ _, B) hq))
-           (SigmaD2 q A (λ _, B) hq)) } }
+           (succI2 (fst q) A (fst_type q A (λ _, B) hq))
+           (snd_type q A (λ _, B) hq)) } }
   { assume p hp;
-    have hfp : π (fst p ∈ succ A) { refine SigmaD1 p (succ A) (λ _, B) hp };
-    have hsp : π (snd p ∈ B) { refine SigmaD2 p (succ A) (λ _, B) hp };
+    have hfp : π (fst p ∈ succ A) { refine fst_type p (succ A) (λ _, B) hp };
+    have hsp : π (snd p ∈ B) { refine snd_type p (succ A) (λ _, B) hp };
     refine ∨ₑ (∧ₑ₁ (succ_iff (fst p) A) hfp) _ _
     { assume hfA;
-      rewrite (If_P (fst p = A) (Inl (snd p)) (Inr p) hfA);
+      rewrite (if_P (fst p = A) (Inl (snd p)) (Inr p) hfA);
       rewrite case_Inl; simplify rule off;
       rewrite left hfA;
-      refine Pair_fst_snd p (succ A) (λ _, B) hp }
+      refine Pair_fst_snd_eq p (succ A) (λ _, B) hp }
     { assume hfinA;
       have hne : π (¬ (fst p = A))
         { assume hfA;
-          refine mem_irrefl A (ind_eq (eq_sym hfA) (λ w, w ∈ A) hfinA) };
-      rewrite (If_not_P (fst p = A) (Inl (snd p)) (Inr p) hne);
+          refine mem_not_refl A (ind_eq (eq_sym hfA) (λ w, w ∈ A) hfinA) };
+      rewrite (if_not_P (fst p = A) (Inl (snd p)) (Inr p) hne);
       rewrite case_Inr; simplify rule off;
       reflexivity } }
   { assume w hw;
     refine sumE w B (Sigma A (λ _, B)) _ hw _ _
     { assume y hy heq; rewrite heq; rewrite case_Inl; simplify rule off;
       rewrite fst_conv; rewrite snd_conv;
-      rewrite (If_P (A = A) (Inl y) (Inr (Pair A y)) (eq_refl A));
+      rewrite (if_P (A = A) (Inl y) (Inr (Pair A y)) (eq_refl A));
       reflexivity }
     { assume q hq heq; rewrite heq; rewrite case_Inr; simplify rule off;
       have hne : π (¬ (fst q = A))
         { assume hfA;
-          refine mem_irrefl A
-            (ind_eq (eq_sym hfA) (λ v, v ∈ A) (SigmaD1 q A (λ _, B) hq)) };
-      rewrite (If_not_P (fst q = A) (Inl (snd q)) (Inr q) hne);
+          refine mem_not_refl A
+            (ind_eq (eq_sym hfA) (λ v, v ∈ A) (fst_type q A (λ _, B) hq)) };
+      rewrite (if_not_P (fst q = A) (Inl (snd q)) (Inr q) hne);
       reflexivity } }
 end;
 
@@ -869,7 +869,7 @@ begin
       have h01 : π (succ empty = empty)
         { refine inj_apply_equality f (succ (succ empty)) C (succ empty) empty
             hf heq h1m h0 };
-      refine succ_neq_0 empty h01 };
+      refine succ_not_0 empty h01 };
   rewrite lepoll_def;
   refine ∃ᵢ (Lambda (sum B B)
     (λ z, case_sum (λ y, Pair (fapply f empty) y)
@@ -888,12 +888,12 @@ begin
     refine sumE z B B _ hz _ _
     { assume x hx heq; rewrite heq; rewrite case_Inl; simplify rule off;
       rewrite fst_conv; rewrite snd_conv;
-      rewrite (If_P (fapply f empty = fapply f empty) (Inl x) (Inr x)
+      rewrite (if_P (fapply f empty = fapply f empty) (Inl x) (Inr x)
         (eq_refl (fapply f empty)));
       reflexivity }
     { assume y hy heq; rewrite heq; rewrite case_Inr; simplify rule off;
       rewrite fst_conv; rewrite snd_conv;
-      rewrite (If_not_P (fapply f (succ empty) = fapply f empty) (Inl y) (Inr y) hne1);
+      rewrite (if_not_P (fapply f (succ empty) = fapply f empty) (Inl y) (Inr y) hne1);
       reflexivity } }
 end;
 
@@ -948,21 +948,21 @@ begin
   { assume z hz;
     refine ∨ₑ (em (z = u)) _ _
     { assume hzu;
-      rewrite (If_P (z = u) (fapply f empty)
+      rewrite (if_P (z = u) (fapply f empty)
         (If (z ∈ range f) (fapply f (succ (fapply (converse f) z))) z) hzu);
       refine fapply_type f empty omega (λ _, A) hfun zero_in_omega }
     { assume hnzu;
-      rewrite (If_not_P (z = u) (fapply f empty)
+      rewrite (if_not_P (z = u) (fapply f empty)
         (If (z ∈ range f) (fapply f (succ (fapply (converse f) z))) z) hnzu);
       refine ∨ₑ (em (z ∈ range f)) _ _
       { assume hzr;
-        rewrite (If_P (z ∈ range f)
+        rewrite (if_P (z ∈ range f)
           (fapply f (succ (fapply (converse f) z))) z hzr);
         refine fapply_type f (succ (fapply (converse f) z)) omega (λ _, A) hfun
           (succ_in_omega (fapply (converse f) z)
              (fapply_type (converse f) z (range f) (λ _, omega) hcfun hzr)) }
       { assume hnzr;
-        rewrite (If_not_P (z ∈ range f)
+        rewrite (if_not_P (z ∈ range f)
           (fapply f (succ (fapply (converse f) z))) z hnzr);
         refine ∨ₑ (∧ₑ₁ (cons_iff z u A) hz) _ _
         { assume hzu; refine ⊥ₑ (hnzu hzu) }
@@ -970,22 +970,22 @@ begin
   { assume z hz;
     refine ∨ₑ (em (z = u)) _ _
     { assume hzu;
-      rewrite (If_P (z = u) (fapply f empty)
+      rewrite (if_P (z = u) (fapply f empty)
         (If (z ∈ range f) (fapply f (succ (fapply (converse f) z))) z) hzu);
       have hr0 : π (fapply f empty ∈ range f)
         { refine priv_apply_rangeI f omega (λ _, A) empty hfun zero_in_omega };
-      rewrite (If_P (fapply f empty ∈ range f)
+      rewrite (if_P (fapply f empty ∈ range f)
         (nat_case u (λ w, fapply f w) (fapply (converse f) (fapply f empty)))
         (fapply f empty) hr0);
       rewrite (left_inverse f omega A empty hf zero_in_omega);
       rewrite nat_case_0;
       refine eq_sym hzu }
     { assume hnzu;
-      rewrite (If_not_P (z = u) (fapply f empty)
+      rewrite (if_not_P (z = u) (fapply f empty)
         (If (z ∈ range f) (fapply f (succ (fapply (converse f) z))) z) hnzu);
       refine ∨ₑ (em (z ∈ range f)) _ _
       { assume hzr;
-        rewrite (If_P (z ∈ range f)
+        rewrite (if_P (z ∈ range f)
           (fapply f (succ (fapply (converse f) z))) z hzr);
         have hcz : π (fapply (converse f) z ∈ omega)
           { refine fapply_type (converse f) z (range f) (λ _, omega) hcfun hzr };
@@ -994,7 +994,7 @@ begin
         have hsr : π (fapply f (succ (fapply (converse f) z)) ∈ range f)
           { refine priv_apply_rangeI f omega (λ _, A)
               (succ (fapply (converse f) z)) hfun hsucc };
-        rewrite (If_P (fapply f (succ (fapply (converse f) z)) ∈ range f)
+        rewrite (if_P (fapply f (succ (fapply (converse f) z)) ∈ range f)
           (nat_case u (λ w, fapply f w)
              (fapply (converse f) (fapply f (succ (fapply (converse f) z)))))
           (fapply f (succ (fapply (converse f) z))) hsr);
@@ -1002,9 +1002,9 @@ begin
         rewrite nat_case_succ; simplify rule off;
         refine right_inverse f omega A z hf hzr }
       { assume hnzr;
-        rewrite (If_not_P (z ∈ range f)
+        rewrite (if_not_P (z ∈ range f)
           (fapply f (succ (fapply (converse f) z))) z hnzr);
-        rewrite (If_not_P (z ∈ range f)
+        rewrite (if_not_P (z ∈ range f)
           (nat_case u (λ w, fapply f w) (fapply (converse f) z)) z hnzr);
         reflexivity } } }
 end;
@@ -1200,8 +1200,8 @@ begin
       (λ p, Pair (Un (fst p) (snd p)) (Pair (fst p) (snd p)))
       (λ q, snd q) _ _
     { assume p hp;
-      have hf : π (fst p ∈ K) { refine SigmaD1 p K (λ _, K) hp };
-      have hs : π (snd p ∈ K) { refine SigmaD2 p K (λ _, K) hp };
+      have hf : π (fst p ∈ K) { refine fst_type p K (λ _, K) hp };
+      have hs : π (snd p ∈ K) { refine snd_type p K (λ _, K) hp };
       have hUnK : π (Un (fst p) (snd p) ∈ K)
         { refine ltD (Un (fst p) (snd p)) K
             (priv_Un_least_lt (fst p) (snd p) K
@@ -1211,7 +1211,7 @@ begin
         (SigmaI (fst p) (snd p) K (λ _, K) hf hs) }
     { assume p hp;
       rewrite snd_conv;
-      refine Pair_fst_snd p K (λ _, K) hp } }
+      refine Pair_fst_snd_eq p K (λ _, K) hp } }
   { refine well_ord_rmult K (Memrel K) (Sigma K (λ _, K))
       (rmult K (Memrel K) K (Memrel K)) (well_ord_Memrel K hOK)
       (well_ord_rmult K (Memrel K) K (Memrel K)
@@ -1389,9 +1389,9 @@ begin
   have hw' : π (Pair w (Pair z z) ∈ csquare_rel K ∧ w ∈ Sigma K (λ _, K))
     { refine ∧ₑ₁ (pred_iff w (Sigma K (λ _, K)) (Pair z z) (csquare_rel K)) hw };
   have hwS : π (w ∈ Sigma K (λ _, K)) { refine ∧ₑ₂ hw' };
-  have hfw : π (fst w ∈ K) { refine SigmaD1 w K (λ _, K) hwS };
-  have hsw : π (snd w ∈ K) { refine SigmaD2 w K (λ _, K) hwS };
-  have hpair : π (Pair (fst w) (snd w) = w) { refine Pair_fst_snd w K (λ _, K) hwS };
+  have hfw : π (fst w ∈ K) { refine fst_type w K (λ _, K) hwS };
+  have hsw : π (snd w ∈ K) { refine snd_type w K (λ _, K) hwS };
+  have hpair : π (Pair (fst w) (snd w) = w) { refine Pair_fst_snd_eq w K (λ _, K) hwS };
   have hcsq : π (Pair (Pair (fst w) (snd w)) (Pair z z) ∈ csquare_rel K)
     { refine ind_eq hpair (λ v, Pair v (Pair z z) ∈ csquare_rel K) (∧ₑ₁ hw') };
   have hle : π (le (fst w) z ∧ le (snd w) z)
@@ -1646,11 +1646,11 @@ begin
   have hpS : π (p ∈ Sigma K (λ _, K)) { refine ∧ₑ₁ hp };
   have hieq : π (i = fapply (ordermap (Sigma K (λ _, K)) (csquare_rel K))
                     (Pair (fst p) (snd p)))
-    { refine ind_eq (Pair_fst_snd p K (λ _, K) hpS)
+    { refine ind_eq (Pair_fst_snd_eq p K (λ _, K) hpS)
         (λ w, i = fapply (ordermap (Sigma K (λ _, K)) (csquare_rel K)) w)
         (∧ₑ₂ hp) };
-  have hfp : π (fst p ∈ K) { refine SigmaD1 p K (λ _, K) hpS };
-  have hsp : π (snd p ∈ K) { refine SigmaD2 p K (λ _, K) hpS };
+  have hfp : π (fst p ∈ K) { refine fst_type p K (λ _, K) hpS };
+  have hsp : π (snd p ∈ K) { refine snd_type p K (λ _, K) hpS };
   have hxK : π (lt (fst p) K) { refine ltI (fst p) K hfp hOK };
   have hyK : π (lt (snd p) K) { refine ltI (snd p) K hsp hOK };
   have hOx : π (Ord (fst p)) { refine lt_Ord (fst p) K hxK };
@@ -2170,11 +2170,11 @@ begin
         (rvimage_type X (ordermap X r)
            (rvimage (ordertype X r) f (Memrel (jump_cardinal K)))) _;
       assume p hp;
-      refine ind_eq (eq_sym (Pair_fst_snd p X (λ _, X) hp))
+      refine ind_eq (eq_sym (Pair_fst_snd_eq p X (λ _, X) hp))
         (λ w, w ∈ Sigma K (λ _, K))
         (SigmaI (fst p) (snd p) K (λ _, K)
-           (hXsub (fst p) (SigmaD1 p X (λ _, X) hp))
-           (hXsub (snd p) (SigmaD2 p X (λ _, X) hp))) };
+           (hXsub (fst p) (fst_type p X (λ _, X) hp))
+           (hXsub (snd p) (snd_type p X (λ _, X) hp))) };
   refine ∧ₑ₂ (jump_cardinal_iff (jump_cardinal K) K) _;
   refine ∃ᵢ (rvimage X (ordermap X r)
               (rvimage (ordertype X r) f (Memrel (jump_cardinal K))))
@@ -2201,7 +2201,7 @@ begin
   refine ∃ₑ heqp' _; assume f hf;
   have hf' : π (f ∈ bij (ordertype X r) (jump_cardinal K))
     { refine ind_eq (eq_sym hjeq) (λ w, f ∈ bij w (jump_cardinal K)) hf };
-  refine mem_irrefl (jump_cardinal K)
+  refine mem_not_refl (jump_cardinal K)
     (Card_jump_cardinal_lemma X r K f hwoXr hrsub hXsub hf')
 end;
 
@@ -2367,7 +2367,7 @@ begin
     { refine Least_equality (λ i, eqpoll i (cons a A)) (succ (cardinal A)) _ _ _
       { rewrite succ_def;
         refine cons_eqpoll_cong (cardinal A) A (cardinal A) a hAeq
-          (mem_irrefl (cardinal A)) hna }
+          (mem_not_refl (cardinal A)) hna }
       { refine Ord_succ (cardinal A) (Ord_cardinal A) }
       { assume j hj heqj;
         have hlep : π (lepoll (cons a A) A)
@@ -2449,7 +2449,7 @@ begin
   assume z;
   apply ∧ᵢ
   { assume hz;
-    refine ∨ₑ (UnE z (cons x A) B hz) _ _
+    refine ∨ₑ (UnD z (cons x A) B hz) _ _
     { assume hzc;
       refine ∨ₑ (∧ₑ₁ (cons_iff z x A) hzc) _ _
       { assume hzx;
@@ -2462,7 +2462,7 @@ begin
       refine UnI1 z (cons x A) B
         (ind_eq hzx (λ w, w ∈ cons x A) (consI1 x A)) }
     { assume hzU;
-      refine ∨ₑ (UnE z A B hzU) _ _
+      refine ∨ₑ (UnD z A B hzU) _ _
       { assume hzA; refine UnI1 z (cons x A) B (consI2 z x A hzA) }
       { assume hzB; refine UnI2 z (cons x A) B hzB } } }
 end;
@@ -2557,7 +2557,7 @@ begin
       rewrite (priv_Int_cons_out x C B hxnB);
       have hxnU : π (x ∉ Un C B)
         { assume hxU;
-          refine ∨ₑ (UnE x C B hxU) _ _
+          refine ∨ₑ (UnD x C B hxU) _ _
           { assume h; refine hnxC h }
           { assume h; refine hxnB h } };
       have hFU : π (Finite (Un C B)) { refine Finite_Un C B hFC hFB };
@@ -2611,7 +2611,7 @@ begin
         (ind_eq (eq_sym hBx) (λ w, z ∈ w) (∧ₑ₂ hB)) }
     { assume hBC; refine UnI2 z x (Union C) (UnionI z B C (∧ₑ₂ hB) hBC) } }
   { assume hz;
-    refine ∨ₑ (UnE z x (Union C) hz) _ _
+    refine ∨ₑ (UnD z x (Union C) hz) _ _
     { assume hzx; refine UnionI z x (cons x C) hzx (consI1 x C) }
     { assume hzU;
       refine ∃ₑ (UnionE z C hzU) _; assume B hB;
