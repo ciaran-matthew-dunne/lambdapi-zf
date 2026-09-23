@@ -38,7 +38,7 @@ file): a lemma proved in HEAD must not revert to `admit` or vanish, no new bare
 before each commit means a regression can never be committed silently. For
 autonomous work, one iteration = `./check.py` (sense) → do the NEXT action →
 `./check.py --gate` must pass → commit. `.check-exclude` lists
-scratch/experimental `.lp` (GST, AC_Test) that are NOT part of the port, so a
+scratch/experimental `.lp` that are NOT part of the port (currently none), so a
 broken experiment can never turn the build red or mask the port's state.
 
 A **PostToolUse hook** (`.claude/hooks/lp_check.py`, wired up in
@@ -92,11 +92,8 @@ helpers (`singleton`, `vimage_singleton`, `rel_image_sing`, `id_rel`,
 when the membership lands in a hypothesis); unfold a HYPOTHESIS `h` with
 `ind_eq (eq_sym (X_def …)) (λ p, p) h` (Prop) or
 `ind_eq (eq_sym (X_def …)) (λ w, t ∈ w) h` (membership).
-Converted so far: upair.lp (Collect, RepFun, Upair, Un, Inter, Int, Diff,
-cons, succ, The, If), Fixedpt.lp (bnd_mono, lfp, gfp), Nat_ZF.lp (omega).
-The remaining ~185 definitions convert module-by-module (bottom-up:
-pair → func → Sum/QPair/Trancl/WF → Perm/Order → …), each wave ending in a
-green `./check.py --gate` commit.
+All ~190 definitions are converted. The `_def` RHS must be Isabelle's
+definition body **verbatim** (modulo notation) — not a provably-equal variant.
 
 ### Ordered pairs are CONCRETE Kuratowski (`pair.lp`)
 ```
@@ -144,11 +141,27 @@ A port is faithful iff **both** hold:
 what's needed) — the goal is no *missing statements*, not no *holes*. But never
 fake a proof, never use `--no-sr-check`, and never `admit` something easy.
 
-`--missing` notes: for the *base* files (`equalities`, `upair`, `func`,
-`ZF_Base`, `Univ`, `Bool_ZF` …) the huge "missing" counts are mostly Isabelle
-**simp-lemma noise** that the development doesn't use — focus completeness effort
-on the **frontier modules you are actively porting** (the dashboard's GAPS line
-already filters to those).
+**The target is a FULL port: every named fact of every `.thy` in
+`isabelle-src/`** — simp lemmas included; nothing is "noise". How the census
+(`./check.py --missing`, dashboard PORTED/GAPS lines) counts:
+
+- Facts are read from the `.thy` with every `and`-conjoined name
+  (`lemma a: … and b: …`), `inductive_cases`, `axiomatization`, `consts`,
+  `primrec`, datatype/inductive rules. A lemma with **no name** appears as
+  `@<line>` (line in the vendored `.thy`); port it under a descriptive name
+  and tag it `// isa: @<line>` on the line(s) above the symbol.
+- A fact counts as ported if a **public** symbol of that exact name exists in
+  **any** module (`private` symbols do not count — they are invisible
+  downstream). Put a fact in its home module whenever the dependency order
+  allows; the census lists facts living elsewhere.
+- When Lambdapi forces a different name (e.g. Isabelle's `apply` is a tactic
+  keyword → `fapply`; `case` → `case_sum`), tag the port symbol
+  `// isa: <isabelle_name>`. Use the Isabelle name in every other case.
+- Only `lemmas` bags of ≥2 facts (`lemmas foo_rls = a b c`) are skipped. A
+  one-fact `lemmas foo = bar [THEN baz]` is a genuine statement to port.
+- A local helper standing in for a fact that is missing from an *upstream*
+  module must NOT take the Isabelle name (that would mask the upstream gap):
+  make it `private` and suffix it `_h`.
 
 ---
 
@@ -168,7 +181,8 @@ already filters to those).
    missing item (prove, or `admit` + TODO if hard).
 6. **Finalize:** `./check.py --gate` must pass (green cold build + no gate
    failures); its ADMITS line is the authoritative admit count.
-7. **Commit + push**, then **bump the submodule** in `~/prog/hyperset`:
+7. **Commit + push**, then (only where `~/prog/hyperset` exists) **bump the
+   submodule** there:
    ```bash
    (cd ~/prog/hyperset/lp/ZF && git fetch -q origin && git checkout -q main && git merge --ff-only origin/main)
    (cd ~/prog/hyperset && git add lp/ZF && git commit -m "Bump lp/ZF: <what>" && git push)
@@ -184,7 +198,7 @@ already filters to those).
 | `Sigma fst snd split` | `Sigma A B`, `fst`, `snd`, `split` | pair |
 | `f`a Lambda(A,b) Pi` | `fapply f a`, `Lambda A b`, `Pi A B` | pair/func |
 | `∀x∈A.P / ∃x∈A.P` | `Ball A (λ x, P)` / `Bex A (λ x, P)` | ZF_Base |
-| `THE x. P` | `The (λ x, P)` (`≔ ε`) | upair |
+| `THE x. P` | `The (λ x, P)` (ε-free: Isabelle's `⋃{y. x∈{0}, P(y)}`) | upair |
 | `True False ∧ ∨ ⟶ ⟷ ¬` | `⊤ ⊥ ∧ ∨ ⇒ ⇔ ¬` | Stdlib.Prop |
 | `0 succ` ordinals; `i<j i≤j Ord` | `empty succ`; `lt i j`, `le i j`, `Ord i` | Ordinal |
 
@@ -265,9 +279,6 @@ have hik_mem : π (i ∈ k) { refine ltD i k hik };
   we work on lambdapi PRs). If tooling output suddenly looks wrong, suspect a
   rebuilt binary before suspecting the port. `check.py` uses only stable CLI
   surface; the hook probes for rich flags and falls back automatically.
-- **Pre-existing debt** (flag, don't be alarmed): `Perm.lp` and `EquivClass.lp`
-  carry admits from before; `Order.lp` has one documented capstone admit
-  (`well_ord_trichotomy`).
 - **Don't reintroduce an abstract `Pair`** or **bare `lt`/`le`** (see §3).
 - `private`/`opaque` symbols can't be unfolded by callers — match the existing
   visibility of the lemma you're porting.
@@ -276,10 +287,11 @@ have hik_mem : π (i ∈ k) { refine ltD i k hik };
 
 ## 8. Status & direction
 
-The whole import chain to **Cardinal** (the north star) is skeletoned and
-green; the work now is proving down the admits (Cardinal, OrderType) and
-skeletoning the next READY modules. Run `./check.py` for the live picture —
-its NEXT line is the current move.
+Every module exists, builds green with zero admits, and assumes only
+Isabelle's ZF axioms plus choice. The remaining work is **completeness**
+(the dashboard's PORTED/GAPS lines) and **definition fidelity** (every `_def`
+RHS verbatim Isabelle). Run `./check.py` for the live picture — its NEXT line
+is the current move.
 
 When a module's source differs subtly from what's here (`Ordinal`/`Perm`/
 `Nat_ZF` were hand-ported), verify the symbol names you call still exist

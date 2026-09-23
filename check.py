@@ -12,8 +12,8 @@ One script, one loop: build → worklist → gates → NEXT action.
   ./check.py --next           just the next-action line
   ./check.py --json           dashboard, machine-readable
   ./check.py --admits [Mod]   the admit worklist as full statements
-  ./check.py --missing [Mod]  completeness detail vs isabelle-src (missing,
-                              possible renames, skipped simp-noise)
+  ./check.py --missing [Mod]  completeness vs isabelle-src: every named fact
+                              (and anonymous `@<line>` lemma) not yet ported
   ./check.py --fidelity Mod [--only NAME] [--diff]
                               Isabelle statement vs .lp statement side by side
                               (--diff: only suspicious pairs; --json works too)
@@ -328,24 +328,129 @@ def _first_name(rest):
     return mi.group(1) if mi else None
 
 
-def thy_names(path):
-    """Declared definition/lemma/theorem names in a .thy."""
+# Outer-syntax commands that introduce facts/constants, and the lines that end
+# a command's statement span (proof commands or the next top-level command).
+FACT_CMD = re.compile(
+    r"^(lemma|lemmas|theorem|corollary|proposition|schematic_goal|definition|"
+    r"abbreviation|inductive_cases|axiomatization|consts|primrec|datatype|"
+    r"codatatype|inductive|coinductive|fun|function)\b(.*)")
+SPAN_END = re.compile(
+    r"^(\s*(apply|by|done|proof|qed|using|unfolding|supply|next|oops|sorry)\b"
+    r"|\s*\.\.?\s*$|(lemma|lemmas|theorem|corollary|proposition|definition|"
+    r"abbreviation|section|subsection|subsubsection|text|declare|end|context|"
+    r"consts|primrec|syntax|syntax_consts|translations|notation|ML|setup|"
+    r"simproc_setup|method_setup|inductive|coinductive|inductive_cases|"
+    r"datatype|codatatype|axiomatization|fun|function|type_synonym|typedecl|"
+    r"instance|hide_const|theory)\b)")
+
+
+def _mask_quotes(s):
+    """Blank out "…" and cartouche text so only outer syntax is scanned."""
+    s = re.sub(r'"(?:[^"\\]|\\.)*"', lambda m: " " * len(m.group(0)), s,
+               flags=re.S)
+    return re.sub(r"\\<open>.*?\\<close>", lambda m: " " * len(m.group(0)),
+                  s, flags=re.S)
+
+
+def thy_facts(path):
+    """Every fact/constant a .thy introduces, as (name, kind, line).
+
+    Catches what a first-name scan misses: `lemma a: "…" and b: "…"`
+    (every `and`-conjoined name after `shows`, but NOT `assumes` labels),
+    `inductive_cases`, `axiomatization where n: …`, `consts`, `primrec`/`fun`
+    constants, and datatype/inductive sets with their named rules. A lemma
+    with no name at all is reported as `@<line>` (port it under any name and
+    tag it `// isa: @<line>`). `lemmas` bags of ≥2 facts get kind 'bundle'."""
     lines = strip_comments(path.read_text(errors="replace")).splitlines()
-    names = set()
-    kw_re = re.compile(r"^\s*(definition|abbreviation|lemma|lemmas|theorem|"
-                       r"corollary)\b(.*)")
-    for i, line in enumerate(lines):
-        m = kw_re.match(line)
+    out, i, n = [], 0, len(lines)
+    while i < n:
+        m = FACT_CMD.match(lines[i])
         if not m:
+            i += 1
             continue
-        nm = _first_name(m.group(2))
-        if not nm and m.group(1) in ("definition", "abbreviation"):
-            for j in range(i + 1, min(i + 4, len(lines))):
-                if lines[j].strip():
-                    nm = _first_name(lines[j].strip())
-                    break
-        if nm:
-            names.add(nm)
+        kw, j = m.group(1), i + 1
+        while j < n and not SPAN_END.match(lines[j]):
+            j += 1
+        span = " ".join([m.group(2)] + lines[i + 1:j])
+        outer = _strip_brackets(_mask_quotes(span))
+        ln = i + 1
+        if kw in ("lemma", "theorem", "corollary", "proposition",
+                  "schematic_goal", "inductive_cases"):
+            sec, found = "shows", []
+            for t in re.finditer(r"\b(assumes|fixes|shows|obtains|and|for|"
+                                 r"defines|includes)\b|(" + NAME +
+                                 r")\s*:(?!:)", outer):
+                if t.group(1):
+                    if t.group(1) == "shows":
+                        sec = "shows"
+                    elif t.group(1) != "and":
+                        sec = "local"
+                elif sec == "shows":
+                    found.append(t.group(2))
+            if not found and kw != "inductive_cases":
+                found = [f"@{ln}"]
+            out += [(nm, kw, ln) for nm in found]
+        elif kw == "lemmas":
+            parts = outer.split("=", 1)
+            nm = _first_name(parts[0])
+            if nm:
+                bag = len(parts) == 2 and len(re.findall(NAME, parts[1])) >= 2
+                out.append((nm, "bundle" if bag else "lemmas", ln))
+        elif kw in ("definition", "abbreviation"):
+            nm = _first_name(span)
+            if not nm:
+                for k in range(i + 1, min(i + 4, n)):
+                    if lines[k].strip():
+                        nm = _first_name(lines[k].strip())
+                        break
+            if nm:
+                out.append((nm, kw, ln))
+        elif kw == "axiomatization":
+            out += [(t.group(1), "axiom", ln) for t in
+                    re.finditer(r"(?:where|and)\s+(" + NAME + r")\s*:", outer)]
+        elif kw == "consts":
+            out += [(t.group(1), "const", ln) for t in
+                    re.finditer(r"(" + NAME + r")\s*::", outer)]
+        elif kw in ("primrec", "fun", "function"):
+            t = re.match(r"\s*(" + NAME + r")", outer)
+            if t and t.group(1) != "where":
+                out.append((t.group(1), kw, ln))
+        else:  # datatype / codatatype / inductive / coinductive
+            t = re.match(r"\s*(" + NAME + r")", outer)
+            if t:
+                out.append((t.group(1), kw, ln))
+            out += [(r.group(1), kw + "-rule", ln) for r in
+                    re.finditer(r"(" + NAME + r")\s*:(?!:)", outer)]
+        i = max(j, i + 1)
+    seen, uniq = set(), []
+    for f in out:
+        if f[0] not in seen:
+            seen.add(f[0])
+            uniq.append(f)
+    return uniq
+
+
+def thy_names(path):
+    """Declared fact/constant names in a .thy (bundles and anonymous
+    lemmas excluded)."""
+    return {nm for nm, kind, _ in thy_facts(path)
+            if kind != "bundle" and not nm.startswith("@")}
+
+
+ISA_TAG = re.compile(r"//\s*isa:\s*(.+)")
+
+
+def lp_ported_names(text):
+    """PUBLIC symbols of a .lp (a `private` helper is invisible downstream,
+    so it does not count as a port) plus every Isabelle name claimed via a
+    `// isa: name1, name2` tag (renames forced by Lambdapi — e.g. `apply` is
+    a tactic keyword, so Isabelle's `apply` is ported as `fapply` — and
+    anonymous `@<line>` lemmas)."""
+    names = {m.group(1) for m in (SYM_NAME.match(ln)
+                                   for ln in text.splitlines())
+             if m and not re.match(r"\s*private\b", m.group(0))}
+    for m in ISA_TAG.finditer(text):
+        names |= {x for x in re.split(r"[,\s]+", m.group(1).strip()) if x}
     return names
 
 
@@ -416,27 +521,51 @@ def ported_modules():
     return out
 
 
+_PORTED_CACHE = {}
+
+
+def all_ported_names():
+    """{module: names it ports} over the whole port (cached per run)."""
+    if not _PORTED_CACHE:
+        files, _ = port_modules()
+        for f in files:
+            _PORTED_CACHE[f[:-3]] = lp_ported_names(
+                (REPO / f).read_text(errors="replace"))
+    return _PORTED_CACHE
+
+
 def audit_module(mod):
+    """Completeness of one module against its home .thy.
+
+    A fact counts as ported if its name (or an `// isa:` tag) appears in ANY
+    port module — Isabelle's ZF_Base content, for instance, is spread over
+    ZF_Base/upair/pair/func here. Facts found outside their home module are
+    listed as `elsewhere` (an organisation note, not a gap)."""
     thy = ISA / f"{LP_TO_THY.get(mod, mod)}.thy"
     lp = REPO / f"{mod}.lp"
     if not thy.exists() or not lp.exists():
         return None
-    src = thy_names(thy)
-    bundles = thy_bundles(thy)
-    syms = lp_symbols(lp.read_text(errors="replace"))
-    targets = syms - src  # a symbol that IS a source name can't be a rename
-    present, genuine, skip, renamed = [], [], [], []
-    for n in sorted(src):
-        if n in syms:
-            present.append(n)
-        elif SKIP_RE.search(n) or n in bundles:
-            skip.append(n)
+    ported = all_ported_names()
+    here = ported.get(mod, set())
+    anywhere = set().union(*ported.values())
+    facts = thy_facts(thy)
+    src = {nm for nm, _, _ in facts}
+    targets = here - src  # a symbol that IS a source name can't be a rename
+    present, elsewhere, genuine, skip, renamed = [], [], [], [], []
+    for nm, kind, line in facts:
+        if kind == "bundle" or SKIP_RE.search(nm):
+            skip.append(nm)
+        elif nm in here:
+            present.append(nm)
+        elif nm in anywhere:
+            elsewhere.append(nm)
         else:
-            hint = rename_hint(n, targets)
-            (renamed if hint else genuine).append((n, hint))
-    return {"module": mod, "thy": thy.stem, "total": len(src),
-            "present": present, "genuine": genuine, "skip": skip,
-            "renamed": renamed}
+            hint = None if nm.startswith("@") else rename_hint(nm, targets)
+            (renamed if hint else genuine).append((nm, hint))
+    total = len(present) + len(elsewhere) + len(genuine) + len(renamed)
+    return {"module": mod, "thy": thy.stem, "total": total,
+            "present": present, "elsewhere": elsewhere, "genuine": genuine,
+            "skip": skip, "renamed": renamed}
 
 
 def completeness():
@@ -632,19 +761,20 @@ def next_action(ok, errors, axioms, admits_by_mod, comp):
         e = errors[0] if errors else {"file": "?", "line": "?",
                                       "msg": "build failed"}
         return f"FIX BUILD — {e['file']}:{e['line']}  {e['msg']}"
-    # STAGE 1 — completeness: every statement PRESENT (proofs may be admits).
+    # STAGE 1 — completeness: every Isabelle statement PRESENT (proofs may be
+    # admits). Smallest gap first, in dependency order among equals.
     rdy = ready_to_port()
     if rdy:
         return (f"SKELETON NEW MODULE — {rdy[0]}  (create {rdy[0]}.lp: each def "
                 f"with a faithful body, each lemma as `… ≔ begin admit end`, "
                 f"build green).\n    ready now: {', '.join(rdy)}")
-    gaps = [c for c in comp
-            if c["genuine"] and admits_by_mod.get(c["module"])]
+    gaps = [c for c in comp if c["genuine"] or c["renamed"]]
     if gaps:
-        g = min(gaps, key=lambda c: len(c["genuine"]))
-        return (f"PORT MISSING STATEMENT into {g['module']}.lp — "
-                f"{g['genuine'][0][0]} ({len(g['genuine'])} missing; add as "
-                f"`begin admit end`)")
+        g = min(gaps, key=lambda c: len(c["genuine"]) + len(c["renamed"]))
+        first = (g["genuine"] or g["renamed"])[0][0]
+        return (f"PORT MISSING STATEMENT into {g['module']}.lp — {first} "
+                f"({len(g['genuine']) + len(g['renamed'])} missing there; "
+                f"`./check.py --missing {g['module']}`)")
     # STAGE 2 — prove the admits, finishing the closest-to-done module first.
     if admits_by_mod:
         mod = min(admits_by_mod, key=admits_by_mod.get)
@@ -668,9 +798,11 @@ def gather():
             "warnings": warnings, "errors": errors, "axioms": axioms,
             "admits_by_mod": admits_by_mod, "total_admits": len(axioms),
             "completeness": [
-                {"module": c["module"], "present": len(c["present"]),
-                 "total": c["total"], "missing": len(c["genuine"]),
-                 "missing_names": [n for n, _ in c["genuine"]]}
+                {"module": c["module"],
+                 "present": len(c["present"]) + len(c["elsewhere"]),
+                 "elsewhere": len(c["elsewhere"]), "total": c["total"],
+                 "missing": len(c["genuine"]) + len(c["renamed"]),
+                 "missing_names": [n for n, _ in c["genuine"] + c["renamed"]]}
                 for c in comp],
             "scratch": scratch, "repo": repo_state(),
             "ready_to_port": ready_to_port(),
@@ -703,15 +835,16 @@ def fmt_dashboard(s):
     by = "  ".join(f"{m} {n}" for m, n in
                    sorted(s["admits_by_mod"].items(), key=lambda kv: -kv[1]))
     out.append(f"ADMITS {s['total_admits']} to prove   {by}")
-    # Frontier gaps only (modules with admits) — base-file "missing" counts are
-    # Isabelle simp-noise the port deliberately skips (CLAUDE.md §4).
-    gaps = [c for c in s["completeness"]
-            if c["missing"] > 0 and s["admits_by_mod"].get(c["module"])]
+    comp = s["completeness"]
+    tot = sum(c["total"] for c in comp)
+    have = sum(c["present"] for c in comp)
+    out.append(f"PORTED {have}/{tot} Isabelle facts "
+               f"({tot - have} missing; `./check.py --missing [Mod]`)")
+    gaps = [c for c in comp if c["missing"] > 0]
     if gaps:
-        gs = "  ".join(f"{c['module']} {c['present']}/{c['total']}"
-                       f"(-{c['missing']})"
+        gs = "  ".join(f"{c['module']} -{c['missing']}"
                        for c in sorted(gaps, key=lambda c: -c["missing"]))
-        out.append(f"GAPS   frontier: {gs}")
+        out.append(f"GAPS   {gs}")
     if s["ready_to_port"]:
         out.append(f"READY  un-ported, deps met: {', '.join(s['ready_to_port'])}")
     out.append("")
@@ -744,21 +877,26 @@ def cmd_missing(mod, as_json):
         print(json.dumps(rows, indent=2, ensure_ascii=False))
         return
     for r in rows:
+        have = len(r["present"]) + len(r["elsewhere"])
         print(f"\n=== {r['module']} (vs {r['thy']}.thy) — "
-              f"{len(r['present'])}/{r['total']} present, "
-              f"{len(r['genuine'])} missing"
-              + (f", {len(r['renamed'])} renamed?" if r["renamed"] else "")
-              + (f", {len(r['skip'])} automation" if r["skip"] else ""))
+              f"{have}/{r['total']} ported, "
+              f"{len(r['genuine']) + len(r['renamed'])} missing"
+              + (f" ({len(r['elsewhere'])} live in other modules)"
+                 if r["elsewhere"] else "")
+              + (f", {len(r['skip'])} skipped" if r["skip"] else ""))
         if r["genuine"]:
-            print("  MISSING (genuine):")
+            print("  MISSING:")
             for n, _ in r["genuine"]:
                 print(f"    - {n}")
         if r["renamed"]:
-            print("  possible renames (present under another name — verify):")
+            print("  MISSING, but a similar .lp name exists — if it is the "
+                  "port, tag it `// isa: <name>`:")
             for n, hint in r["renamed"]:
                 print(f"    - {n}  ~?  {hint}")
-        if r["skip"]:
-            print("  automation/skip (simp plumbing, lemmas bundles): "
+        if r["elsewhere"] and mod:
+            print("  ported in another module: " + ", ".join(r["elsewhere"]))
+        if r["skip"] and mod:
+            print("  skipped (lemma bundles / automation plumbing): "
                   + ", ".join(r["skip"]))
 
 
