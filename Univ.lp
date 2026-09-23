@@ -128,11 +128,11 @@ begin
   assume a b x y hx hy;
   have hx' : π (x ∈ Upair (singleton a) (Upair a b))
     { refine ind_eq (eq_sym (Pair_eq_Upair a b)) (λ w, x ∈ w) hx };
-  refine ∨ₑ (UpairE x (singleton a) (Upair a b) hx') _ _
+  refine ∨ₑ (UpairD x (singleton a) (Upair a b) hx') _ _
   { assume hxa;
-    refine ∨ᵢ₁ (singletonE y a (ind_eq (eq_sym hxa) (λ w, y ∈ w) hy)) }
+    refine ∨ᵢ₁ (singletonD y a (ind_eq (eq_sym hxa) (λ w, y ∈ w) hy)) }
   { assume hxab;
-    refine UpairE y a b (ind_eq (eq_sym hxab) (λ w, y ∈ w) hy) }
+    refine UpairD y a b (ind_eq (eq_sym hxab) (λ w, y ∈ w) hy) }
 end;
 
 // j < i, Limit(i) ⟹ succ(j) < i
@@ -394,7 +394,7 @@ begin
   assume a A i ha;
   refine subset_mem_Vfrom (singleton a) A i _;
   assume z hz;
-  refine ind_eq (singletonE z a hz) (λ w, w ∈ Vfrom A i) ha
+  refine ind_eq (singletonD z a hz) (λ w, w ∈ Vfrom A i) ha
 end;
 
 // doubleton_in_Vfrom: ⟦a ∈ Vfrom(A,i); b ∈ Vfrom(A,i)⟧ ⟹ {a,b} ∈ Vfrom(A,succ(i))
@@ -404,7 +404,7 @@ begin
   assume a b A i ha hb;
   refine subset_mem_Vfrom (Upair a b) A i _;
   assume z hz;
-  refine ∨ₑ (UpairE z a b hz) _ _
+  refine ∨ₑ (UpairD z a b hz) _ _
   { assume hza; refine ind_eq hza (λ w, w ∈ Vfrom A i) ha }
   { assume hzb; refine ind_eq hzb (λ w, w ∈ Vfrom A i) hb }
 end;
@@ -933,7 +933,7 @@ opaque symbol product_VLimit (A i : τ ι) :
   π (Limit i) → π (Sigma (Vfrom A i) (λ _, Vfrom A i) ⊆ Vfrom A i) ≔
 begin
   assume A i hL p hp;
-  refine ∃ₑ (SigmaE p (Vfrom A i) (λ _, Vfrom A i) hp) _;
+  refine ∃ₑ (SigmaD p (Vfrom A i) (λ _, Vfrom A i) hp) _;
   assume x hx;
   refine ∃ₑ (∧ₑ₂ hx) _;
   assume y hy;
@@ -1113,7 +1113,7 @@ begin
   assume a b A j ha hb hT;
   have hTV : π (Transset (Vfrom A j)) { refine Transset_Vfrom A j hT };
   assume p hp;
-  refine ∃ₑ (SigmaE p a (λ _, b) hp) _; assume x hx;
+  refine ∃ₑ (SigmaD p a (λ _, b) hp) _; assume x hx;
   refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
   refine ind_eq (∧ₑ₂ hy) (λ w, w ∈ Vfrom A (succ (succ j)))
     (Pair_in_Vfrom x y A j (TranssetD (Vfrom A j) a hTV ha x (∧ₑ₁ hx))
@@ -1402,7 +1402,7 @@ end;
 opaque symbol zero_subset_univ (A : τ ι) : π (singleton empty ⊆ univ A) ≔
 begin
   assume A x hx;
-  refine ind_eq (singletonE x empty hx) (λ w, w ∈ univ A) (zero_in_univ A)
+  refine ind_eq (singletonD x empty hx) (λ w, w ∈ univ A) (zero_in_univ A)
 end;
 
 // A_subset_univ: A ⊆ univ(A)
@@ -1754,7 +1754,7 @@ begin
   assume a b X i hT p hp;
   have hpS : π (p ∈ Sigma a (λ _, b)) { refine IntD1 p (Sigma a (λ _, b)) (Vfrom X (succ i)) hp };
   have hpV : π (p ∈ Vfrom X (succ i)) { refine IntD2 p (Sigma a (λ _, b)) (Vfrom X (succ i)) hp };
-  refine ∃ₑ (SigmaE p a (λ _, b) hpS) _; assume x hx;
+  refine ∃ₑ (SigmaD p a (λ _, b) hpS) _; assume x hx;
   refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
   have hpeq : π (p = Pair x y) { refine ∧ₑ₂ hy };
   have hD : π (x ∈ Vfrom X i ∧ y ∈ Vfrom X i)

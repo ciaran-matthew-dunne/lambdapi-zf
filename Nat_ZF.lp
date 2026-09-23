@@ -27,15 +27,15 @@ opaque symbol nat_bnd_mono :
 begin
   refine bnd_monoI Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i))) _ _
   { assume x hx;
-    refine ∨ₑ (UnE x (singleton empty) (RepFun Inf (λ i, succ i)) hx) _ _
-    { assume h0; rewrite singletonE x empty h0; refine ∧ₑ₁ infinity }
+    refine ∨ₑ (UnD x (singleton empty) (RepFun Inf (λ i, succ i)) hx) _ _
+    { assume h0; rewrite singletonD x empty h0; refine ∧ₑ₁ infinity }
     { assume hs;
       refine ∃ₑ (∧ₑ₁ (RepFun_iff x Inf (λ i, succ i)) hs) _;
       assume i hi;
       rewrite ∧ₑ₂ hi;
       refine ∧ₑ₂ infinity i (∧ₑ₁ hi) } }
   { assume W X hWX hXD x hx;
-    refine ∨ₑ (UnE x (singleton empty) (RepFun W (λ i, succ i)) hx) _ _
+    refine ∨ₑ (UnD x (singleton empty) (RepFun W (λ i, succ i)) hx) _ _
     { assume h0; refine UnI1 x (singleton empty) (RepFun X (λ i, succ i)) h0 }
     { assume hs;
       refine UnI2 x (singleton empty) (RepFun X (λ i, succ i)) _;
@@ -147,10 +147,10 @@ begin
   refine induct Inf x (λ X, Un (singleton empty) (RepFun X (λ i, succ i))) P
     hxl nat_bnd_mono _;
   assume y hy;
-  refine ∨ₑ (UnE y (singleton empty)
+  refine ∨ₑ (UnD y (singleton empty)
     (RepFun (Collect (lfp Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i)))) P)
       (λ i, succ i)) hy) _ _
-  { assume h0; rewrite singletonE y empty h0; refine hbase }
+  { assume h0; rewrite singletonD y empty h0; refine hbase }
   { assume hs;
     refine ∃ₑ (∧ₑ₁ (RepFun_iff y
       (Collect (lfp Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i)))) P)

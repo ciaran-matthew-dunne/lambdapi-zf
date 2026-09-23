@@ -59,8 +59,9 @@ LP_TO_THY = {"Bool_ZF": "Bool", "Nat_ZF": "Nat"}
 # these (plus ported modules) is ready to port.
 GIVEN_THYS = {"ZF", "FOL", "IFOL", "Main", "Pure"}
 
-# Isabelle automation/plumbing names not worth porting as standalone results.
-SKIP_RE = re.compile(r"(^atomize_)|(_simps?$)|(_simps[12]$)|(^setup)|(_cong_simp$)")
+# Isabelle automation plumbing with no object-level statement to port
+# (meta-level `≡` rewrites that Lambdapi's π cannot state).
+SKIP_RE = re.compile(r"(^atomize_)|(^setup)")
 
 NAME = r"[A-Za-z][A-Za-z0-9_']*"
 SYM_NAME = re.compile(
@@ -454,7 +455,8 @@ def thy_facts(path):
             parts = outer.split("=", 1)
             nm = _first_name(parts[0])
             if nm:
-                bag = len(parts) == 2 and len(re.findall(NAME, parts[1])) >= 2
+                rhs = re.split(r"\bfor\b", parts[1])[0] if len(parts) == 2 else ""
+                bag = len(re.findall(NAME, rhs)) >= 2
                 out.append((nm, "bundle" if bag else "lemmas", ln))
         elif kw in ("definition", "abbreviation"):
             # old-style `definition "c(x) ≡ …"`: the constant is the first

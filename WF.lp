@@ -39,7 +39,7 @@ private opaque symbol Sigma_sq_pairD_h (y x A : τ ι) :
   π (Pair y x ∈ Sigma A (λ _, A)) → π (y ∈ A ∧ x ∈ A) ≔
 begin
   assume y x A h;
-  refine ∃ₑ (SigmaE (Pair y x) A (λ _, A) h) _; assume u hu;
+  refine ∃ₑ (SigmaD (Pair y x) A (λ _, A) h) _; assume u hu;
   refine ∃ₑ (∧ₑ₂ hu) _; assume v hv;
   refine ∧ᵢ (ind_eq (Pair_inject1 y x u v (∧ₑ₂ hv)) (λ w, w ∈ A) (∧ₑ₁ hu))
             (ind_eq (Pair_inject2 y x u v (∧ₑ₂ hv)) (λ w, w ∈ A) (∧ₑ₁ hv))

@@ -1015,7 +1015,7 @@ begin
   assume P a hPa;
   refine ∨ₑ (em (`∃ (x : τ ι), P x ∧ (`∀ (z : τ ι), P z ⇒ z = x))) _ _
   { assume hex;
-    rewrite If_P (`∃ (x : τ ι), P x ∧ (`∀ (z : τ ι), P z ⇒ z = x)) a empty hex;
+    rewrite if_P (`∃ (x : τ ι), P x ∧ (`∀ (z : τ ι), P z ⇒ z = x)) a empty hex;
     refine ∃ₑ hex _;
     assume x0 hx0;
     have hax0 : π (a = x0) { refine (∧ₑ₂ hx0) a hPa };
@@ -1023,7 +1023,7 @@ begin
     assume z hz;
     refine eq_trans ((∧ₑ₂ hx0) z hz) (eq_sym hax0) }
   { assume hno;
-    rewrite If_not_P (`∃ (x : τ ι), P x ∧ (`∀ (z : τ ι), P z ⇒ z = x)) a empty hno;
+    rewrite if_not_P (`∃ (x : τ ι), P x ∧ (`∀ (z : τ ι), P z ⇒ z = x)) a empty hno;
     refine the_0 P hno }
 end;
 
