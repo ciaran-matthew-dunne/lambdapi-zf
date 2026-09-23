@@ -793,8 +793,10 @@ constant symbol list_update_def (xs i v : τ ι) :
 symbol filter (P : τ ι → Prop) (l : τ ι) : τ ι ≔
   list_rec Nil (λ x xs r, If (P x) (Cons x r) r) l;
 
+// primrec upt: recursion on the 2nd argument via the unconditional recursor
+// (as Isabelle's primrec package does)
 symbol upt (i j : τ ι) : τ ι ≔
-  nat_rec j Nil (λ j2 r, If (le i j2) (app r (Cons j2 Nil)) Nil);
+  rec j Nil (λ j2 r, If (le i j2) (app r (Cons j2 Nil)) Nil);
 
 constant symbol min (x y : τ ι) : τ ι;
 constant symbol min_def (x y : τ ι) : π (min x y = If (le x y) x y);
@@ -822,7 +824,7 @@ constant symbol sublist_def (xs A : τ ι) :
 // Named `list_repeat`, not `repeat` (Isabelle's name): `repeat` is a
 // reserved tactical keyword in Lambdapi (the `repeat` tactic combinator).
 // isa: repeat
-symbol list_repeat (a n : τ ι) : τ ι ≔ nat_rec n Nil (λ n2 r, Cons a r);
+symbol list_repeat (a n : τ ι) : τ ι ≔ rec n Nil (λ n2 r, Cons a r);
 
 // ===========================================================================
 // (** drop **)
@@ -4112,11 +4114,11 @@ end;
 
 // port-internal helpers — upt's primrec equations
 private opaque symbol upt_0_h (i : τ ι) : π (upt i empty = Nil) ≔
-  nat_rec_0 Nil (λ j2 r, If (le i j2) (app r (Cons j2 Nil)) Nil);
+  rec_0 Nil (λ j2 r, If (le i j2) (app r (Cons j2 Nil)) Nil);
 private opaque symbol upt_succ_h (i j : τ ι) :
   π (j ∈ omega) →
   π (upt i (succ j) = If (le i j) (app (upt i j) (Cons j Nil)) Nil) ≔
-  λ hj, nat_rec_succ j Nil (λ j2 r, If (le i j2) (app r (Cons j2 Nil)) Nil) hj;
+  λ _, rec_succ j Nil (λ j2 r, If (le i j2) (app r (Cons j2 Nil)) Nil);
 
 opaque symbol upt_rec (i j : τ ι) :
   π (j ∈ omega) → π (upt i j = If (lt i j) (Cons i (upt (succ i) j)) Nil) ≔
@@ -4873,10 +4875,10 @@ end;
 
 // port-internal helpers — list_repeat's primrec equations
 private opaque symbol repeat_0_h (a : τ ι) : π (list_repeat a empty = Nil) ≔
-  nat_rec_0 Nil (λ n2 r, Cons a r);
+  rec_0 Nil (λ n2 r, Cons a r);
 private opaque symbol repeat_succ_h (a n : τ ι) :
   π (n ∈ omega) → π (list_repeat a (succ n) = Cons a (list_repeat a n)) ≔
-  λ hn, nat_rec_succ n Nil (λ n2 r, Cons a r) hn;
+  λ _, rec_succ n Nil (λ n2 r, Cons a r);
 
 opaque symbol length_repeat (a n : τ ι) : π (n ∈ omega) → π (length (list_repeat a n) = n) ≔
 begin
