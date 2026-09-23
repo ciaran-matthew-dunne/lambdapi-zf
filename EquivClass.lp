@@ -142,6 +142,12 @@ begin
   refine h' y1 z1 y2 z2 h1 h2
 end;
 
+// f respects r ≡ congruent(r,f)          (abbreviation RESPECTS, infixr `respects`)
+symbol RESPECTS (f : τ ι → τ ι) (r : τ ι) : Prop ≔ congruent r f;
+
+// f respects2 r ≡ congruent2(r,r,f)      (abbreviation RESPECTS2, infixr `respects2`)
+symbol RESPECTS2 (f : τ ι → τ ι → τ ι) (r : τ ι) : Prop ≔ congruent2 r r f;
+
 // ===========================================================================
 // Section: Suppes Theorem 70
 // equiv(A,r) iff converse(r) O r = r

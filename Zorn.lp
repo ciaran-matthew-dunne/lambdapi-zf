@@ -182,8 +182,11 @@ begin
       refine ∃ᵢ Y (∧ᵢ (PowI Y X (subset_trans Y W X (PowD Y W (∧ₑ₁ hY)) hWX)) (∧ₑ₂ hY)) } }
 end;
 
-// Helper: TFin(S,next) is contained in Pow(S) (the domain of the definition)
-private opaque symbol TFin_subset_Pow (S next : τ ι) : π (TFin S next ⊆ Pow S) ≔
+// TFin.dom_subset : TFin(S,next) ⊆ Pow(S) — the `domains "TFin(S,next)" ⊆
+// "Pow(S)"` clause of the inductive definition (the census reads the
+// `domains` keyword as a fact name).
+// isa: domains
+opaque symbol TFin_subset_Pow (S next : τ ι) : π (TFin S next ⊆ Pow S) ≔
 begin
   assume S next;
   refine lfp_subset (Pow S) (λ X, Collect (Pow S) (λ z,
@@ -219,15 +222,25 @@ begin
   { refine ∨ᵢ₂ (∃ᵢ Y (∧ᵢ (PowI Y (TFin S next) hY) (eq_refl (Union Y)))) }
 end;
 
+// TFin.Pow_UnionI : Y ∈ Pow(TFin(S,next)) ⟹ ⋃(Y) ∈ TFin(S,next)
+// isa: Pow_UnionI
+opaque symbol TFin_Pow_UnionI (S next Y : τ ι) :
+  π (Y ∈ Pow (TFin S next)) → π (Union Y ∈ TFin S next) ≔
+begin
+  assume S next Y hY;
+  refine TFin_UnionI S next Y (PowD Y (TFin S next) hY)
+end;
+
 opaque symbol TFin_is_subset (n S next : τ ι) : π (n ∈ TFin S next) → π (n ⊆ S) ≔
 begin
   assume n S next hn;
   refine PowD n S (TFin_subset_Pow S next n hn)
 end;
 
-// Helper: the first introduction rule of the inductive definition
-// (Isabelle's TFin.nextI, not separately stated in Zorn.thy)
-private opaque symbol TFin_nextI (S next x : τ ι) :
+// TFin.nextI : ⟦x ∈ TFin(S,next); next ∈ increasing(S)⟧ ⟹ next`x ∈ TFin(S,next)
+// (the first introduction rule of the inductive definition)
+// isa: nextI
+opaque symbol TFin_nextI (S next x : τ ι) :
   π (x ∈ TFin S next) → π (next ∈ increasing S) → π (fapply next x ∈ TFin S next) ≔
 begin
   assume S next x hx hinc;

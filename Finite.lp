@@ -464,7 +464,32 @@ end;
 // Inductive intro rules (package-generated; not explicit `lemma` lines).
 // ===========================================================================
 
+// Fin.dom_subset : Fin(A) ⊆ Pow(A) — the `domains "Fin(A)" ⊆ "Pow(A)"`
+// clause of the inductive definition (the census reads the `domains` keyword
+// as a fact name).
+// isa: domains
+opaque symbol Fin_dom_subset (A : τ ι) : π (Fin A ⊆ Pow A) ≔
+begin
+  assume A;
+  refine lfp_subset (Pow A) (λ X, Collect (Pow A) (λ z,
+    z = empty ∨ (`∃ (a : τ ι), `∃ (b : τ ι), z = cons a b ∧ a ∈ A ∧ b ∈ X)))
+end;
+
+// FiniteFun.dom_subset : A -||> B ⊆ Fin(A*B)
+// (`domains "FiniteFun(A,B)" ⊆ "Fin(A*B)"`)
+// isa: domains
+opaque symbol FiniteFun_dom_subset (A B : τ ι) :
+  π (FiniteFun A B ⊆ Fin (Sigma A (λ _, B))) ≔
+begin
+  assume A B;
+  refine lfp_subset (Fin (Sigma A (λ _, B)))
+    (λ X, Collect (Fin (Sigma A (λ _, B))) (λ z,
+      z = empty ∨ (`∃ (a : τ ι), `∃ (b : τ ι), `∃ (g : τ ι),
+        z = cons (Pair a b) g ∧ a ∈ A ∧ b ∈ B ∧ g ∈ X ∧ a ∉ domain g)))
+end;
+
 // Fin.emptyI : 0 ∈ Fin(A)
+// isa: emptyI
 opaque symbol Fin_0I (A : τ ι) :
   π (empty ∈ Fin A) ≔
 begin
@@ -481,6 +506,7 @@ begin
 end;
 
 // Fin.consI : ⟦a ∈ A; b ∈ Fin(A)⟧ ⟹ cons(a,b) ∈ Fin(A)
+// isa: consI
 opaque symbol Fin_consI (A a b : τ ι) :
   π (a ∈ A) → π (b ∈ Fin A) → π (cons a b ∈ Fin A) ≔
 begin
@@ -507,6 +533,7 @@ begin
 end;
 
 // FiniteFun.emptyI : 0 ∈ A -||> B
+// isa: emptyI
 opaque symbol FiniteFun_0I (A B : τ ι) :
   π (empty ∈ FiniteFun A B) ≔
 begin
@@ -528,6 +555,7 @@ end;
 
 // FiniteFun.consI : ⟦a ∈ A; b ∈ B; h ∈ A -||> B; a ∉ domain(h)⟧
 //                   ⟹ cons(⟨a,b⟩, h) ∈ A -||> B
+// isa: consI
 opaque symbol FiniteFun_consI (A B a b h : τ ι) :
   π (a ∈ A) → π (b ∈ B) → π (h ∈ FiniteFun A B) → π (a ∉ domain h) →
   π (cons (Pair a b) h ∈ FiniteFun A B) ≔

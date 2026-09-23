@@ -47,6 +47,7 @@ constant symbol OUnion_def (i : τ ι) (B : τ ι → τ ι) :
 // ===========================================================================
 
 // oall_0: ∀x<0. P(x) (vacuously true — nothing is less than 0)
+// isa: @45
 opaque symbol oall_0 (P : τ ι → Prop) : π (oall empty P) ≔
 begin
   assume P x hlt;
@@ -54,6 +55,7 @@ begin
 end;
 
 // not_oex_0: ¬(∃x<0. P(x))
+// isa: @48
 opaque symbol not_oex_0 (P : τ ι → Prop) : π (¬ (oex empty P)) ≔
 begin
   assume P hex;
@@ -65,6 +67,7 @@ end;
 
 // oall_succ: (∀x<succ(i). P(x)) ⟷ (Ord(i) → P(i) ∧ (∀x<i. P(x)))
 // Isabelle: (\<forall>x<succ(i). P(x)) <-> (Ord(i) \<longrightarrow> P(i) \<and> (\<forall>x<i. P(x)))
+// isa: @51
 opaque symbol oall_succ (i : τ ι) (P : τ ι → Prop) :
   π (oall (succ i) P ⇔ (Ord i ⇒ P i ∧ oall i P)) ≔
 begin
@@ -86,6 +89,7 @@ begin
 end;
 
 // oex_succ: (∃x<succ(i). P(x)) ⟷ (Ord(i) ∧ (P(i) ∨ (∃x<i. P(x))))
+// isa: @56
 opaque symbol oex_succ (i : τ ι) (P : τ ι → Prop) :
   π (oex (succ i) P ⇔ (Ord i ∧ (P i ∨ oex i P))) ≔
 begin
@@ -575,6 +579,108 @@ begin
     refine OUN_I a b i B haI hbBa }
 end;
 
+// OUN_cong: ⟦i=j; ⋀x. x<j ⟹ C(x)=D(x)⟧ ⟹ (⋃x<i. C(x)) = (⋃x<j. D(x))
+opaque symbol OUN_cong (i j : τ ι) (C D : τ ι → τ ι) :
+  π (i = j) → (Π (x : τ ι), π (lt x j) → π (C x = D x)) →
+  π (OUnion i C = OUnion j D) ≔
+begin
+  assume i j C D hij hCD;
+  rewrite hij;
+  refine equality_iffI (OUnion j C) (OUnion j D) _;
+  assume z;
+  apply ∧ᵢ
+  { assume hz;
+    refine OUN_E z j C (z ∈ OUnion j D) hz _;
+    assume a hza ha;
+    refine OUN_I a z j D ha (ind_eq (eq_sym (hCD a ha)) (λ w, z ∈ w) hza) }
+  { assume hz;
+    refine OUN_E z j D (z ∈ OUnion j C) hz _;
+    assume a hza ha;
+    refine OUN_I a z j C ha (ind_eq (hCD a ha) (λ w, z ∈ w) hza) }
+end;
+
+// (Isabelle states OUN_UN_eq / OUN_Union_eq right after le_implies_OUN_le_OUN;
+//  they are placed here so their proofs can use OUN_I / OUN_E.)
+
+// OUN_UN_eq: (⋀x. x ∈ A ⟹ Ord(B(x)))
+//   ⟹ (⋃z < (⋃x∈A. B(x)). C(z)) = (⋃x∈A. ⋃z < B(x). C(z))
+opaque symbol OUN_UN_eq (A : τ ι) (B C : τ ι → τ ι) :
+  (Π (x : τ ι), π (x ∈ A) → π (Ord (B x))) →
+  π (OUnion (Union (RepFun A B)) C = Union (RepFun A (λ x, OUnion (B x) C))) ≔
+begin
+  assume A B C hOrd;
+  have hOU : π (Ord (Union (RepFun A B))) {
+    refine Ord_Union (RepFun A B) _;
+    assume S hS;
+    refine ∃ₑ (∧ₑ₁ (RepFun_iff S A B) hS) _;
+    assume x hx;
+    rewrite ∧ₑ₂ hx;
+    refine hOrd x (∧ₑ₁ hx) };
+  refine equality_iffI (OUnion (Union (RepFun A B)) C)
+    (Union (RepFun A (λ x, OUnion (B x) C))) _;
+  assume z;
+  apply ∧ᵢ
+  { assume hz;
+    refine OUN_E z (Union (RepFun A B)) C
+      (z ∈ Union (RepFun A (λ x, OUnion (B x) C))) hz _;
+    assume y hzy hy;
+    refine ∃ₑ (UnionE y (RepFun A B) (ltD y (Union (RepFun A B)) hy)) _;
+    assume T hT;
+    refine ∃ₑ (∧ₑ₁ (RepFun_iff T A B) (∧ₑ₁ hT)) _;
+    assume x hx;
+    have hyBx : π (y ∈ B x) { refine ind_eq (eq_sym (∧ₑ₂ hx)) (λ w, y ∈ w) (∧ₑ₂ hT) };
+    refine UnionI z (OUnion (B x) C) (RepFun A (λ x2, OUnion (B x2) C)) _
+      (RepFunI x A (λ x2, OUnion (B x2) C) (∧ₑ₁ hx));
+    refine OUN_I y z (B x) C (ltI y (B x) hyBx (hOrd x (∧ₑ₁ hx))) hzy }
+  { assume hz;
+    refine ∃ₑ (UnionE z (RepFun A (λ x, OUnion (B x) C)) hz) _;
+    assume S hS;
+    refine ∃ₑ (∧ₑ₁ (RepFun_iff S A (λ x, OUnion (B x) C)) (∧ₑ₁ hS)) _;
+    assume x hx;
+    have hzO : π (z ∈ OUnion (B x) C)
+      { refine ind_eq (eq_sym (∧ₑ₂ hx)) (λ w, z ∈ w) (∧ₑ₂ hS) };
+    refine OUN_E z (B x) C (z ∈ OUnion (Union (RepFun A B)) C) hzO _;
+    assume y hzy hy;
+    refine OUN_I y z (Union (RepFun A B)) C _ hzy;
+    refine ltI y (Union (RepFun A B))
+      (UnionI y (B x) (RepFun A B) (ltD y (B x) hy) (RepFunI x A B (∧ₑ₁ hx))) hOU }
+end;
+
+// OUN_Union_eq: (⋀x. x ∈ X ⟹ Ord(x))
+//   ⟹ (⋃z < ⋃(X). C(z)) = (⋃x∈X. ⋃z < x. C(z))
+opaque symbol OUN_Union_eq (X : τ ι) (C : τ ι → τ ι) :
+  (Π (x : τ ι), π (x ∈ X) → π (Ord x)) →
+  π (OUnion (Union X) C = Union (RepFun X (λ x, OUnion x C))) ≔
+begin
+  assume X C hOrd;
+  have hOU : π (Ord (Union X)) {
+    refine Ord_Union X _;
+    assume x hx;
+    refine hOrd x hx };
+  refine equality_iffI (OUnion (Union X) C) (Union (RepFun X (λ x, OUnion x C))) _;
+  assume z;
+  apply ∧ᵢ
+  { assume hz;
+    refine OUN_E z (Union X) C (z ∈ Union (RepFun X (λ x, OUnion x C))) hz _;
+    assume y hzy hy;
+    refine ∃ₑ (UnionE y X (ltD y (Union X) hy)) _;
+    assume x hx;
+    refine UnionI z (OUnion x C) (RepFun X (λ x2, OUnion x2 C)) _
+      (RepFunI x X (λ x2, OUnion x2 C) (∧ₑ₁ hx));
+    refine OUN_I y z x C (ltI y x (∧ₑ₂ hx) (hOrd x (∧ₑ₁ hx))) hzy }
+  { assume hz;
+    refine ∃ₑ (UnionE z (RepFun X (λ x, OUnion x C)) hz) _;
+    assume S hS;
+    refine ∃ₑ (∧ₑ₁ (RepFun_iff S X (λ x, OUnion x C)) (∧ₑ₁ hS)) _;
+    assume x hx;
+    have hzO : π (z ∈ OUnion x C)
+      { refine ind_eq (eq_sym (∧ₑ₂ hx)) (λ w, z ∈ w) (∧ₑ₂ hS) };
+    refine OUN_E z x C (z ∈ OUnion (Union X) C) hzO _;
+    assume y hzy hy;
+    refine OUN_I y z (Union X) C _ hzy;
+    refine ltI y (Union X) (UnionI y x X (ltD y x hy) (∧ₑ₁ hx)) hOU }
+end;
+
 // lt_induct: i<k → (∀x. x<k → oall(x, P) → P(x)) → P(i)
 opaque symbol lt_induct (i k : τ ι) (P : τ ι → Prop) :
   π (lt i k) → (Π (x : τ ι), π (lt x k) → π (oall x P) → π (P x)) →
@@ -789,6 +895,106 @@ begin
     refine ∃ᵢ x hx }
 end;
 
+// rall_simps1 (four parts, as one conjunction):
+//   (∀x[M]. P(x) ∧ Q) ⟷ (∀x[M]. P(x)) ∧ ((∀x[M]. False) | Q)
+//   (∀x[M]. P(x) | Q) ⟷ ((∀x[M]. P(x)) | Q)
+//   (∀x[M]. P(x) ⟶ Q) ⟷ ((∃x[M]. P(x)) ⟶ Q)
+//   (¬(∀x[M]. P(x))) ⟷ (∃x[M]. ¬P(x))
+opaque symbol rall_simps1 (M P : τ ι → Prop) (Q : Prop) :
+  π ((rall M (λ x, P x ∧ Q) ⇔ (rall M (λ x, P x) ∧ (rall M (λ _, ⊥) ∨ Q))) ∧
+     ((rall M (λ x, P x ∨ Q) ⇔ (rall M (λ x, P x) ∨ Q)) ∧
+     ((rall M (λ x, P x ⇒ Q) ⇔ (rex M (λ x, P x) ⇒ Q)) ∧
+      (¬ (rall M (λ x, P x)) ⇔ rex M (λ x, ¬ (P x)))))) ≔
+begin
+  assume M P Q;
+  refine ∧ᵢ _ (∧ᵢ _ (∧ᵢ _ _))
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∧ᵢ _ _
+      { assume x hMx; refine ∧ₑ₁ (h x hMx) }
+      { refine ∨ₑ (em Q) _ _
+        { assume hQ; refine ∨ᵢ₂ hQ }
+        { assume hnQ; refine ∨ᵢ₁ _; assume x hMx; refine hnQ (∧ₑ₂ (h x hMx)) } } }
+    { assume h x hMx;
+      refine ∧ᵢ (∧ₑ₁ h x hMx) _;
+      refine ∨ₑ (∧ₑ₂ h) _ _
+      { assume hF; refine ⊥ₑ (hF x hMx) }
+      { assume hQ; refine hQ } } }
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∨ₑ (em Q) _ _
+      { assume hQ; refine ∨ᵢ₂ hQ }
+      { assume hnQ; refine ∨ᵢ₁ _; assume x hMx;
+        refine ∨ₑ (h x hMx) _ _
+        { assume hPx; refine hPx }
+        { assume hQ; refine ⊥ₑ (hnQ hQ) } } }
+    { assume h;
+      refine ∨ₑ h _ _
+      { assume hP x hMx; refine ∨ᵢ₁ (hP x hMx) }
+      { assume hQ x hMx; refine ∨ᵢ₂ hQ } } }
+  { refine ∧ᵢ _ _
+    { assume h hex;
+      refine ∃ₑ hex _;
+      assume x hx;
+      refine h x (∧ₑ₁ hx) (∧ₑ₂ hx) }
+    { assume h x hMx hPx;
+      refine h (∃ᵢ x (∧ᵢ hMx hPx)) } }
+  { refine ∧ᵢ _ _
+    { assume hn;
+      refine ∨ₑ (em (rex M (λ x, ¬ (P x)))) _ _
+      { assume hex; refine hex }
+      { assume hno;
+        refine ⊥ₑ (hn _);
+        assume x hMx;
+        refine ∨ₑ (em (P x)) _ _
+        { assume hPx; refine hPx }
+        { assume hnP; refine ⊥ₑ (hno (∃ᵢ x (∧ᵢ hMx hnP))) } } }
+    { assume hex hall;
+      refine ∃ₑ hex _;
+      assume x hx;
+      refine (∧ₑ₂ hx) (hall x (∧ₑ₁ hx)) } }
+end;
+
+// rall_simps2 (three parts, as one conjunction):
+//   (∀x[M]. P ∧ Q(x)) ⟷ ((∀x[M]. False) | P) ∧ (∀x[M]. Q(x))
+//   (∀x[M]. P | Q(x)) ⟷ (P | (∀x[M]. Q(x)))
+//   (∀x[M]. P ⟶ Q(x)) ⟷ (P ⟶ (∀x[M]. Q(x)))
+opaque symbol rall_simps2 (M : τ ι → Prop) (P : Prop) (Q : τ ι → Prop) :
+  π ((rall M (λ x, P ∧ Q x) ⇔ ((rall M (λ _, ⊥) ∨ P) ∧ rall M (λ x, Q x))) ∧
+     ((rall M (λ x, P ∨ Q x) ⇔ (P ∨ rall M (λ x, Q x))) ∧
+      (rall M (λ x, P ⇒ Q x) ⇔ (P ⇒ rall M (λ x, Q x))))) ≔
+begin
+  assume M P Q;
+  refine ∧ᵢ _ (∧ᵢ _ _)
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∧ᵢ _ _
+      { refine ∨ₑ (em P) _ _
+        { assume hP; refine ∨ᵢ₂ hP }
+        { assume hnP; refine ∨ᵢ₁ _; assume x hMx; refine hnP (∧ₑ₁ (h x hMx)) } }
+      { assume x hMx; refine ∧ₑ₂ (h x hMx) } }
+    { assume h x hMx;
+      refine ∧ᵢ _ (∧ₑ₂ h x hMx);
+      refine ∨ₑ (∧ₑ₁ h) _ _
+      { assume hF; refine ⊥ₑ (hF x hMx) }
+      { assume hP; refine hP } } }
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∨ₑ (em P) _ _
+      { assume hP; refine ∨ᵢ₁ hP }
+      { assume hnP; refine ∨ᵢ₂ _; assume x hMx;
+        refine ∨ₑ (h x hMx) _ _
+        { assume hP; refine ⊥ₑ (hnP hP) }
+        { assume hQx; refine hQx } } }
+    { assume h;
+      refine ∨ₑ h _ _
+      { assume hP x hMx; refine ∨ᵢ₁ hP }
+      { assume hQ x hMx; refine ∨ᵢ₂ (hQ x hMx) } } }
+  { refine ∧ᵢ _ _
+    { assume h hP x hMx; refine h x hMx hP }
+    { assume h x hMx hP; refine h hP x hMx } }
+end;
+
 // rall_conj_distrib: rall(M, λx. P(x) ∧ Q(x)) ⟷ rall(M,P) ∧ rall(M,Q)
 opaque symbol rall_conj_distrib (M : τ ι → Prop) (P Q : τ ι → Prop) :
   π (rall M (λ x, P x ∧ Q x) ⇔ (rall M P ∧ rall M Q)) ≔
@@ -803,6 +1009,144 @@ begin
     have hP : π (P x) { refine ∧ₑ₁ h x hMx };
     have hQ : π (Q x) { refine ∧ₑ₂ h x hMx };
     apply ∧ᵢ hP hQ }
+end;
+
+// rex_simps1 (four parts, as one conjunction):
+//   (∃x[M]. P(x) ∧ Q) ⟷ ((∃x[M]. P(x)) ∧ Q)
+//   (∃x[M]. P(x) | Q) ⟷ (∃x[M]. P(x)) | ((∃x[M]. True) ∧ Q)
+//   (∃x[M]. P(x) ⟶ Q) ⟷ ((∀x[M]. P(x)) ⟶ ((∃x[M]. True) ∧ Q))
+//   (¬(∃x[M]. P(x))) ⟷ (∀x[M]. ¬P(x))
+opaque symbol rex_simps1 (M P : τ ι → Prop) (Q : Prop) :
+  π ((rex M (λ x, P x ∧ Q) ⇔ (rex M (λ x, P x) ∧ Q)) ∧
+     ((rex M (λ x, P x ∨ Q) ⇔ (rex M (λ x, P x) ∨ (rex M (λ _, ⊤) ∧ Q))) ∧
+     ((rex M (λ x, P x ⇒ Q) ⇔ (rall M (λ x, P x) ⇒ (rex M (λ _, ⊤) ∧ Q))) ∧
+      (¬ (rex M (λ x, P x)) ⇔ rall M (λ x, ¬ (P x)))))) ≔
+begin
+  assume M P Q;
+  refine ∧ᵢ _ (∧ᵢ _ (∧ᵢ _ _))
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∃ₑ h _;
+      assume x hx;
+      refine ∧ᵢ (∃ᵢ x (∧ᵢ (∧ₑ₁ hx) (∧ₑ₁ (∧ₑ₂ hx)))) (∧ₑ₂ (∧ₑ₂ hx)) }
+    { assume h;
+      refine ∃ₑ (∧ₑ₁ h) _;
+      assume x hx;
+      refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) (∧ᵢ (∧ₑ₂ hx) (∧ₑ₂ h))) } }
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∃ₑ h _;
+      assume x hx;
+      refine ∨ₑ (∧ₑ₂ hx) _ _
+      { assume hPx; refine ∨ᵢ₁ (∃ᵢ x (∧ᵢ (∧ₑ₁ hx) hPx)) }
+      { assume hQ; refine ∨ᵢ₂ (∧ᵢ (∃ᵢ x (∧ᵢ (∧ₑ₁ hx) ⊤ᵢ)) hQ) } }
+    { assume h;
+      refine ∨ₑ h _ _
+      { assume hex;
+        refine ∃ₑ hex _;
+        assume x hx;
+        refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) (∨ᵢ₁ (∧ₑ₂ hx))) }
+      { assume hTQ;
+        refine ∃ₑ (∧ₑ₁ hTQ) _;
+        assume x hx;
+        refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) (∨ᵢ₂ (∧ₑ₂ hTQ))) } } }
+  { refine ∧ᵢ _ _
+    { assume h hall;
+      refine ∃ₑ h _;
+      assume x hx;
+      refine ∧ᵢ (∃ᵢ x (∧ᵢ (∧ₑ₁ hx) ⊤ᵢ)) ((∧ₑ₂ hx) (hall x (∧ₑ₁ hx))) }
+    { assume h;
+      refine ∨ₑ (em (rall M (λ x, P x))) _ _
+      { assume hall;
+        have hTQ : π (rex M (λ _, ⊤) ∧ Q) { refine h hall };
+        refine ∃ₑ (∧ₑ₁ hTQ) _;
+        assume x hx;
+        refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) _);
+        assume hPx; refine ∧ₑ₂ hTQ }
+      { assume hnall;
+        refine ∨ₑ (em (rex M (λ x, ¬ (P x)))) _ _
+        { assume hex;
+          refine ∃ₑ hex _;
+          assume x hx;
+          refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) _);
+          assume hPx; refine ⊥ₑ ((∧ₑ₂ hx) hPx) }
+        { assume hno;
+          refine ⊥ₑ (hnall _);
+          assume x hMx;
+          refine ∨ₑ (em (P x)) _ _
+          { assume hPx; refine hPx }
+          { assume hnP; refine ⊥ₑ (hno (∃ᵢ x (∧ᵢ hMx hnP))) } } } } }
+  { refine ∧ᵢ _ _
+    { assume hn x hMx hPx;
+      refine hn (∃ᵢ x (∧ᵢ hMx hPx)) }
+    { assume h hex;
+      refine ∃ₑ hex _;
+      assume x hx;
+      refine h x (∧ₑ₁ hx) (∧ₑ₂ hx) } }
+end;
+
+// rex_simps2 (three parts, as one conjunction):
+//   (∃x[M]. P ∧ Q(x)) ⟷ (P ∧ (∃x[M]. Q(x)))
+//   (∃x[M]. P | Q(x)) ⟷ ((∃x[M]. True) ∧ P) | (∃x[M]. Q(x))
+//   (∃x[M]. P ⟶ Q(x)) ⟷ (((∀x[M]. False) | P) ⟶ (∃x[M]. Q(x)))
+opaque symbol rex_simps2 (M : τ ι → Prop) (P : Prop) (Q : τ ι → Prop) :
+  π ((rex M (λ x, P ∧ Q x) ⇔ (P ∧ rex M (λ x, Q x))) ∧
+     ((rex M (λ x, P ∨ Q x) ⇔ ((rex M (λ _, ⊤) ∧ P) ∨ rex M (λ x, Q x))) ∧
+      (rex M (λ x, P ⇒ Q x) ⇔ ((rall M (λ _, ⊥) ∨ P) ⇒ rex M (λ x, Q x))))) ≔
+begin
+  assume M P Q;
+  refine ∧ᵢ _ (∧ᵢ _ _)
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∃ₑ h _;
+      assume x hx;
+      refine ∧ᵢ (∧ₑ₁ (∧ₑ₂ hx)) (∃ᵢ x (∧ᵢ (∧ₑ₁ hx) (∧ₑ₂ (∧ₑ₂ hx)))) }
+    { assume h;
+      refine ∃ₑ (∧ₑ₂ h) _;
+      assume x hx;
+      refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) (∧ᵢ (∧ₑ₁ h) (∧ₑ₂ hx))) } }
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∃ₑ h _;
+      assume x hx;
+      refine ∨ₑ (∧ₑ₂ hx) _ _
+      { assume hP; refine ∨ᵢ₁ (∧ᵢ (∃ᵢ x (∧ᵢ (∧ₑ₁ hx) ⊤ᵢ)) hP) }
+      { assume hQx; refine ∨ᵢ₂ (∃ᵢ x (∧ᵢ (∧ₑ₁ hx) hQx)) } }
+    { assume h;
+      refine ∨ₑ h _ _
+      { assume hTP;
+        refine ∃ₑ (∧ₑ₁ hTP) _;
+        assume x hx;
+        refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) (∨ᵢ₁ (∧ₑ₂ hTP))) }
+      { assume hex;
+        refine ∃ₑ hex _;
+        assume x hx;
+        refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) (∨ᵢ₂ (∧ₑ₂ hx))) } } }
+  { refine ∧ᵢ _ _
+    { assume h hd;
+      refine ∃ₑ h _;
+      assume x hx;
+      refine ∨ₑ hd _ _
+      { assume hF; refine ⊥ₑ (hF x (∧ₑ₁ hx)) }
+      { assume hP; refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) ((∧ₑ₂ hx) hP)) } }
+    { assume h;
+      refine ∨ₑ (em (rall M (λ _, ⊥) ∨ P)) _ _
+      { assume hd;
+        refine ∃ₑ (h hd) _;
+        assume y hy;
+        refine ∃ᵢ y (∧ᵢ (∧ₑ₁ hy) _);
+        assume hP; refine ∧ₑ₂ hy }
+      { assume hnd;
+        refine ∨ₑ (em (rex M (λ _, ⊤))) _ _
+        { assume hex;
+          refine ∃ₑ hex _;
+          assume x hx;
+          refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) _);
+          assume hP; refine ⊥ₑ (hnd (∨ᵢ₂ hP)) }
+        { assume hno;
+          refine ⊥ₑ (hnd (∨ᵢ₁ _));
+          assume x hMx;
+          refine hno (∃ᵢ x (∧ᵢ hMx ⊤ᵢ)) } } } }
 end;
 
 // rex_disj_distrib: rex(M, λx. P(x) ∨ Q(x)) ⟷ rex(M,P) ∨ rex(M,Q)

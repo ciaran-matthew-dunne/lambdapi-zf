@@ -1195,6 +1195,17 @@ begin
   { assume x hx heq; refine ∃ᵢ x (∧ᵢ hx heq) }
 end;
 
+// ⟦0 < k; k ∈ nat; ⋀j. ⟦j ∈ nat; k = succ(j)⟧ ⟹ Q⟧ ⟹ Q     (zero_lt_lemma [THEN bexE])
+opaque symbol zero_lt_natE (k : τ ι) (Q : Prop) :
+  π (lt empty k) → π (k ∈ omega) →
+  (Π (j : τ ι), π (j ∈ omega) → π (k = succ j) → π Q) → π Q ≔
+begin
+  assume k Q hlt hk h;
+  refine ∃ₑ (zero_lt_lemma k hlt hk) _;
+  assume j hj;
+  refine h j (∧ₑ₁ hj) (∧ₑ₂ hj)
+end;
+
 // ⟦n∈nat; m∈nat⟧ ⟹ 0 < m #+ n ⟷ (0<m | 0<n)
 opaque symbol zero_less_add (n m : τ ι) :
   π (n ∈ omega) → π (m ∈ omega) →
@@ -1265,6 +1276,32 @@ begin
   assume u m n;
   refine eq_trans (diff_cancel u m n)
     (eq_sym (eq_trans (feq (λ z, diff z n) (add_0_natify m)) (diff_natify1 m n)))
+end;
+
+// To tidy up the result of a simproc.  Isabelle states these at the meta
+// level: `(t≡u) ≡ (t≡u')`.  The outer meta-equality between propositions is
+// logical equivalence ⇔; the inner ≡ is object equality on terms (eq_cong2,
+// polymorphic like FOL's `=`) and ⟷ on formulas (iff_cong2, FOL's
+// iff_reflection).
+// u = u' ⟹ (t≡u) ≡ (t≡u')
+opaque symbol eq_cong2 [a : Set] (t u u' : τ a) :
+  π (u = u') → π ((t = u) ⇔ (t = u')) ≔
+begin
+  assume a t u u' h;
+  rewrite h;
+  refine ∧ᵢ (λ x, x) (λ x, x)
+end;
+
+// u ⟷ u' ⟹ (t≡u) ≡ (t≡u')
+opaque symbol iff_cong2 (t u u' : Prop) :
+  π (u ⇔ u') → π ((t ⇔ u) ⇔ (t ⇔ u')) ≔
+begin
+  assume t u u' h;
+  refine ∧ᵢ _ _
+  { assume htu;
+    refine ∧ᵢ (λ ht, ∧ₑ₁ h (∧ₑ₁ htu ht)) (λ hu', ∧ₑ₂ htu (∧ₑ₂ h hu')) }
+  { assume htu';
+    refine ∧ᵢ (λ ht, ∧ₑ₂ h (∧ₑ₁ htu' ht)) (λ hu, ∧ₑ₂ htu' (∧ₑ₁ h hu)) }
 end;
 
 // i #- j #- k = i #- (j #+ k)   (induct on k; diff_succ_eq_pred + add_succ_right —
