@@ -101,7 +101,7 @@ begin
   { assume hx;
     have hmem : π (Pair x j ∈ Memrel i)
       { refine ∧ₑ₁ (∧ₑ₁ (pred_iff x i j (Memrel i)) hx) };
-    refine ∧ₑ₂ (∧ₑ₂ (MemrelE x j i hmem)) }
+    refine ∧ₑ₂ (∧ₑ₂ (MemrelD_conj x j i hmem)) }
   { assume hx;
     refine predI x i j (Memrel i)
       (MemrelI x j i hx (hsub x hx) hji) (hsub x hx) }
@@ -117,7 +117,7 @@ begin
   { assume hy;
     have hmem : π (Pair y x ∈ Memrel A)
       { refine ∧ₑ₁ (∧ₑ₁ (pred_iff y A x (Memrel A)) hy) };
-    have h3 : π (y ∈ A ∧ x ∈ A ∧ y ∈ x) { refine MemrelE y x A hmem };
+    have h3 : π (y ∈ A ∧ x ∈ A ∧ y ∈ x) { refine MemrelD_conj y x A hmem };
     refine IntI y A x (∧ₑ₁ h3) (∧ₑ₂ (∧ₑ₂ h3)) }
   { assume hy;
     have hyA : π (y ∈ A) { refine IntD1 y A x hy };
@@ -154,12 +154,12 @@ begin
       apply ∧ᵢ
       { assume hr;
         have h3 : π (fapply f x ∈ j ∧ fapply f y ∈ j ∧ fapply f x ∈ fapply f y)
-          { refine MemrelE (fapply f x) (fapply f y) j (∧ₑ₁ hiff hr) };
+          { refine MemrelD_conj (fapply f x) (fapply f y) j (∧ₑ₁ hiff hr) };
         refine MemrelI (fapply f x) (fapply f y) i (∧ₑ₂ (∧ₑ₂ h3))
           (hjsub (fapply f x) hfx) (hjsub (fapply f y) hfy) }
       { assume hr;
         have h3 : π (fapply f x ∈ i ∧ fapply f y ∈ i ∧ fapply f x ∈ fapply f y)
-          { refine MemrelE (fapply f x) (fapply f y) i hr };
+          { refine MemrelD_conj (fapply f x) (fapply f y) i hr };
         refine ∧ₑ₂ hiff
           (MemrelI (fapply f x) (fapply f y) j (∧ₑ₂ (∧ₑ₂ h3)) hfx hfy) } };
   have hf3 : π (f ∈ ord_iso i (Memrel i) (pred i j (Memrel i)) (Memrel i))
@@ -496,11 +496,11 @@ begin
   { assume h;
     refine ∨ₑ h _ _
     { assume heq;
-      refine ⊥ₑ (mem_irrefl (fapply (ordermap A r) w)
+      refine ⊥ₑ (mem_not_refl (fapply (ordermap A r) w)
         (ind_eq heq (λ z, fapply (ordermap A r) w ∈ fapply (ordermap A r) z)
            hmm)) }
     { assume hxw;
-      refine ⊥ₑ (mem_asym (fapply (ordermap A r) w) (fapply (ordermap A r) x)
+      refine ⊥ₑ (mem_asymD (fapply (ordermap A r) w) (fapply (ordermap A r) x)
         hmm (ordermap_mono x w A r hxw hwf hxA hwA)) } }
 end;
 
@@ -542,7 +542,7 @@ begin
   { assume hr;
     have hmono : π (fapply (ordermap A r) w ∈ fapply (ordermap A r) x)
       { refine ordermap_mono w x A r hr hwf hw hx };
-    refine ⊥ₑ (mem_irrefl (fapply (ordermap A r) x)
+    refine ⊥ₑ (mem_not_refl (fapply (ordermap A r) x)
       (ind_eq (eq_sym heq) (λ z, z ∈ fapply (ordermap A r) x) hmono)) }
   { assume h;
     refine ∨ₑ h _ _
@@ -550,7 +550,7 @@ begin
     { assume hr;
       have hmono : π (fapply (ordermap A r) x ∈ fapply (ordermap A r) w)
         { refine ordermap_mono x w A r hr hwf hx hw };
-      refine ⊥ₑ (mem_irrefl (fapply (ordermap A r) x)
+      refine ⊥ₑ (mem_not_refl (fapply (ordermap A r) x)
         (ind_eq (eq_sym heq) (λ z, fapply (ordermap A r) x ∈ z) hmono)) } }
 end;
 
@@ -580,7 +580,7 @@ begin
     have h3 : π (fapply (ordermap A r) x ∈ ordertype A r
                  ∧ fapply (ordermap A r) y ∈ ordertype A r
                  ∧ fapply (ordermap A r) x ∈ fapply (ordermap A r) y)
-      { refine MemrelE (fapply (ordermap A r) x) (fapply (ordermap A r) y)
+      { refine MemrelD_conj (fapply (ordermap A r) x) (fapply (ordermap A r) y)
           (ordertype A r) hmem };
     refine converse_ordermap_mono x y A r (∧ₑ₂ (∧ₑ₂ h3)) hwo hx hy }
 end;
@@ -677,10 +677,10 @@ begin
       assume x y hx hy;
       apply ∧ᵢ
       { assume h;
-        have h3 : π (x ∈ i ∧ y ∈ i ∧ x ∈ y) { refine MemrelE x y i h };
+        have h3 : π (x ∈ i ∧ y ∈ i ∧ x ∈ y) { refine MemrelD_conj x y i h };
         refine MemrelI x y j (∧ₑ₂ (∧ₑ₂ h3)) hx hy }
       { assume h;
-        have h3 : π (x ∈ j ∧ y ∈ j ∧ x ∈ y) { refine MemrelE x y j h };
+        have h3 : π (x ∈ j ∧ y ∈ j ∧ x ∈ y) { refine MemrelD_conj x y j h };
         refine MemrelI x y i (∧ₑ₂ (∧ₑ₂ h3)) (hsub x hx) (hsub y hy) } };
   refine eq_sym (Ord_iso_implies_eq j (ordertype j (Memrel i))
     (ordermap j (Memrel i)) hOj (Ord_ordertype j (Memrel i) hwo) hm2)
@@ -706,7 +706,7 @@ begin
                   (λ x, z = fapply (ordermap empty r) x))
     { refine ∧ₑ₁ (Image_fun_iff z (ordermap empty r) empty (ordermap_function empty r)) hz' };
   refine ∃ₑ hbex _; assume w hw;
-  refine emptyE w (IntD1 w empty (domain (ordermap empty r))
+  refine not_mem_empty w (IntD1 w empty (domain (ordermap empty r))
     (∧ₑ₁ hw))
 end;
 
@@ -908,7 +908,7 @@ begin
   have hvu : π (Pair v u ∈ Memrel i) { refine MemrelI v u i hv hvi hui };
   have hwu : π (Pair w u ∈ Memrel i)
     { refine trans_onD i (Memrel i) w v u htrans hwi hvi hui hwv hvu };
-  refine ∧ₑ₂ (∧ₑ₂ (MemrelE w u i hwu))
+  refine ∧ₑ₂ (∧ₑ₂ (MemrelD_conj w u i hwu))
 end;
 
 // ===========================================================================
@@ -929,7 +929,7 @@ begin
     { assume x hx hze;
       rewrite hze;
       refine ind_eq (case_Inl (λ x2, x2) (λ y, y) x) (λ w, w ∈ A) hx }
-    { assume y hy hze; refine ⊥ₑ (emptyE y hy) } }
+    { assume y hy hze; refine ⊥ₑ (not_mem_empty y hy) } }
   { assume x hx; refine InlI x A empty hx }
   { assume z hz;
     refine sumE z A empty _ hz _ _
@@ -937,7 +937,7 @@ begin
       rewrite hze;
       refine ind_eq (case_Inl (λ x2, x2) (λ y, y) x) (λ w, Inl w = Inl x)
         (eq_refl (Inl x)) }
-    { assume y hy hze; refine ⊥ₑ (emptyE y hy) } }
+    { assume y hy hze; refine ⊥ₑ (not_mem_empty y hy) } }
   { assume x hx; refine case_Inl (λ x2, x2) (λ y, y) x }
 end;
 
@@ -979,8 +979,8 @@ begin
                     hfr) };
             refine ∧ₑ₂ (radd_Inl_iff x y A r empty s)
               (∧ᵢ hx (∧ᵢ hy hxy)) } }
-        { assume y hy hwe; refine ⊥ₑ (emptyE y hy) } }
-      { assume x hx hze; refine ⊥ₑ (emptyE x hx) } };
+        { assume y hy hwe; refine ⊥ₑ (not_mem_empty y hy) } }
+      { assume x hx hze; refine ⊥ₑ (not_mem_empty x hx) } };
   refine ordertype_eq (Lambda (sum A empty) idcase)
     (sum A empty) (radd A r empty s) A r hiso hwo
 end;
@@ -993,14 +993,14 @@ begin
   refine lam_bijective (sum empty A) A idcase (λ y, Inr y) _ _ _ _
   { assume z hz;
     refine sumE z empty A _ hz _ _
-    { assume x hx hze; refine ⊥ₑ (emptyE x hx) }
+    { assume x hx hze; refine ⊥ₑ (not_mem_empty x hx) }
     { assume y hy hze;
       rewrite hze;
       refine ind_eq (case_Inr (λ x2, x2) (λ y2, y2) y) (λ w, w ∈ A) hy } }
   { assume y hy; refine InrI y empty A hy }
   { assume z hz;
     refine sumE z empty A _ hz _ _
-    { assume x hx hze; refine ⊥ₑ (emptyE x hx) }
+    { assume x hx hze; refine ⊥ₑ (not_mem_empty x hx) }
     { assume y hy hze;
       rewrite hze;
       refine ind_eq (case_Inr (λ x2, x2) (λ y2, y2) y) (λ w, Inr w = Inr y)
@@ -1019,10 +1019,10 @@ begin
         (sum empty A) (radd empty s A r) A r (bij_0_sum A) _;
       assume z hz w hw;
       refine sumE z empty A _ hz _ _
-      { assume x hx hze; refine ⊥ₑ (emptyE x hx) }
+      { assume x hx hze; refine ⊥ₑ (not_mem_empty x hx) }
       { assume x hx hze;
         refine sumE w empty A _ hw _ _
-        { assume y hy hwe; refine ⊥ₑ (emptyE y hy) }
+        { assume y hy hwe; refine ⊥ₑ (not_mem_empty y hy) }
         { assume y hy hwe;
           rewrite hze; rewrite hwe;
           have hfx : π (fapply (Lambda (sum empty A) idcase) (Inr x) = x)
@@ -1306,8 +1306,8 @@ begin
   assume x;
   rewrite ordify_def;
   refine ∨ₑ (em (Ord x)) _ _
-  { assume h; rewrite (If_P (Ord x) x empty h); refine h }
-  { assume h; rewrite (If_not_P (Ord x) x empty h); refine Ord_0 }
+  { assume h; rewrite (if_P (Ord x) x empty h); refine h }
+  { assume h; rewrite (if_not_P (Ord x) x empty h); refine Ord_0 }
 end;
 
 opaque symbol ordify_idem (x : τ ι) :
@@ -1315,7 +1315,7 @@ opaque symbol ordify_idem (x : τ ι) :
 begin
   assume x;
   rewrite .[ordify (ordify x)] ordify_def;
-  refine If_P (Ord (ordify x)) (ordify x) empty (Ord_ordify x)
+  refine if_P (Ord (ordify x)) (ordify x) empty (Ord_ordify x)
 end;
 
 opaque symbol Ord_raw_oadd (i j : τ ι) :
@@ -1352,8 +1352,8 @@ begin
   rewrite oadd_def;
   rewrite ordify_def;
   rewrite ordify_def;
-  rewrite (If_P (Ord i) i empty hi);
-  rewrite (If_P (Ord empty) empty empty Ord_0);
+  rewrite (if_P (Ord i) i empty hi);
+  rewrite (if_P (Ord empty) empty empty Ord_0);
   refine raw_oadd_0 i hi
 end;
 
@@ -1373,8 +1373,8 @@ begin
   rewrite oadd_def;
   rewrite ordify_def;
   rewrite ordify_def;
-  rewrite (If_P (Ord i) i empty hi);
-  rewrite (If_P (Ord empty) empty empty Ord_0);
+  rewrite (if_P (Ord i) i empty hi);
+  rewrite (if_P (Ord empty) empty empty Ord_0);
   refine raw_oadd_0_left i hi
 end;
 
@@ -1384,42 +1384,42 @@ begin
   assume i j;
   refine ∨ₑ (em (Ord i)) _ _
   { assume hi;
-    rewrite (If_P (Ord i) (If (Ord j) (raw_oadd i j) i) (If (Ord j) j empty) hi);
+    rewrite (if_P (Ord i) (If (Ord j) (raw_oadd i j) i) (If (Ord j) j empty) hi);
     refine ∨ₑ (em (Ord j)) _ _
     { assume hj;
-      rewrite (If_P (Ord j) (raw_oadd i j) i hj);
+      rewrite (if_P (Ord j) (raw_oadd i j) i hj);
       rewrite oadd_def;
       rewrite ordify_def;
       rewrite ordify_def;
-      rewrite (If_P (Ord i) i empty hi);
-      rewrite (If_P (Ord j) j empty hj);
+      rewrite (if_P (Ord i) i empty hi);
+      rewrite (if_P (Ord j) j empty hj);
       reflexivity }
     { assume hj;
-      rewrite (If_not_P (Ord j) (raw_oadd i j) i hj);
+      rewrite (if_not_P (Ord j) (raw_oadd i j) i hj);
       rewrite oadd_def;
       rewrite ordify_def;
       rewrite ordify_def;
-      rewrite (If_P (Ord i) i empty hi);
-      rewrite (If_not_P (Ord j) j empty hj);
+      rewrite (if_P (Ord i) i empty hi);
+      rewrite (if_not_P (Ord j) j empty hj);
       refine raw_oadd_0 i hi } }
   { assume hi;
-    rewrite (If_not_P (Ord i) (If (Ord j) (raw_oadd i j) i) (If (Ord j) j empty) hi);
+    rewrite (if_not_P (Ord i) (If (Ord j) (raw_oadd i j) i) (If (Ord j) j empty) hi);
     refine ∨ₑ (em (Ord j)) _ _
     { assume hj;
-      rewrite (If_P (Ord j) j empty hj);
+      rewrite (if_P (Ord j) j empty hj);
       rewrite oadd_def;
       rewrite ordify_def;
       rewrite ordify_def;
-      rewrite (If_not_P (Ord i) i empty hi);
-      rewrite (If_P (Ord j) j empty hj);
+      rewrite (if_not_P (Ord i) i empty hi);
+      rewrite (if_P (Ord j) j empty hj);
       refine raw_oadd_0_left j hj }
     { assume hj;
-      rewrite (If_not_P (Ord j) j empty hj);
+      rewrite (if_not_P (Ord j) j empty hj);
       rewrite oadd_def;
       rewrite ordify_def;
       rewrite ordify_def;
-      rewrite (If_not_P (Ord i) i empty hi);
-      rewrite (If_not_P (Ord j) j empty hj);
+      rewrite (if_not_P (Ord i) i empty hi);
+      rewrite (if_not_P (Ord j) j empty hj);
       refine raw_oadd_0 empty Ord_0 } }
 end;
 
@@ -1430,8 +1430,8 @@ begin
   rewrite oadd_def;
   rewrite ordify_def;
   rewrite ordify_def;
-  rewrite (If_P (Ord i) i empty hi);
-  rewrite (If_P (Ord j) j empty hj);
+  rewrite (if_P (Ord i) i empty hi);
+  rewrite (if_P (Ord j) j empty hj);
   reflexivity
 end;
 
@@ -1454,7 +1454,7 @@ begin
   assume k i j hlt;
   have hki : π (k ∈ i) { refine ltD k i hlt };
   have hOi : π (Ord i) { refine lt_Ord2 k i hlt };
-  have hle : π (le k i) { refine leI k i hki hOi };
+  have hle : π (le k i) { refine leI_mem k i hki hOi };
   have hOjj : π (Ord (ordify j)) { refine Ord_ordify j };
   have hwoi : π (well_ord i (Memrel i)) { refine well_ord_Memrel i hOi };
   have hwosum : π (well_ord (sum i (ordify j))
@@ -1465,7 +1465,7 @@ begin
       = ordertype (sum i (ordify j)) (radd i (Memrel i) (ordify j) (Memrel (ordify j))))
     { rewrite oadd_def;
       rewrite .[ordify i] ordify_def;
-      rewrite (If_P (Ord i) i empty hOi);
+      rewrite (if_P (Ord i) i empty hOi);
       refine raw_oadd_def i (ordify j) };
   have hprednlt : π (lt
       (ordertype (pred (sum i (ordify j)) (Inl k)
@@ -1502,7 +1502,7 @@ opaque symbol oadd_le_self (i j : τ ι) :
   π (Ord i) → π (le i (oadd i j)) ≔
 begin
   assume i j hOi;
-  refine all_lt_imp_le (oadd i j) i (Ord_oadd i j) hOi _;
+  refine all_mem_imp_le (oadd i j) i (Ord_oadd i j) hOi _;
   assume x hx;
   refine ltD x (oadd i j) (lt_oadd1 x i j (ltI x i hx hOi))
 end;
@@ -1519,10 +1519,10 @@ begin
   rewrite hiy;
   apply ∧ᵢ
   { assume h;
-    have hm : π (x ∈ A ∧ y ∈ A ∧ x ∈ y) { refine MemrelE x y A h };
+    have hm : π (x ∈ A ∧ y ∈ A ∧ x ∈ y) { refine MemrelD_conj x y A h };
     refine MemrelI x y B (∧ₑ₂ (∧ₑ₂ hm)) (hAB x hx) (hAB y hy) }
   { assume h;
-    have hm : π (x ∈ B ∧ y ∈ B ∧ x ∈ y) { refine MemrelE x y B h };
+    have hm : π (x ∈ B ∧ y ∈ B ∧ x ∈ y) { refine MemrelD_conj x y B h };
     refine MemrelI x y A (∧ₑ₂ (∧ₑ₂ hm)) hx hy }
 end;
 
@@ -1539,12 +1539,12 @@ begin
   assume x hx y hy;
   apply ∧ᵢ
   { assume h;
-    have hm : π (x ∈ A ∧ y ∈ A ∧ x ∈ y) { refine MemrelE x y A h };
+    have hm : π (x ∈ A ∧ y ∈ A ∧ x ∈ y) { refine MemrelD_conj x y A h };
     refine ∧ₑ₁ (hcond x hx y hy)
       (MemrelI x y B (∧ₑ₂ (∧ₑ₂ hm)) (hAB x hx) (hAB y hy)) }
   { assume h;
     have hmB : π (Pair x y ∈ Memrel B) { refine ∧ₑ₂ (hcond x hx y hy) h };
-    have hm : π (x ∈ B ∧ y ∈ B ∧ x ∈ y) { refine MemrelE x y B hmB };
+    have hm : π (x ∈ B ∧ y ∈ B ∧ x ∈ y) { refine MemrelD_conj x y B hmB };
     refine MemrelI x y A (∧ₑ₂ (∧ₑ₂ hm)) hx hy }
 end;
 
@@ -1637,14 +1637,14 @@ begin
                   (radd (ordify i) (Memrel (ordify i)) j (Memrel j)))
     { rewrite oadd_def;
       rewrite .[ordify j] ordify_def;
-      rewrite (If_P (Ord j) j empty hOj);
+      rewrite (if_P (Ord j) j empty hOj);
       refine raw_oadd_def (ordify i) j };
   have hoaddk : π (oadd i k
       = ordertype (sum (ordify i) k)
                   (radd (ordify i) (Memrel (ordify i)) k (Memrel k)))
     { rewrite oadd_def;
       rewrite .[ordify k] ordify_def;
-      rewrite (If_P (Ord k) k empty hOk);
+      rewrite (if_P (Ord k) k empty hOk);
       refine raw_oadd_def (ordify i) k };
   have hprednlt : π (lt
       (ordertype (pred (sum (ordify i) j) (Inr k)
@@ -1699,7 +1699,7 @@ begin
       { assume he;
         have hlt2 : π (lt (oadd i k) (oadd i k))
           { refine ind_eq (eq_sym he) (λ w, lt (oadd i w) (oadd i k)) hlt };
-        refine ⊥ₑ (lt_irrefl (oadd i k) hlt2) }
+        refine ⊥ₑ (lt_irrefl_neg (oadd i k) hlt2) }
       { assume hkj;
         have hlt2 : π (lt (oadd i k) (oadd i j)) { refine oadd_lt_mono2 k j i hkj };
         refine ⊥ₑ (lt_not_sym (oadd i j) (oadd i k) hlt hlt2) } } }
@@ -1708,17 +1708,17 @@ begin
     { assume hOi;
       have hoik : π (oadd i k = i)
         { refine eq_trans (oadd_eq_if_raw_oadd i k) _;
-          rewrite (If_P (Ord i) (If (Ord k) (raw_oadd i k) i) (If (Ord k) k empty) hOi);
-          refine If_not_P (Ord k) (raw_oadd i k) i hnk };
+          rewrite (if_P (Ord i) (If (Ord k) (raw_oadd i k) i) (If (Ord k) k empty) hOi);
+          refine if_not_P (Ord k) (raw_oadd i k) i hnk };
       have hlti : π (lt (oadd i j) i)
         { refine ind_eq (eq_sym hoik) (λ w, lt (oadd i j) w) hlt };
-      refine ⊥ₑ (lt_irrefl i
+      refine ⊥ₑ (lt_irrefl_neg i
         (lt_trans1 i (oadd i j) i (oadd_le_self i j hOi) hlti)) }
     { assume hni;
       have hoik : π (oadd i k = empty)
         { refine eq_trans (oadd_eq_if_raw_oadd i k) _;
-          rewrite (If_not_P (Ord i) (If (Ord k) (raw_oadd i k) i) (If (Ord k) k empty) hni);
-          refine If_not_P (Ord k) k empty hnk };
+          rewrite (if_not_P (Ord i) (If (Ord k) (raw_oadd i k) i) (If (Ord k) k empty) hni);
+          refine if_not_P (Ord k) k empty hnk };
       have hlt0 : π (lt (oadd i j) empty)
         { refine ind_eq (eq_sym hoik) (λ w, lt (oadd i j) w) hlt };
       refine ⊥ₑ (not_lt0 (oadd i j) hlt0) } }
@@ -1742,24 +1742,24 @@ begin
     refine ∨ₑ (Ord_linear_lt3 j k hOj hOk) _ _
     { assume hjk;
       have hlt : π (lt (oadd i j) (oadd i k)) { refine oadd_lt_mono2 j k i hjk };
-      refine ⊥ₑ (lt_irrefl (oadd i k)
+      refine ⊥ₑ (lt_irrefl_neg (oadd i k)
         (ind_eq (eq_sym heq) (λ w, lt w (oadd i k)) hlt)) }
     { assume h;
       refine ∨ₑ h _ _
       { assume he; refine he }
       { assume hkj;
         have hlt : π (lt (oadd i k) (oadd i j)) { refine oadd_lt_mono2 k j i hkj };
-        refine ⊥ₑ (lt_irrefl (oadd i k)
+        refine ⊥ₑ (lt_irrefl_neg (oadd i k)
           (ind_eq (eq_sym heq) (λ w, lt (oadd i k) w) hlt)) } } }
   { assume hni;
     have hoj : π (oadd i j = j)
       { refine eq_trans (oadd_eq_if_raw_oadd i j) _;
-        rewrite (If_not_P (Ord i) (If (Ord j) (raw_oadd i j) i) (If (Ord j) j empty) hni);
-        refine If_P (Ord j) j empty hOj };
+        rewrite (if_not_P (Ord i) (If (Ord j) (raw_oadd i j) i) (If (Ord j) j empty) hni);
+        refine if_P (Ord j) j empty hOj };
     have hok : π (oadd i k = k)
       { refine eq_trans (oadd_eq_if_raw_oadd i k) _;
-        rewrite (If_not_P (Ord i) (If (Ord k) (raw_oadd i k) i) (If (Ord k) k empty) hni);
-        refine If_P (Ord k) k empty hOk };
+        rewrite (if_not_P (Ord i) (If (Ord k) (raw_oadd i k) i) (If (Ord k) k empty) hni);
+        refine if_P (Ord k) k empty hOk };
     refine eq_trans (eq_sym hoj) (eq_trans heq hok) }
 end;
 
@@ -1813,7 +1813,7 @@ begin
                      = ordertype a (Memrel i))
           { rewrite (lt_pred_Memrel a i hai_lt); reflexivity };
         have e3 : π (ordertype a (Memrel i) = a)
-          { refine le_ordertype_Memrel a i (leI a i haI hOi) };
+          { refine le_ordertype_Memrel a i (leI_mem a i haI hOi) };
         have h0 : π (k = ordertype (pred (sum i j) (Inl a) (radd i (Memrel i) j (Memrel j)))
                       (radd i (Memrel i) j (Memrel j)))
           { refine ind_eq (eq_sym hxe)
@@ -1852,29 +1852,29 @@ begin
     { assume hnOj;
       have hoij : π (oadd i j = i)
         { refine eq_trans (oadd_eq_if_raw_oadd i j) _;
-          rewrite (If_P (Ord i) (If (Ord j) (raw_oadd i j) i) (If (Ord j) j empty) hOi);
-          refine If_not_P (Ord j) (raw_oadd i j) i hnOj };
+          rewrite (if_P (Ord i) (If (Ord j) (raw_oadd i j) i) (If (Ord j) j empty) hOi);
+          refine if_not_P (Ord j) (raw_oadd i j) i hnOj };
       refine ∨ᵢ₁ (ind_eq (eq_sym hoij) (λ w, lt k w) hlt) } }
   { assume hnOi;
     refine ∨ₑ (em (Ord j)) _ _
     { assume hOj;
       have hoij : π (oadd i j = j)
         { refine eq_trans (oadd_eq_if_raw_oadd i j) _;
-          rewrite (If_not_P (Ord i) (If (Ord j) (raw_oadd i j) i) (If (Ord j) j empty) hnOi);
-          refine If_P (Ord j) j empty hOj };
+          rewrite (if_not_P (Ord i) (If (Ord j) (raw_oadd i j) i) (If (Ord j) j empty) hnOi);
+          refine if_P (Ord j) j empty hOj };
       have hltj : π (lt k j) { refine ind_eq (eq_sym hoij) (λ w, lt k w) hlt };
       have hkj : π (k ∈ j) { refine ltD k j hltj };
       have hOk : π (Ord k) { refine Ord_in_Ord j k hOj hkj };
       have hoik : π (oadd i k = k)
         { refine eq_trans (oadd_eq_if_raw_oadd i k) _;
-          rewrite (If_not_P (Ord i) (If (Ord k) (raw_oadd i k) i) (If (Ord k) k empty) hnOi);
-          refine If_P (Ord k) k empty hOk };
+          rewrite (if_not_P (Ord i) (If (Ord k) (raw_oadd i k) i) (If (Ord k) k empty) hnOi);
+          refine if_P (Ord k) k empty hOk };
       refine ∨ᵢ₂ (∃ᵢ k (∧ᵢ hkj (eq_sym hoik))) }
     { assume hnOj;
       have hoij : π (oadd i j = empty)
         { refine eq_trans (oadd_eq_if_raw_oadd i j) _;
-          rewrite (If_not_P (Ord i) (If (Ord j) (raw_oadd i j) i) (If (Ord j) j empty) hnOi);
-          refine If_not_P (Ord j) j empty hnOj };
+          rewrite (if_not_P (Ord i) (If (Ord j) (raw_oadd i j) i) (If (Ord j) j empty) hnOi);
+          refine if_not_P (Ord j) j empty hnOj };
       refine ⊥ₑ (not_lt0 k (ind_eq (eq_sym hoij) (λ w, lt k w) hlt)) } }
 end;
 
@@ -1883,7 +1883,7 @@ private opaque symbol ordify_Ord_eq (x : τ ι) : π (Ord x) → π (ordify x = 
 begin
   assume x hOx;
   rewrite ordify_def;
-  refine If_P (Ord x) x empty hOx
+  refine if_P (Ord x) x empty hOx
 end;
 
 // port-internal helper: oadd depends only on the ordify of its arguments.
@@ -2030,13 +2030,13 @@ begin
       { refine RepFunI l j (λ k, singleton (oadd i k)) hlj } } }
   { assume hx;
     have hdisj : π (x ∈ i ∨ x ∈ Union (RepFun j (λ k, singleton (oadd i k))))
-      { refine UnE x i (Union (RepFun j (λ k, singleton (oadd i k)))) hx };
+      { refine UnD x i (Union (RepFun j (λ k, singleton (oadd i k)))) hx };
     refine ∨ₑ hdisj _ _
     { assume hxi;
       refine ltD x (oadd i j) (lt_oadd1 x i j (ltI x i hxi hOi)) }
     { assume hxU;
       have hbex : π (Bex (RepFun j (λ k, singleton (oadd i k))) (λ B, x ∈ B))
-        { refine UnionE x (RepFun j (λ k, singleton (oadd i k))) hxU };
+        { refine UnionE_bex x (RepFun j (λ k, singleton (oadd i k))) hxU };
       refine ∃ₑ hbex _;
       assume B hB;
       have hBrep : π (B ∈ RepFun j (λ k, singleton (oadd i k))) { refine ∧ₑ₁ hB };
@@ -2080,7 +2080,7 @@ begin
       have hle : π (l = empty)
         { refine ∨ₑ hld _ _
           { assume h; refine h }
-          { assume h; refine ⊥ₑ (emptyE l h) } };
+          { assume h; refine ⊥ₑ (not_mem_empty l h) } };
       have hxi : π (x = i)
         { refine eq_trans hxeq
             (eq_trans (ind_eq hle (λ w, oadd i w = oadd i empty)
@@ -2191,7 +2191,7 @@ begin
       have hlU : π (l ∈ Union (RepFun A (λ x, jf x))) { refine ∧ₑ₁ hl };
       have hyeq : π (y = oadd i l) { refine ∧ₑ₂ hl };
       have hb1 : π (Bex (RepFun A (λ x, jf x)) (λ C, l ∈ C))
-        { refine UnionE l (RepFun A (λ x, jf x)) hlU };
+        { refine UnionE_bex l (RepFun A (λ x, jf x)) hlU };
       refine ∃ₑ hb1 _;
       assume C hC;
       have hCrep : π (C ∈ RepFun A (λ x, jf x)) { refine ∧ₑ₁ hC };
@@ -2213,7 +2213,7 @@ begin
         (RepFunI x A (λ x2, oadd i (jf x2)) hxA) } }
   { assume hy;
     have hbex : π (Bex (RepFun A (λ x, oadd i (jf x))) (λ B, y ∈ B))
-      { refine UnionE y (RepFun A (λ x, oadd i (jf x))) hy };
+      { refine UnionE_bex y (RepFun A (λ x, oadd i (jf x))) hy };
     refine ∃ₑ hbex _;
     assume B hB;
     have hBrep : π (B ∈ RepFun A (λ x, oadd i (jf x))) { refine ∧ₑ₁ hB };
@@ -2276,7 +2276,7 @@ begin
       have hlj : π (l ∈ j) { refine ∧ₑ₁ hl };
       have hxeq : π (x = oadd i l) { refine ∧ₑ₂ hl };
       have hOl : π (Ord l) { refine Ord_in_Ord j l hOj hlj };
-      have hsl : π (succ l ∈ j) { refine Limit_has_succ j l hLj hlj };
+      have hsl : π (succ l ∈ j) { refine Limit_has_succ_mem j l hLj hlj };
       have hltl : π (lt l (succ l))
         { refine ltI l (succ l) (succI1 l) (Ord_succ l hOl) };
       have hltmono : π (lt (oadd i l) (oadd i (succ l)))
@@ -2288,7 +2288,7 @@ begin
         (RepFunI (succ l) j (λ k, oadd i k) hsl) } }
   { assume hx;
     have hbex : π (Bex (RepFun j (λ k, oadd i k)) (λ B, x ∈ B))
-      { refine UnionE x (RepFun j (λ k, oadd i k)) hx };
+      { refine UnionE_bex x (RepFun j (λ k, oadd i k)) hx };
     refine ∃ₑ hbex _;
     assume B hB;
     have hBrep : π (B ∈ RepFun j (λ k, oadd i k)) { refine ∧ₑ₁ hB };
@@ -2336,10 +2336,10 @@ begin
     { assume h;
       have h2 : π (succ (oadd i x) = empty)
         { refine ind_eq (eq_sym (oadd_succ i x hOx)) (λ w, w = empty) h };
-      refine ⊥ₑ (emptyE (oadd i x)
+      refine ⊥ₑ (not_mem_empty (oadd i x)
         (ind_eq (eq_sym h2) (λ w, oadd i x ∈ w) (succI1 (oadd i x)))) }
     { assume h;
-      refine ⊥ₑ (emptyE x
+      refine ⊥ₑ (not_mem_empty x
         (ind_eq (eq_sym (∧ₑ₂ h)) (λ w, x ∈ w) (succI1 x))) } }
   { assume x hLx ih;
     apply ∧ᵢ
@@ -2347,7 +2347,7 @@ begin
       have hmem : π (oadd i empty ∈ oadd i x)
         { refine ltD (oadd i empty) (oadd i x)
             (oadd_lt_mono2 empty x i (Limit_has_0 x hLx)) };
-      refine ⊥ₑ (emptyE (oadd i empty)
+      refine ⊥ₑ (not_mem_empty (oadd i empty)
         (ind_eq (eq_sym h) (λ w, oadd i empty ∈ w) hmem)) }
     { assume h; refine ⊥ₑ (Limit_nonzero x hLx (∧ₑ₂ h)) } }
 end;
@@ -2362,7 +2362,7 @@ begin
   { assume h;
     have hne : π (oadd i j ≠ empty)
       { assume he;
-        refine emptyE empty
+        refine not_mem_empty empty
           (ind_eq (eq_sym he) (λ w, empty ∈ w) (ltD empty (oadd i j) h)) };
     have hnand : π (¬ (i = empty ∧ j = empty))
       { assume hand; refine hne (∧ₑ₂ (oadd_eq_0_iff i j hOi hOj) hand) };
@@ -2377,12 +2377,12 @@ begin
         { assume hi;
           have hie : π (i = empty)
             { refine ∧ₑ₁ (∧ₑ₁ (oadd_eq_0_iff i j hOi hOj) he) };
-          refine emptyE empty
+          refine not_mem_empty empty
             (ind_eq (eq_sym hie) (λ w, empty ∈ w) (ltD empty i hi)) }
         { assume hj;
           have hje : π (j = empty)
             { refine ∧ₑ₂ (∧ₑ₁ (oadd_eq_0_iff i j hOi hOj) he) };
-          refine emptyE empty
+          refine not_mem_empty empty
             (ind_eq (eq_sym hje) (λ w, empty ∈ w) (ltD empty j hj)) } };
     refine Ord_0_lt (oadd i j) hOij hne }
 end;
@@ -2405,7 +2405,7 @@ begin
     { refine lt_oadd_disj y i j hlt };
   refine ∨ₑ hdisj _ _
   { assume hyi;
-    have hle : π (le (succ y) i) { refine succ_leI y i hOi (ltD y i hyi) };
+    have hle : π (le (succ y) i) { refine succ_leI_mem y i hOi (ltD y i hyi) };
     refine ltD (succ y) (oadd i j)
       (lt_trans1 (succ y) i (oadd i j) hle hlt_i_oij) }
   { assume hbex;
@@ -2420,7 +2420,7 @@ begin
           (eq_sym (oadd_succ i l hOl)) };
     have hmono : π (lt (oadd i (succ l)) (oadd i j))
       { refine oadd_lt_mono2 (succ l) j i
-          (ltI (succ l) j (Limit_has_succ j l hLj hlj) hOj) };
+          (ltI (succ l) j (Limit_has_succ_mem j l hLj hlj) hOj) };
     refine ind_eq hsy (λ w, w ∈ oadd i j)
       (ltD (oadd i (succ l)) (oadd i j) hmono) }
 end;
@@ -2434,7 +2434,7 @@ begin
   { assume x hOx ih;
     have hxmem : π (x ∈ succ (oadd j x)) { refine ltD x (succ (oadd j x)) ih };
     have hle : π (le (succ x) (succ (oadd j x)))
-      { refine succ_leI x (succ (oadd j x)) (Ord_succ (oadd j x) (Ord_oadd j x)) hxmem };
+      { refine succ_leI_mem x (succ (oadd j x)) (Ord_succ (oadd j x) (Ord_oadd j x)) hxmem };
     refine ind_eq (oadd_succ j x hOx) (λ w, le (succ x) w) hle }
   { assume l hLl ih;
     have hOl : π (Ord l) { refine Limit_is_Ord l hLl };
@@ -2462,7 +2462,7 @@ begin
       have hmem : π (oadd k x ∈ succ (oadd j x))
         { refine ltD (oadd k x) (succ (oadd j x)) ih };
       have hle2 : π (le (succ (oadd k x)) (succ (oadd j x)))
-        { refine succ_leI (oadd k x) (succ (oadd j x))
+        { refine succ_leI_mem (oadd k x) (succ (oadd j x))
             (Ord_succ (oadd j x) (Ord_oadd j x)) hmem };
       refine ind_eq (oadd_succ k x hOx) (λ w, le w (oadd j (succ x)))
         (ind_eq (oadd_succ j x hOx) (λ w, le (succ (oadd k x)) w) hle2) }
@@ -2475,7 +2475,7 @@ begin
           have hxU : π (x ∈ Union (RepFun l (λ m, oadd k m)))
             { refine ind_eq (eq_sym hunf) (λ w, x ∈ w) hx };
           have hbex : π (Bex (RepFun l (λ m, oadd k m)) (λ B, x ∈ B))
-            { refine UnionE x (RepFun l (λ m, oadd k m)) hxU };
+            { refine UnionE_bex x (RepFun l (λ m, oadd k m)) hxU };
           refine ∃ₑ hbex _;
           assume B hB;
           have hbex2 : π (Bex l (λ m, B = oadd k m))
@@ -2496,12 +2496,12 @@ begin
   { assume hnOi;
     have e1 : π (oadd k i = k)
       { refine eq_trans (oadd_eq_if_raw_oadd k i) _;
-        rewrite (If_P (Ord k) (If (Ord i) (raw_oadd k i) k) (If (Ord i) i empty) hOk);
-        refine If_not_P (Ord i) (raw_oadd k i) k hnOi };
+        rewrite (if_P (Ord k) (If (Ord i) (raw_oadd k i) k) (If (Ord i) i empty) hOk);
+        refine if_not_P (Ord i) (raw_oadd k i) k hnOi };
     have e2 : π (oadd j i = j)
       { refine eq_trans (oadd_eq_if_raw_oadd j i) _;
-        rewrite (If_P (Ord j) (If (Ord i) (raw_oadd j i) j) (If (Ord i) i empty) hOj);
-        refine If_not_P (Ord i) (raw_oadd j i) j hnOi };
+        rewrite (if_P (Ord j) (If (Ord i) (raw_oadd j i) j) (If (Ord i) i empty) hOj);
+        refine if_not_P (Ord i) (raw_oadd j i) j hnOi };
     refine ind_eq e1 (λ w, le w (oadd j i)) (ind_eq e2 (λ w, le k w) hle) }
 end;
 
@@ -2539,7 +2539,7 @@ opaque symbol oadd_lt_self (i j : τ ι) :
 begin
   assume i j hOi hlt0;
   have hOj : π (Ord j) { refine lt_Ord2 empty j hlt0 };
-  have h1j : π (le (succ empty) j) { refine succ_leI empty j hOj (ltD empty j hlt0) };
+  have h1j : π (le (succ empty) j) { refine succ_leI_mem empty j hOj (ltD empty j hlt0) };
   have hmono : π (le (oadd i (succ empty)) (oadd i j))
     { refine oadd_le_mono i i (succ empty) j (le_refl i hOi) h1j };
   have hle : π (le (succ i) (oadd i j))
@@ -2588,10 +2588,10 @@ begin
   { assume y hy;
     refine ∨ₑ (em (y ∈ A)) _ _
     { assume hyA;
-      refine ind_eq (If_P (y ∈ A) (Inl y) (Inr y) hyA)
+      refine ind_eq (if_P (y ∈ A) (Inl y) (Inr y) hyA)
         (λ w, w ∈ sum A (Diff B A)) (InlI y A (Diff B A) hyA) }
     { assume hynA;
-      refine ind_eq (If_not_P (y ∈ A) (Inl y) (Inr y) hynA)
+      refine ind_eq (if_not_P (y ∈ A) (Inl y) (Inr y) hynA)
         (λ w, w ∈ sum A (Diff B A))
         (InrI y A (Diff B A) (DiffI y B A hy hynA)) } }
   // (2) inverse type
@@ -2608,10 +2608,10 @@ begin
   { assume y hy;
     refine ∨ₑ (em (y ∈ A)) _ _
     { assume hyA;
-      refine ind_eq (If_P (y ∈ A) (Inl y) (Inr y) hyA)
+      refine ind_eq (if_P (y ∈ A) (Inl y) (Inr y) hyA)
         (λ w, idcase w = y) (case_Inl (λ x2, x2) (λ y2, y2) y) }
     { assume hynA;
-      refine ind_eq (If_not_P (y ∈ A) (Inl y) (Inr y) hynA)
+      refine ind_eq (if_not_P (y ∈ A) (Inl y) (Inr y) hynA)
         (λ w, idcase w = y) (case_Inr (λ x2, x2) (λ y2, y2) y) } }
   // (4) c (d z) = z
   { assume z hz;
@@ -2622,13 +2622,13 @@ begin
         (λ w, (λ y0, If (y0 ∈ A) (Inl y0) (Inr y0)) (idcase w) = w)
         (ind_eq (case_Inl (λ x2, x2) (λ y2, y2) x)
           (λ w, (λ y0, If (y0 ∈ A) (Inl y0) (Inr y0)) w = Inl x)
-          (If_P (x ∈ A) (Inl x) (Inr x) hx)) }
+          (if_P (x ∈ A) (Inl x) (Inr x) hx)) }
     { assume y hy hze;
       refine ind_eq hze
         (λ w, (λ y0, If (y0 ∈ A) (Inl y0) (Inr y0)) (idcase w) = w)
         (ind_eq (case_Inr (λ x2, x2) (λ y2, y2) y)
           (λ w, (λ y0, If (y0 ∈ A) (Inl y0) (Inr y0)) w = Inr y)
-          (If_not_P (y ∈ A) (Inl y) (Inr y) (DiffD2 y B A hy))) } }
+          (if_not_P (y ∈ A) (Inl y) (Inr y) (DiffD2 y B A hy))) } }
 end;
 
 opaque symbol ordertype_sum_Diff (i j : τ ι) :
@@ -2659,10 +2659,10 @@ begin
       rewrite hfy;
       refine ∨ₑ (em (x ∈ i)) _ _
       { assume hxi;
-        rewrite (If_P (x ∈ i) (Inl x) (Inr x) hxi);
+        rewrite (if_P (x ∈ i) (Inl x) (Inr x) hxi);
         refine ∨ₑ (em (y ∈ i)) _ _
         { assume hyi;
-          rewrite (If_P (y ∈ i) (Inl y) (Inr y) hyi);
+          rewrite (if_P (y ∈ i) (Inl y) (Inr y) hyi);
           apply ∧ᵢ
           { assume h;
             refine ∧ₑ₂ (radd_Inl_iff x y i (Memrel j) (Diff j i) (Memrel j))
@@ -2670,7 +2670,7 @@ begin
           { assume h;
             refine ∧ₑ₂ (∧ₑ₂ (∧ₑ₁ (radd_Inl_iff x y i (Memrel j) (Diff j i) (Memrel j)) h)) } }
         { assume hyni;
-          rewrite (If_not_P (y ∈ i) (Inl y) (Inr y) hyni);
+          rewrite (if_not_P (y ∈ i) (Inl y) (Inr y) hyni);
           apply ∧ᵢ
           { assume h;
             refine ∧ₑ₂ (radd_Inl_Inr_iff x y i (Memrel j) (Diff j i) (Memrel j))
@@ -2678,24 +2678,24 @@ begin
           { assume h;
             have hxy : π (lt x y)
               { refine lt_trans2 x i y (ltI x i hxi hOi)
-                  (not_lt_imp_le y i hOy hOi (λ hh, hyni (ltD y i hh))) };
+                  (not_lt_imp_le_ord y i hOy hOi (λ hh, hyni (ltD y i hh))) };
             refine MemrelI x y j (ltD x y hxy) hx hy } } }
       { assume hxni;
-        rewrite (If_not_P (x ∈ i) (Inl x) (Inr x) hxni);
+        rewrite (if_not_P (x ∈ i) (Inl x) (Inr x) hxni);
         refine ∨ₑ (em (y ∈ i)) _ _
         { assume hyi;
-          rewrite (If_P (y ∈ i) (Inl y) (Inr y) hyi);
+          rewrite (if_P (y ∈ i) (Inl y) (Inr y) hyi);
           apply ∧ᵢ
           { assume h;
-            have hxy : π (x ∈ y) { refine ∧ₑ₂ (∧ₑ₂ (MemrelE x y j h)) };
+            have hxy : π (x ∈ y) { refine ∧ₑ₂ (∧ₑ₂ (MemrelD_conj x y j h)) };
             have hyx : π (lt y x)
               { refine lt_trans2 y i x (ltI y i hyi hOi)
-                  (not_lt_imp_le x i hOx hOi (λ hh, hxni (ltD x i hh))) };
+                  (not_lt_imp_le_ord x i hOx hOi (λ hh, hxni (ltD x i hh))) };
             refine ⊥ₑ (lt_not_sym x y (ltI x y hxy hOy) hyx) }
           { assume h;
             refine ⊥ₑ (∧ₑ₁ (radd_Inr_Inl_iff x y i (Memrel j) (Diff j i) (Memrel j)) h) } }
         { assume hyni;
-          rewrite (If_not_P (y ∈ i) (Inl y) (Inr y) hyni);
+          rewrite (if_not_P (y ∈ i) (Inl y) (Inr y) hyni);
           apply ∧ᵢ
           { assume h;
             refine ∧ₑ₂ (radd_Inr_iff x y i (Memrel j) (Diff j i) (Memrel j))
@@ -2785,7 +2785,7 @@ begin
   assume i j k hij hki;
   have hOi : π (Ord i) { refine lt_Ord i j hij };
   have hOk : π (Ord k) { refine lt_Ord k (succ i) hki };
-  have hile : π (le i j) { refine leI i j (ltD i j hij) (lt_Ord2 i j hij) };
+  have hile : π (le i j) { refine leI_mem i j (ltD i j hij) (lt_Ord2 i j hij) };
   have hkj : π (le k j) { refine le_trans k i j hki hile };
   have hoi : π (oadd k (odiff i k) = i) { refine oadd_odiff_inverse k i hki };
   have hoj : π (oadd k (odiff j k) = j) { refine oadd_odiff_inverse k j hkj };
@@ -2826,7 +2826,7 @@ begin
     have hzrmult : π (Pair z (Pair a b) ∈ rmult A r B s)
       { refine ∧ₑ₁ (∧ₑ₁ (pred_iff z (Sigma A (λ _, B)) (Pair a b) (rmult A r B s)) hz) };
     have hbex : π (Bex A (λ x, Bex B (λ y, z = Pair x y)))
-      { refine SigmaE z A (λ _, B) hzSig };
+      { refine SigmaD z A (λ _, B) hzSig };
     refine ∃ₑ hbex _; assume x hx0;
     have hxA : π (x ∈ A) { refine ∧ₑ₁ hx0 };
     refine ∃ₑ (∧ₑ₂ hx0) _; assume y hy0;
@@ -2856,12 +2856,12 @@ begin
   { assume hz;
     have hdisj : π (z ∈ Sigma (pred A a r) (λ _, B)
                     ∨ z ∈ Sigma (singleton a) (λ _, pred B b s))
-      { refine UnE z (Sigma (pred A a r) (λ _, B))
+      { refine UnD z (Sigma (pred A a r) (λ _, B))
           (Sigma (singleton a) (λ _, pred B b s)) hz };
     refine ∨ₑ hdisj _ _
     { assume hzL;
       have hbex : π (Bex (pred A a r) (λ x, Bex B (λ y, z = Pair x y)))
-        { refine SigmaE z (pred A a r) (λ _, B) hzL };
+        { refine SigmaD z (pred A a r) (λ _, B) hzL };
       refine ∃ₑ hbex _; assume x hx0;
       have hxpred : π (x ∈ pred A a r) { refine ∧ₑ₁ hx0 };
       refine ∃ₑ (∧ₑ₂ hx0) _; assume y hy0;
@@ -2880,7 +2880,7 @@ begin
       refine predI z (Sigma A (λ _, B)) (Pair a b) (rmult A r B s) hSpair hzSig }
     { assume hzR;
       have hbex : π (Bex (singleton a) (λ x, Bex (pred B b s) (λ y, z = Pair x y)))
-        { refine SigmaE z (singleton a) (λ _, pred B b s) hzR };
+        { refine SigmaD z (singleton a) (λ _, pred B b s) hzR };
       refine ∃ₑ hbex _; assume x hx0;
       have hxsing : π (x ∈ singleton a) { refine ∧ₑ₁ hx0 };
       refine ∃ₑ (∧ₑ₂ hx0) _; assume y hy0;
@@ -2951,9 +2951,9 @@ begin
   assume x y A B hAB hxA hyA;
   apply ∧ᵢ
   { assume h;
-    refine MemrelI x y B (∧ₑ₂ (∧ₑ₂ (MemrelE x y A h))) (hAB x hxA) (hAB y hyA) }
+    refine MemrelI x y B (∧ₑ₂ (∧ₑ₂ (MemrelD_conj x y A h))) (hAB x hxA) (hAB y hyA) }
   { assume h;
-    refine MemrelI x y A (∧ₑ₂ (∧ₑ₂ (MemrelE x y B h))) hxA hyA }
+    refine MemrelI x y A (∧ₑ₂ (∧ₑ₂ (MemrelD_conj x y B h))) hxA hyA }
 end;
 
 // port-internal helper: rmult with Memrel on the first component agrees when the
@@ -2990,9 +2990,9 @@ private opaque symbol Sigma_left_sub (z A B C : τ ι) :
   π (A ⊆ B) → π (z ∈ Sigma A (λ _, C)) → π (z ∈ Sigma B (λ _, C)) ≔
 begin
   assume z A B C hAB hz;
-  refine ind_eq (eq_sym (Pair_fst_snd z A (λ _, C) hz)) (λ w, w ∈ Sigma B (λ _, C))
-    (SigmaI (fst z) (snd z) B (λ _, C) (hAB (fst z) (SigmaD1 z A (λ _, C) hz))
-      (SigmaD2 z A (λ _, C) hz))
+  refine ind_eq (eq_sym (Pair_fst_snd_eq z A (λ _, C) hz)) (λ w, w ∈ Sigma B (λ _, C))
+    (SigmaI (fst z) (snd z) B (λ _, C) (hAB (fst z) (fst_type z A (λ _, C) hz))
+      (snd_type z A (λ _, C) hz))
 end;
 
 // port-internal helper: rmult (first component Memrel) agreement on undecomposed
@@ -3003,15 +3003,15 @@ private opaque symbol rmult_sub_iff_pair (a b A B j : τ ι) :
      ⇔ Pair a b ∈ rmult A (Memrel A) j (Memrel j)) ≔
 begin
   assume a b A B j hAB ha hb;
-  have hpa : π (Pair (fst a) (snd a) = a) { refine Pair_fst_snd a A (λ _, j) ha };
-  have hpb : π (Pair (fst b) (snd b) = b) { refine Pair_fst_snd b A (λ _, j) hb };
+  have hpa : π (Pair (fst a) (snd a) = a) { refine Pair_fst_snd_eq a A (λ _, j) ha };
+  have hpb : π (Pair (fst b) (snd b) = b) { refine Pair_fst_snd_eq b A (λ _, j) hb };
   have hiff : π (Pair (Pair (fst a) (snd a)) (Pair (fst b) (snd b))
                   ∈ rmult B (Memrel B) j (Memrel j)
       ⇔ Pair (Pair (fst a) (snd a)) (Pair (fst b) (snd b))
                   ∈ rmult A (Memrel A) j (Memrel j))
     { refine rmult_Memrel_sub_iff (fst a) (snd a) (fst b) (snd b) A B j hAB
-        (SigmaD1 a A (λ _, j) ha) (SigmaD1 b A (λ _, j) hb)
-        (SigmaD2 a A (λ _, j) ha) (SigmaD2 b A (λ _, j) hb) };
+        (fst_type a A (λ _, j) ha) (fst_type b A (λ _, j) hb)
+        (snd_type a A (λ _, j) ha) (snd_type b A (λ _, j) hb) };
   refine ind_eq (eq_sym hpa)
     (λ wa, (Pair wa b ∈ rmult B (Memrel B) j (Memrel j))
            ⇔ (Pair wa b ∈ rmult A (Memrel A) j (Memrel j)))
@@ -3198,11 +3198,11 @@ begin
   have hzSig : π (z ∈ Sigma i (λ _, j)) { refine ∧ₑ₁ hz };
   have hkeq : π (k = ordertype (pred (Sigma i (λ _, j)) z (rmult i (Memrel i) j (Memrel j)))
                     (rmult i (Memrel i) j (Memrel j))) { refine ∧ₑ₂ hz };
-  have hltfz : π (lt (fst z) i) { refine ltI (fst z) i (SigmaD1 z i (λ _, j) hzSig) hOi };
-  have hltsz : π (lt (snd z) j) { refine ltI (snd z) j (SigmaD2 z i (λ _, j) hzSig) hOj };
+  have hltfz : π (lt (fst z) i) { refine ltI (fst z) i (fst_type z i (λ _, j) hzSig) hOi };
+  have hltsz : π (lt (snd z) j) { refine ltI (snd z) j (snd_type z i (λ _, j) hzSig) hOj };
   have hkeq2 : π (k = ordertype (pred (Sigma i (λ _, j)) (Pair (fst z) (snd z))
                      (rmult i (Memrel i) j (Memrel j))) (rmult i (Memrel i) j (Memrel j)))
-    { refine ind_eq (Pair_fst_snd z i (λ _, j) hzSig)
+    { refine ind_eq (Pair_fst_snd_eq z i (λ _, j) hzSig)
         (λ w, k = ordertype (pred (Sigma i (λ _, j)) w (rmult i (Memrel i) j (Memrel j)))
               (rmult i (Memrel i) j (Memrel j))) hkeq };
   have hkfinal : π (k = oadd (omult j (fst z)) (snd z))
@@ -3293,7 +3293,7 @@ begin
     have hbex : π (Bex (RepFun j (λ jp,
                      Union (RepFun i (λ ip, singleton (oadd (omult j ip) jp)))))
                    (λ B, x ∈ B))
-      { refine UnionE x (RepFun j (λ jp,
+      { refine UnionE_bex x (RepFun j (λ jp,
           Union (RepFun i (λ ip, singleton (oadd (omult j ip) jp))))) hx };
     refine ∃ₑ hbex _; assume B hB;
     have hbex2 : π (Bex j (λ jp,
@@ -3306,7 +3306,7 @@ begin
       { refine ind_eq (eq_sym (∧ₑ₂ hjp)) (λ w, x ∈ w) (∧ₑ₂ hB) };
     have hbex3 : π (Bex (RepFun i (λ ip, singleton (oadd (omult j ip) jp)))
                      (λ C, x ∈ C))
-      { refine UnionE x (RepFun i (λ ip, singleton (oadd (omult j ip) jp))) hxU2 };
+      { refine UnionE_bex x (RepFun i (λ ip, singleton (oadd (omult j ip) jp))) hxU2 };
     refine ∃ₑ hbex3 _; assume C hC;
     have hbex4 : π (Bex i (λ ip, C = singleton (oadd (omult j ip) jp)))
       { refine ∧ₑ₁ (RepFun_iff C i (λ ip, singleton (oadd (omult j ip) jp))) (∧ₑ₁ hC) };
@@ -3329,7 +3329,7 @@ begin
   have hSig : π (Sigma empty (λ _, i) = empty)
     { refine equals0I (Sigma empty (λ _, i)) _;
       assume p hp;
-      refine emptyE (fst p) (SigmaD1 p empty (λ _, i) hp) };
+      refine not_mem_empty (fst p) (fst_type p empty (λ _, i) hp) };
   rewrite hSig;
   refine ordertype_0 (rmult empty (Memrel empty) i (Memrel i))
 end;
@@ -3342,7 +3342,7 @@ begin
   have hSig : π (Sigma i (λ _, empty) = empty)
     { refine equals0I (Sigma i (λ _, empty)) _;
       assume p hp;
-      refine emptyE (snd p) (SigmaD2 p i (λ _, empty) hp) };
+      refine not_mem_empty (snd p) (snd_type p i (λ _, empty) hp) };
   rewrite hSig;
   refine ordertype_0 (rmult i (Memrel i) empty (Memrel empty))
 end;
@@ -3355,17 +3355,17 @@ begin
       ∈ bij (Sigma (succ empty) (λ _, i)) i)
     { refine lam_bijective (Sigma (succ empty) (λ _, i)) i
         (λ z, snd z) (λ z, Pair empty z) _ _ _ _
-      { assume z hz; refine SigmaD2 z (succ empty) (λ _, i) hz }
+      { assume z hz; refine snd_type z (succ empty) (λ _, i) hz }
       { assume z hz; refine SigmaI empty z (succ empty) (λ _, i) (succI1 empty) hz }
       { assume z hz;
-        have hfst : π (fst z ∈ succ empty) { refine SigmaD1 z (succ empty) (λ _, i) hz };
+        have hfst : π (fst z ∈ succ empty) { refine fst_type z (succ empty) (λ _, i) hz };
         have hfe : π (fst z = empty)
           { refine ∨ₑ (∧ₑ₁ (succ_iff (fst z) empty) hfst) _ _
-            { assume h; refine h } { assume h; refine ⊥ₑ (emptyE (fst z) h) } };
+            { assume h; refine h } { assume h; refine ⊥ₑ (not_mem_empty (fst z) h) } };
         refine eq_trans
           (ind_eq hfe (λ w, Pair empty (snd z) = Pair w (snd z))
             (eq_refl (Pair empty (snd z))))
-          (Pair_fst_snd z (succ empty) (λ _, i) hz) }
+          (Pair_fst_snd_eq z (succ empty) (λ _, i) hz) }
       { assume z hz; refine snd_conv empty z } };
   have hiso : π (Lambda (Sigma (succ empty) (λ _, i)) (λ z, snd z)
       ∈ ord_iso (Sigma (succ empty) (λ _, i))
@@ -3377,20 +3377,20 @@ begin
       assume x1 hx1 x2 hx2;
       rewrite (beta (Sigma (succ empty) (λ _, i)) (λ z, snd z) x1 hx1);
       rewrite (beta (Sigma (succ empty) (λ _, i)) (λ z, snd z) x2 hx2);
-      have hfst1 : π (fst x1 ∈ succ empty) { refine SigmaD1 x1 (succ empty) (λ _, i) hx1 };
-      have hfst2 : π (fst x2 ∈ succ empty) { refine SigmaD1 x2 (succ empty) (λ _, i) hx2 };
-      have hsnd1 : π (snd x1 ∈ i) { refine SigmaD2 x1 (succ empty) (λ _, i) hx1 };
-      have hsnd2 : π (snd x2 ∈ i) { refine SigmaD2 x2 (succ empty) (λ _, i) hx2 };
+      have hfst1 : π (fst x1 ∈ succ empty) { refine fst_type x1 (succ empty) (λ _, i) hx1 };
+      have hfst2 : π (fst x2 ∈ succ empty) { refine fst_type x2 (succ empty) (λ _, i) hx2 };
+      have hsnd1 : π (snd x1 ∈ i) { refine snd_type x1 (succ empty) (λ _, i) hx1 };
+      have hsnd2 : π (snd x2 ∈ i) { refine snd_type x2 (succ empty) (λ _, i) hx2 };
       have hfe1 : π (fst x1 = empty)
         { refine ∨ₑ (∧ₑ₁ (succ_iff (fst x1) empty) hfst1) _ _
-          { assume h; refine h } { assume h; refine ⊥ₑ (emptyE (fst x1) h) } };
+          { assume h; refine h } { assume h; refine ⊥ₑ (not_mem_empty (fst x1) h) } };
       have hfe2 : π (fst x2 = empty)
         { refine ∨ₑ (∧ₑ₁ (succ_iff (fst x2) empty) hfst2) _ _
-          { assume h; refine h } { assume h; refine ⊥ₑ (emptyE (fst x2) h) } };
+          { assume h; refine h } { assume h; refine ⊥ₑ (not_mem_empty (fst x2) h) } };
       have hp1 : π (Pair (fst x1) (snd x1) = x1)
-        { refine Pair_fst_snd x1 (succ empty) (λ _, i) hx1 };
+        { refine Pair_fst_snd_eq x1 (succ empty) (λ _, i) hx1 };
       have hp2 : π (Pair (fst x2) (snd x2) = x2)
-        { refine Pair_fst_snd x2 (succ empty) (λ _, i) hx2 };
+        { refine Pair_fst_snd_eq x2 (succ empty) (λ _, i) hx2 };
       apply ∧ᵢ
       { assume hr;
         have hr2 : π (Pair (Pair (fst x1) (snd x1)) (Pair (fst x2) (snd x2))
@@ -3412,8 +3412,8 @@ begin
         refine ∨ₑ hdisj _ _
         { assume hl;
           have hm : π (fst x1 ∈ succ empty ∧ fst x2 ∈ succ empty ∧ fst x1 ∈ fst x2)
-            { refine MemrelE (fst x1) (fst x2) (succ empty) (∧ₑ₁ hl) };
-          refine ⊥ₑ (emptyE (fst x1)
+            { refine MemrelD_conj (fst x1) (fst x2) (succ empty) (∧ₑ₁ hl) };
+          refine ⊥ₑ (not_mem_empty (fst x1)
             (ind_eq (eq_sym hfe2) (λ w, fst x1 ∈ w) (∧ₑ₂ (∧ₑ₂ hm)))) }
         { assume hr3; refine ∧ₑ₁ hr3 } }
       { assume hm;
@@ -3445,17 +3445,17 @@ begin
       ∈ bij (Sigma i (λ _, succ empty)) i)
     { refine lam_bijective (Sigma i (λ _, succ empty)) i
         (λ z, fst z) (λ z, Pair z empty) _ _ _ _
-      { assume z hz; refine SigmaD1 z i (λ _, succ empty) hz }
+      { assume z hz; refine fst_type z i (λ _, succ empty) hz }
       { assume z hz; refine SigmaI z empty i (λ _, succ empty) hz (succI1 empty) }
       { assume z hz;
-        have hsnd : π (snd z ∈ succ empty) { refine SigmaD2 z i (λ _, succ empty) hz };
+        have hsnd : π (snd z ∈ succ empty) { refine snd_type z i (λ _, succ empty) hz };
         have hse : π (snd z = empty)
           { refine ∨ₑ (∧ₑ₁ (succ_iff (snd z) empty) hsnd) _ _
-            { assume h; refine h } { assume h; refine ⊥ₑ (emptyE (snd z) h) } };
+            { assume h; refine h } { assume h; refine ⊥ₑ (not_mem_empty (snd z) h) } };
         refine eq_trans
           (ind_eq hse (λ w, Pair (fst z) empty = Pair (fst z) w)
             (eq_refl (Pair (fst z) empty)))
-          (Pair_fst_snd z i (λ _, succ empty) hz) }
+          (Pair_fst_snd_eq z i (λ _, succ empty) hz) }
       { assume z hz; refine fst_conv z empty } };
   have hiso : π (Lambda (Sigma i (λ _, succ empty)) (λ z, fst z)
       ∈ ord_iso (Sigma i (λ _, succ empty))
@@ -3467,17 +3467,17 @@ begin
       assume x1 hx1 x2 hx2;
       rewrite (beta (Sigma i (λ _, succ empty)) (λ z, fst z) x1 hx1);
       rewrite (beta (Sigma i (λ _, succ empty)) (λ z, fst z) x2 hx2);
-      have hfst1 : π (fst x1 ∈ i) { refine SigmaD1 x1 i (λ _, succ empty) hx1 };
-      have hfst2 : π (fst x2 ∈ i) { refine SigmaD1 x2 i (λ _, succ empty) hx2 };
-      have hsnd1 : π (snd x1 ∈ succ empty) { refine SigmaD2 x1 i (λ _, succ empty) hx1 };
-      have hsnd2 : π (snd x2 ∈ succ empty) { refine SigmaD2 x2 i (λ _, succ empty) hx2 };
+      have hfst1 : π (fst x1 ∈ i) { refine fst_type x1 i (λ _, succ empty) hx1 };
+      have hfst2 : π (fst x2 ∈ i) { refine fst_type x2 i (λ _, succ empty) hx2 };
+      have hsnd1 : π (snd x1 ∈ succ empty) { refine snd_type x1 i (λ _, succ empty) hx1 };
+      have hsnd2 : π (snd x2 ∈ succ empty) { refine snd_type x2 i (λ _, succ empty) hx2 };
       have hse2 : π (snd x2 = empty)
         { refine ∨ₑ (∧ₑ₁ (succ_iff (snd x2) empty) hsnd2) _ _
-          { assume h; refine h } { assume h; refine ⊥ₑ (emptyE (snd x2) h) } };
+          { assume h; refine h } { assume h; refine ⊥ₑ (not_mem_empty (snd x2) h) } };
       have hp1 : π (Pair (fst x1) (snd x1) = x1)
-        { refine Pair_fst_snd x1 i (λ _, succ empty) hx1 };
+        { refine Pair_fst_snd_eq x1 i (λ _, succ empty) hx1 };
       have hp2 : π (Pair (fst x2) (snd x2) = x2)
-        { refine Pair_fst_snd x2 i (λ _, succ empty) hx2 };
+        { refine Pair_fst_snd_eq x2 i (λ _, succ empty) hx2 };
       apply ∧ᵢ
       { assume hr;
         have hr2 : π (Pair (Pair (fst x1) (snd x1)) (Pair (fst x2) (snd x2))
@@ -3500,8 +3500,8 @@ begin
         { assume hl; refine ∧ₑ₁ hl }
         { assume hr3;
           have hm : π (snd x1 ∈ succ empty ∧ snd x2 ∈ succ empty ∧ snd x1 ∈ snd x2)
-            { refine MemrelE (snd x1) (snd x2) (succ empty) (∧ₑ₁ hr3) };
-          refine ⊥ₑ (emptyE (snd x1)
+            { refine MemrelD_conj (snd x1) (snd x2) (succ empty) (∧ₑ₁ hr3) };
+          refine ⊥ₑ (not_mem_empty (snd x1)
             (ind_eq (eq_sym hse2) (λ w, snd x1 ∈ w) (∧ₑ₂ (∧ₑ₂ hm)))) } }
       { assume hm;
         have hr2 : π (Pair (Pair (fst x1) (snd x1)) (Pair (fst x2) (snd x2))
@@ -3752,7 +3752,7 @@ begin
     refine ∃ₑ hjp _; assume ip hip;
     have hltjp : π (lt jp i) { refine ∧ₑ₁ (∧ₑ₂ hip) };
     have hb1 : π (Bex (RepFun A (λ x, jf x)) (λ C, ip ∈ C))
-      { refine UnionE ip (RepFun A (λ x, jf x))
+      { refine UnionE_bex ip (RepFun A (λ x, jf x))
           (ltD ip (Union (RepFun A (λ x, jf x))) (∧ₑ₂ (∧ₑ₂ hip))) };
     refine ∃ₑ hb1 _; assume C hC;
     have hb2 : π (Bex A (λ x, C = jf x))
@@ -3771,7 +3771,7 @@ begin
       (RepFunI x A (λ x2, omult i (jf x2)) hxA) }
   { assume hy;
     have hbex : π (Bex (RepFun A (λ x, omult i (jf x))) (λ B, y ∈ B))
-      { refine UnionE y (RepFun A (λ x, omult i (jf x))) hy };
+      { refine UnionE_bex y (RepFun A (λ x, omult i (jf x))) hy };
     refine ∃ₑ hbex _; assume B hB;
     have hb2 : π (Bex A (λ x, B = omult i (jf x)))
       { refine ∧ₑ₁ (RepFun_iff B A (λ x, omult i (jf x))) (∧ₑ₁ hB) };
@@ -3817,7 +3817,7 @@ begin
     have hltjp : π (lt jp i) { refine ∧ₑ₁ (∧ₑ₂ hip) };
     have hltip : π (lt ip j) { refine ∧ₑ₂ (∧ₑ₂ hip) };
     have hOip : π (Ord ip) { refine lt_Ord ip j hltip };
-    have hsip : π (succ ip ∈ j) { refine Limit_has_succ j ip hLj (ltD ip j hltip) };
+    have hsip : π (succ ip ∈ j) { refine Limit_has_succ_mem j ip hLj (ltD ip j hltip) };
     have hltmem : π (lt (oadd (omult i ip) jp) (omult i (succ ip)))
       { refine omult_oadd_lt jp i ip (succ ip) hltjp
           (ltI ip (succ ip) (succI1 ip) (Ord_succ ip hOip)) };
@@ -3827,7 +3827,7 @@ begin
       (RepFunI (succ ip) j (λ k, omult i k) hsip) }
   { assume hy;
     have hbex : π (Bex (RepFun j (λ k, omult i k)) (λ B, y ∈ B))
-      { refine UnionE y (RepFun j (λ k, omult i k)) hy };
+      { refine UnionE_bex y (RepFun j (λ k, omult i k)) hy };
     refine ∃ₑ hbex _; assume B hB;
     have hb2 : π (Bex j (λ k, B = omult i k))
       { refine ∧ₑ₁ (RepFun_iff B j (λ k, omult i k)) (∧ₑ₁ hB) };
@@ -3867,7 +3867,7 @@ opaque symbol omult_le_self (i j : τ ι) :
 begin
   assume i j hOi h0j;
   have hOj : π (Ord j) { refine lt_Ord2 empty j h0j };
-  refine all_lt_imp_le (omult i j) i (Ord_omult i j hOi hOj) hOi
+  refine all_mem_imp_le (omult i j) i (Ord_omult i j hOi hOj) hOi
     (ballI i (λ x, x ∈ omult i j) _);
   assume x hx;
   refine ltD x (omult i j) (lt_omult1 x i j (ltI x i hx hOi) h0j)
@@ -3932,7 +3932,7 @@ begin
         { refine ind_eq (eq_sym hunf) (λ w, x ∈ w) hx };
       have hbex : π (Bex (RepFun i (λ jp,
           Union (RepFun k (λ ip, singleton (oadd (omult i ip) jp))))) (λ B, x ∈ B))
-        { refine UnionE x (RepFun i (λ jp,
+        { refine UnionE_bex x (RepFun i (λ jp,
             Union (RepFun k (λ ip, singleton (oadd (omult i ip) jp))))) hxU };
       refine ∃ₑ hbex _; assume B hB;
       have hbex2 : π (Bex i (λ jp,
@@ -3945,7 +3945,7 @@ begin
         { refine ind_eq (eq_sym (∧ₑ₂ hjp)) (λ w, x ∈ w) (∧ₑ₂ hB) };
       have hbex3 : π (Bex (RepFun k (λ ip, singleton (oadd (omult i ip) jp)))
                        (λ C, x ∈ C))
-        { refine UnionE x (RepFun k (λ ip, singleton (oadd (omult i ip) jp))) hxU2 };
+        { refine UnionE_bex x (RepFun k (λ ip, singleton (oadd (omult i ip) jp))) hxU2 };
       refine ∃ₑ hbex3 _; assume C hC;
       have hbex4 : π (Bex k (λ ip, C = singleton (oadd (omult i ip) jp)))
         { refine ∧ₑ₁ (RepFun_iff C k (λ ip, singleton (oadd (omult i ip) jp))) (∧ₑ₁ hC) };
@@ -3992,7 +3992,7 @@ begin
   have hOj : π (Ord j) { refine lt_Ord2 empty j h0j };
   have hmono : π (le (omult (succ empty) i) (omult j i))
     { refine omult_le_mono1 (succ empty) j i
-        (succ_leI empty j hOj (ltD empty j h0j)) hOi };
+        (succ_leI_mem empty j hOj (ltD empty j h0j)) hOi };
   refine ind_eq (eq_sym (omult_1_left i hOi)) (λ w, le w (omult j i)) hmono
 end;
 
@@ -4004,14 +4004,14 @@ begin
   refine ∨ₑ (Ord_linear_lt3 j k hOj hOk) _ _
   { assume hjk;
     have hlt : π (lt (omult i j) (omult i k)) { refine omult_lt_mono2 j k i hjk h0i };
-    refine ⊥ₑ (lt_irrefl (omult i k)
+    refine ⊥ₑ (lt_irrefl_neg (omult i k)
       (ind_eq (eq_sym heq) (λ w, lt w (omult i k)) hlt)) }
   { assume h;
     refine ∨ₑ h _ _
     { assume he; refine he }
     { assume hkj;
       have hlt : π (lt (omult i k) (omult i j)) { refine omult_lt_mono2 k j i hkj h0i };
-      refine ⊥ₑ (lt_irrefl (omult i k)
+      refine ⊥ₑ (lt_irrefl_neg (omult i k)
         (ind_eq (eq_sym heq) (λ w, lt (omult i k) w) hlt)) } }
 end;
 
@@ -4056,7 +4056,7 @@ private opaque symbol LtD1 (x y : τ ι) :
 begin
   assume x y h;
   refine ind_eq (eq_sym (fst_conv x y)) (λ w, w ∈ omega)
-    (SigmaD1 (Pair x y) omega (λ _, omega) (Lt_subset_h (Pair x y) h))
+    (fst_type (Pair x y) omega (λ _, omega) (Lt_subset_h (Pair x y) h))
 end;
 
 // port-internal helper: second domain component of Lt membership.
@@ -4065,7 +4065,7 @@ private opaque symbol LtD2 (x y : τ ι) :
 begin
   assume x y h;
   refine ind_eq (eq_sym (snd_conv x y)) (λ w, w ∈ omega)
-    (SigmaD2 (Pair x y) omega (λ _, omega) (Lt_subset_h (Pair x y) h))
+    (snd_type (Pair x y) omega (λ _, omega) (Lt_subset_h (Pair x y) h))
 end;
 
 opaque symbol wf_Lt : π (wf Lt) ≔
@@ -4073,7 +4073,7 @@ begin
   refine wf_subset (Memrel omega) Lt (wf_Memrel omega) _;
   assume p hp;
   have hbex : π (Bex omega (λ x, Bex ((λ _, omega) x) (λ y, p = Pair x y)))
-    { refine SigmaE p omega (λ _, omega) (Lt_subset_h p hp) };
+    { refine SigmaD p omega (λ _, omega) (Lt_subset_h p hp) };
   refine ∃ₑ hbex _;
   assume a ha;
   refine ∃ₑ (∧ₑ₂ ha) _;
@@ -4089,7 +4089,7 @@ begin
   assume A;
   refine irrefl_onI A Lt _;
   assume x hx hmem;
-  refine lt_irrefl x (LtD_lt x x hmem)
+  refine lt_irrefl_neg x (LtD_lt x x hmem)
 end;
 
 opaque symbol trans_Lt (A : τ ι) : π (trans_on A Lt) ≔

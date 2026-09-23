@@ -254,11 +254,11 @@ begin
   have hxyr : π (Pair x y ∈ r) { refine IntD1 (Pair x y) r (Sigma A (λ _, A)) hxy };
   have hxyS : π (Pair x y ∈ Sigma A (λ _, A)) { refine IntD2 (Pair x y) r (Sigma A (λ _, A)) hxy };
   have hxA_bex : π (Bex A (λ a, Bex A (λ b, Pair x y = Pair a b)))
-    { refine SigmaE (Pair x y) A (λ _, A) hxyS };
+    { refine SigmaD (Pair x y) A (λ _, A) hxyS };
   // Extract x ∈ A
   have hyxr : π (Pair y x ∈ r) { refine IntD1 (Pair y x) r (Sigma A (λ _, A)) hyx };
   have hyxS : π (Pair y x ∈ Sigma A (λ _, A)) { refine IntD2 (Pair y x) r (Sigma A (λ _, A)) hyx };
-  // From SigmaE extract membership
+  // From SigmaD extract membership
   refine ∃ₑ hxA_bex _;
   assume a ha;
   have haA : π (a ∈ A) { refine ∧ₑ₁ ha };
@@ -331,7 +331,7 @@ begin
         have hwd3 : π (w = z ∨ w ∈ empty) { refine ∧ₑ₁ (cons_iff w z empty) hw3 };
         refine ∨ₑ hwd3 _ _
         { assume heq; rewrite heq; apply hzA }
-        { assume he; refine ⊥ₑ (emptyE w he) } } }
+        { assume he; refine ⊥ₑ (not_mem_empty w he) } } }
   };
   have hZne : π (cons x (cons y (cons z empty)) ≠ empty) {
     refine ne_empty (cons x (cons y (cons z empty))) x hxZ
@@ -367,7 +367,7 @@ begin
         have h : π (Pair y x0 ∉ r) { refine hx0min y hyZ };
         have hyz2 : π (Pair y x0 ∈ r) { refine ind_eq hx0z (λ w, Pair y w ∈ r) hyz };
         refine h hyz2 }
-      { assume he; refine ⊥ₑ (emptyE x0 he) } } }
+      { assume he; refine ⊥ₑ (not_mem_empty x0 he) } } }
 end;
 
 // well_ordI: wf_on(A,r) → linear(A,r) → well_ord(A,r)
@@ -609,7 +609,7 @@ begin
   assume r;
   refine irrefl_onI empty r _;
   assume x hx;
-  refine ⊥ₑ (emptyE x hx)
+  refine ⊥ₑ (not_mem_empty x hx)
 end;
 
 // DEPRECATED alias (pre-rename name; kept so no proved symbol vanishes
@@ -626,7 +626,7 @@ begin
   assume r;
   refine trans_onI empty r _;
   assume x hx;
-  refine ⊥ₑ (emptyE x hx)
+  refine ⊥ₑ (not_mem_empty x hx)
 end;
 
 // part_ord_0: part_ord(empty, r)
@@ -643,7 +643,7 @@ begin
   assume r;
   refine linearI empty r _;
   assume x hx;
-  refine ⊥ₑ (emptyE x hx)
+  refine ⊥ₑ (not_mem_empty x hx)
 end;
 
 // tot_ord_0: tot_ord(empty, r)
@@ -684,7 +684,7 @@ begin
   refine ∃ᵢ x _;
   apply ∧ᵢ hxZ _;
   assume y hyZ hyr;
-  refine emptyE (Pair y x) hyr
+  refine not_mem_empty (Pair y x) hyr
 end;
 
 // tot_ord_unit: tot_ord({a}, empty)
@@ -699,11 +699,11 @@ begin
     { // irrefl
       refine irrefl_onI (cons a empty) empty _;
       assume x hx hxx;
-      refine emptyE (Pair x x) hxx }
+      refine not_mem_empty (Pair x x) hxx }
     { // trans
       refine trans_onI (cons a empty) empty _;
       assume x hx y hy z hz hxy hyz;
-      refine ⊥ₑ (emptyE (Pair x y) hxy) } }
+      refine ⊥ₑ (not_mem_empty (Pair x y) hxy) } }
   { // linear
     refine linearI (cons a empty) empty _;
     assume x hx y hy;
@@ -717,8 +717,8 @@ begin
         apply ∨ᵢ₂;
         apply ∨ᵢ₁;
         rewrite hx1; symmetry; apply hy1 }
-      { assume he; refine ⊥ₑ (emptyE y he) } }
-    { assume he; refine ⊥ₑ (emptyE x he) } }
+      { assume he; refine ⊥ₑ (not_mem_empty y he) } }
+    { assume he; refine ⊥ₑ (not_mem_empty x he) } }
 end;
 
 // well_ord_unit: well_ord({a}, empty)
@@ -943,12 +943,12 @@ opaque symbol converse_subset (f A B : τ ι) :
   π (f ∈ Pi A (λ _, B)) → π (converse f ⊆ Sigma B (λ _, A)) ≔
 begin
   assume f A B hf q hq;
-  refine ∃ₑ (converseE q f hq) _; assume y hy;
+  refine ∃ₑ (converseE_ex q f hq) _; assume y hy;
   refine ∃ₑ hy _; assume x hxy;
   // hxy : q = Pair y x ∧ Pair x y ∈ f
   have hpS : π (Pair x y ∈ Sigma A (λ _, B))
     { refine Pi_subset_Sigma f A (λ _, B) hf (Pair x y) (∧ₑ₂ hxy) };
-  refine ∃ₑ (SigmaE (Pair x y) A (λ _, B) hpS) _;
+  refine ∃ₑ (SigmaD (Pair x y) A (λ _, B) hpS) _;
   assume u hu;
   refine ∃ₑ (∧ₑ₂ hu) _;
   assume v hv;
@@ -1016,7 +1016,7 @@ opaque symbol range_subset_cod (f A B : τ ι) :
   π (f ∈ Pi A (λ _, B)) → π (range f ⊆ B) ≔
 begin
   assume f A B hf b hb;
-  have hex : π (`∃ (a : τ ι), Pair a b ∈ f) { refine rangeE b f hb };
+  have hex : π (`∃ (a : τ ι), Pair a b ∈ f) { refine rangeE_ex b f hb };
   refine ∃ₑ hex _;
   assume a hab;
   refine range_type a b f A (λ _, B) hab hf
@@ -1056,7 +1056,7 @@ begin
     have hpS : π (p ∈ Sigma (domain g) (λ _, range f))
       { refine rcomp_subset f g p hp };
     have hbex : π (Bex (domain g) (λ u, Bex (range f) (λ v, p = Pair u v)))
-      { refine SigmaE p (domain g) (λ _, range f) hpS };
+      { refine SigmaD p (domain g) (λ _, range f) hpS };
     refine ∃ₑ hbex _; assume u hu;
     have hudg : π (u ∈ domain g) { refine ∧ₑ₁ hu };
     refine ∃ₑ (∧ₑ₂ hu) _; assume v hv;
@@ -1904,7 +1904,7 @@ begin
       { assume x hxP;
         have hxA : π (x ∈ A) { refine pred_subset A a r x hxP };
         have hxdom : π (x ∈ domain f) { refine ind_eq hdomf (λ z, x ∈ z) hxA };
-        have hpf : π (Pair x (fapply f x) ∈ f) { refine apply_Pair f x hfunc hxdom };
+        have hpf : π (Pair x (fapply f x) ∈ f) { refine function_apply_Pair f x hfunc hxdom };
         have hpfr : π (Pair x (fapply f x) ∈ restrict f (pred A a r)) { refine restrictI x (fapply f x) f (pred A a r) hpf hxP };
         refine domainI x (fapply f x) (restrict f (pred A a r)) hpfr }
       { refine function_restrictI f (pred A a r) hfunc } } };
@@ -1969,11 +1969,11 @@ begin
   assume a;
   apply ∧ᵢ
   { assume ha;
-    refine ∃ₑ (domainE a (converse r) ha) _;
+    refine ∃ₑ (domainE_ex a (converse r) ha) _;
     assume b hb;
     refine rangeI b a r (converseD a b r hb) }
   { assume ha;
-    refine ∃ₑ (rangeE a r ha) _;
+    refine ∃ₑ (rangeE_ex a r ha) _;
     assume b hb;
     refine domainI a b (converse r) (converseI b a r hb) }
 end;
@@ -1987,11 +1987,11 @@ begin
   assume a;
   apply ∧ᵢ
   { assume ha;
-    refine ∃ₑ (rangeE a (converse r) ha) _;
+    refine ∃ₑ (rangeE_ex a (converse r) ha) _;
     assume b hb;
     refine domainI a b r (converseD b a r hb) }
   { assume ha;
-    refine ∃ₑ (domainE a r ha) _;
+    refine ∃ₑ (domainE_ex a r ha) _;
     assume b hb;
     refine rangeI b a (converse r) (converseI a b r hb) }
 end;
@@ -2176,7 +2176,7 @@ begin
       { assume x hxC;
         have hxA : π (x ∈ A) { refine hCA x hxC };
         have hxdom : π (x ∈ domain f) { refine ind_eq hdomf (λ z, x ∈ z) hxA };
-        have hpf : π (Pair x (fapply f x) ∈ f) { refine apply_Pair f x hfunc hxdom };
+        have hpf : π (Pair x (fapply f x) ∈ f) { refine function_apply_Pair f x hfunc hxdom };
         have hpfr : π (Pair x (fapply f x) ∈ restrict f C) { refine restrictI x (fapply f x) f C hpf hxC };
         refine domainI x (fapply f x) (restrict f C) hpfr }
       { refine function_restrictI f C hfunc } } };
@@ -2313,7 +2313,7 @@ begin
     { refine ind_eq (eq_sym (ord_iso_map_def A r B s)) (λ w, z ∈ w) hz };
   have hbex1 : π (Bex (RepFun A (λ x, Union (RepFun B (λ y,
       Union (RepFun (ord_iso (pred A x r) r (pred B y s) s) (λ f, cons (Pair x y) empty)))))) (λ S, z ∈ S))
-    { refine UnionE z _ hz1 };
+    { refine UnionE_bex z _ hz1 };
   refine ∃ₑ hbex1 _;
   assume S1 hS1;
   have hbexx : π (Bex A (λ x, S1 = Union (RepFun B (λ y,
@@ -2325,7 +2325,7 @@ begin
   have hzS1x : π (z ∈ Union (RepFun B (λ y, Union (RepFun (ord_iso (pred A x r) r (pred B y s) s) (λ f, cons (Pair x y) empty)))))
     { refine ind_eq (eq_sym (∧ₑ₂ hx)) (λ w, z ∈ w) (∧ₑ₂ hS1) };
   have hbex2 : π (Bex (RepFun B (λ y, Union (RepFun (ord_iso (pred A x r) r (pred B y s) s) (λ f, cons (Pair x y) empty)))) (λ S, z ∈ S))
-    { refine UnionE z _ hzS1x };
+    { refine UnionE_bex z _ hzS1x };
   refine ∃ₑ hbex2 _;
   assume S2 hS2;
   have hbexy : π (Bex B (λ y, S2 = Union (RepFun (ord_iso (pred A x r) r (pred B y s) s) (λ f, cons (Pair x y) empty))))
@@ -2336,7 +2336,7 @@ begin
   have hzS2y : π (z ∈ Union (RepFun (ord_iso (pred A x r) r (pred B y s) s) (λ f, cons (Pair x y) empty)))
     { refine ind_eq (eq_sym (∧ₑ₂ hy)) (λ w, z ∈ w) (∧ₑ₂ hS2) };
   have hbex3 : π (Bex (RepFun (ord_iso (pred A x r) r (pred B y s) s) (λ f, cons (Pair x y) empty)) (λ S, z ∈ S))
-    { refine UnionE z _ hzS2y };
+    { refine UnionE_bex z _ hzS2y };
   refine ∃ₑ hbex3 _;
   assume S3 hS3;
   have hbexf : π (Bex (ord_iso (pred A x r) r (pred B y s) s) (λ f, S3 = cons (Pair x y) empty))
@@ -2350,7 +2350,7 @@ begin
   refine ∨ₑ hzor _ _
   { assume hzeq;
     refine ∃ᵢ x (∃ᵢ y (∧ᵢ hzeq (∧ᵢ hxA (∧ᵢ hyB (∃ᵢ f hfiso))))) }
-  { assume habs; refine ⊥ₑ (emptyE z habs) }
+  { assume habs; refine ⊥ₑ (not_mem_empty z habs) }
 end;
 
 // ord_iso_map_subset: ord_iso_map(A,r,B,s) ⊆ A*B
@@ -2374,10 +2374,10 @@ opaque symbol domain_ord_iso_map (A r B s : τ ι) :
   π (domain (ord_iso_map A r B s) ⊆ A) ≔
 begin
   assume A r B s a ha;
-  refine ∃ₑ (domainE a (ord_iso_map A r B s) ha) _;
+  refine ∃ₑ (domainE_ex a (ord_iso_map A r B s) ha) _;
   assume b hb;
   have hS : π (Pair a b ∈ Sigma A (λ _, B)) { refine ord_iso_map_subset A r B s (Pair a b) hb };
-  refine ind_eq (eq_sym (fst_conv a b)) (λ w, w ∈ A) (SigmaD1 (Pair a b) A (λ _, B) hS)
+  refine ind_eq (eq_sym (fst_conv a b)) (λ w, w ∈ A) (fst_type (Pair a b) A (λ _, B) hS)
 end;
 
 // range_ord_iso_map: range(ord_iso_map(A,r,B,s)) ⊆ B
@@ -2385,10 +2385,10 @@ opaque symbol range_ord_iso_map (A r B s : τ ι) :
   π (range (ord_iso_map A r B s) ⊆ B) ≔
 begin
   assume A r B s b hb;
-  refine ∃ₑ (rangeE b (ord_iso_map A r B s) hb) _;
+  refine ∃ₑ (rangeE_ex b (ord_iso_map A r B s) hb) _;
   assume a ha;
   have hS : π (Pair a b ∈ Sigma A (λ _, B)) { refine ord_iso_map_subset A r B s (Pair a b) ha };
-  refine ind_eq (eq_sym (snd_conv a b)) (λ w, w ∈ B) (SigmaD2 (Pair a b) A (λ _, B) hS)
+  refine ind_eq (eq_sym (snd_conv a b)) (λ w, w ∈ B) (snd_type (Pair a b) A (λ _, B) hS)
 end;
 
 // converse_ord_iso_map: converse(ord_iso_map(A,r,B,s)) = ord_iso_map(B,s,A,r)
@@ -2400,7 +2400,7 @@ begin
   assume z;
   apply ∧ᵢ
   { assume hz;
-    refine ∃ₑ (converseE z (ord_iso_map A r B s) hz) _;
+    refine ∃ₑ (converseE_ex z (ord_iso_map A r B s) hz) _;
     assume u hu;
     refine ∃ₑ hu _;
     assume v hv;
@@ -2536,9 +2536,9 @@ begin
       Pair x y ∈ r ⇒ Pair (fapply k x) (fapply k y) ∈ s))) hfun _;
   assume x hx y hy hxy;
   have hpx : π (Pair x (fapply (ord_iso_map A r B s) x) ∈ ord_iso_map A r B s)
-    { refine apply_Pair (ord_iso_map A r B s) x hfunc hx };
+    { refine function_apply_Pair (ord_iso_map A r B s) x hfunc hx };
   have hpy : π (Pair y (fapply (ord_iso_map A r B s) y) ∈ ord_iso_map A r B s)
-    { refine apply_Pair (ord_iso_map A r B s) y hfunc hy };
+    { refine function_apply_Pair (ord_iso_map A r B s) y hfunc hy };
   refine ∃ₑ (ord_iso_mapE (Pair x (fapply (ord_iso_map A r B s) x)) A r B s hpx) _;
   assume x1 h1;
   refine ∃ₑ h1 _;
@@ -2629,7 +2629,7 @@ opaque symbol domain_ord_iso_map_subset (A r B s a : τ ι) :
   π (domain (ord_iso_map A r B s) ⊆ pred A a r) ≔
 begin
   assume A r B s a hwoA hwoB haA hnd x hx;
-  refine ∃ₑ (domainE x (ord_iso_map A r B s) hx) _;
+  refine ∃ₑ (domainE_ex x (ord_iso_map A r B s) hx) _;
   assume y hxy;
   refine ∃ₑ (ord_iso_mapE (Pair x y) A r B s hxy) _;
   assume x0 h0;
@@ -2708,7 +2708,7 @@ begin
       have hzD : π (z ∈ Diff A (domain (ord_iso_map A r B s)))
         { refine DiffI z A (domain (ord_iso_map A r B s)) hzA hnz };
       have hzE : π (z ∈ empty) { refine ind_eq (eq_sym hde) (λ w, z ∈ w) hzD };
-      refine ⊥ₑ (emptyE z hzE) } }
+      refine ⊥ₑ (not_mem_empty z hzE) } }
   { assume hne;
     have hwf : π (wf_on A r) { refine well_ord_is_wf A r hwoA };
     have hDsub : π (Diff A (domain (ord_iso_map A r B s)) ⊆ A)
