@@ -158,14 +158,14 @@ begin
 end;
 
 // well_ord(A,r): well-ordering
-// Isabelle: well_ord(A,r) ≡ tot_ord(A,r) ∧ wf[A](r)
+// Isabelle: well_ord(A,r) ≡ tot_ord(A,r) ∧ wf_on[A](r)
 constant symbol well_ord (A r : τ ι) : Prop;
 constant symbol well_ord_def (A r : τ ι) :
-  π (well_ord A r = (tot_ord A r ∧ wf A r));
+  π (well_ord A r = (tot_ord A r ∧ wf_on A r));
 
 // well_ordD: unfold
 opaque symbol well_ordD (A r : τ ι) :
-  π (well_ord A r) → π (tot_ord A r ∧ wf A r) ≔
+  π (well_ord A r) → π (tot_ord A r ∧ wf_on A r) ≔
 begin
   assume A r h;
   refine ind_eq (eq_sym (well_ord_def A r)) (λ p, p) h
@@ -302,12 +302,12 @@ end;
 // Section: General properties of well_ord
 // ===========================================================================
 
-// well_ordI: wf(A,r) → linear(A,r) → well_ord(A,r)
-// This is the Isabelle theorem, but our well_ord = tot_ord ∧ wf
-// We need: irrefl + trans from wf + linear
-// wf_on_not_refl equivalent: wf(A,r) → x ∈ A → Pair(x,x) ∉ r
+// well_ordI: wf_on(A,r) → linear(A,r) → well_ord(A,r)
+// This is the Isabelle theorem, but our well_ord = tot_ord ∧ wf_on
+// We need: irrefl + trans from wf_on + linear
+// wf_on_not_refl equivalent: wf_on(A,r) → x ∈ A → Pair(x,x) ∉ r
 opaque symbol wf_not_refl (A r : τ ι) (x : τ ι) :
-  π (wf A r) → π (x ∈ A) → π (Pair x x ∉ r) ≔
+  π (wf_on A r) → π (x ∈ A) → π (Pair x x ∉ r) ≔
 begin
   assume A r x hwf hxA hxx;
   // Consider Z = {x}. Z ⊆ A, Z ≠ empty.
@@ -322,7 +322,7 @@ begin
     refine ne_empty (cons x empty) x (consI1 x empty)
   };
   have hmin : π (Bex (cons x empty) (λ x0, Ball (cons x empty) (λ y, Pair y x0 ∉ r)))
-    { refine wfD A r hwf (cons x empty) hZsub hZne };
+    { refine wf_onD A r hwf (cons x empty) hZsub hZne };
   refine ∃ₑ hmin _;
   assume x0 hx0;
   have hx0Z : π (x0 ∈ cons x empty) { refine ∧ₑ₁ hx0 };
@@ -339,9 +339,9 @@ begin
   { assume he; refine ⊥ₑ (emptyE x0 he) }
 end;
 
-// wf_asym: wf(A,r) → x ∈ A → y ∈ A → Pair(x,y) ∈ r → Pair(y,x) ∉ r
+// wf_asym: wf_on(A,r) → x ∈ A → y ∈ A → Pair(x,y) ∈ r → Pair(y,x) ∉ r
 opaque symbol wf_asym (A r x y : τ ι) :
-  π (wf A r) → π (x ∈ A) → π (y ∈ A) →
+  π (wf_on A r) → π (x ∈ A) → π (y ∈ A) →
   π (Pair x y ∈ r) → π (Pair y x ∉ r) ≔
 begin
   assume A r x y hwf hxA hyA hxy hyx;
@@ -361,7 +361,7 @@ begin
     refine ne_empty (cons x (cons y empty)) x (consI1 x (cons y empty))
   };
   have hmin : π (Bex (cons x (cons y empty)) (λ x0, Ball (cons x (cons y empty)) (λ z, Pair z x0 ∉ r)))
-    { refine wfD A r hwf (cons x (cons y empty)) hZsub hZne };
+    { refine wf_onD A r hwf (cons x (cons y empty)) hZsub hZne };
   refine ∃ₑ hmin _;
   assume x0 hx0;
   have hx0Z : π (x0 ∈ cons x (cons y empty)) { refine ∧ₑ₁ hx0 };
@@ -386,10 +386,10 @@ begin
     { assume he; refine ⊥ₑ (emptyE x0 he) } }
 end;
 
-// wf_chain3: wf(A,r) → x ∈ A → y ∈ A → z ∈ A →
+// wf_chain3: wf_on(A,r) → x ∈ A → y ∈ A → z ∈ A →
 //   Pair(x,y) ∈ r → Pair(y,z) ∈ r → Pair(z,x) ∉ r
 opaque symbol wf_chain3 (A r x y z : τ ι) :
-  π (wf A r) → π (x ∈ A) → π (y ∈ A) → π (z ∈ A) →
+  π (wf_on A r) → π (x ∈ A) → π (y ∈ A) → π (z ∈ A) →
   π (Pair x y ∈ r) → π (Pair y z ∈ r) → π (Pair z x ∉ r) ≔
 begin
   assume A r x y z hwf hxA hyA hzA hxy hyz hzx;
@@ -420,7 +420,7 @@ begin
   };
   have hmin : π (Bex (cons x (cons y (cons z empty)))
     (λ x0, Ball (cons x (cons y (cons z empty))) (λ w, Pair w x0 ∉ r)))
-    { refine wfD A r hwf (cons x (cons y (cons z empty))) hZsub hZne };
+    { refine wf_onD A r hwf (cons x (cons y (cons z empty))) hZsub hZne };
   refine ∃ₑ hmin _;
   assume x0 hx0;
   have hx0Z : π (x0 ∈ cons x (cons y (cons z empty))) { refine ∧ₑ₁ hx0 };
@@ -452,9 +452,9 @@ begin
       { assume he; refine ⊥ₑ (emptyE x0 he) } } }
 end;
 
-// well_ordI: wf(A,r) → linear(A,r) → well_ord(A,r)
+// well_ordI: wf_on(A,r) → linear(A,r) → well_ord(A,r)
 opaque symbol well_ordI (A r : τ ι) :
-  π (wf A r) → π (linear A r) → π (well_ord A r) ≔
+  π (wf_on A r) → π (linear A r) → π (well_ord A r) ≔
 begin
   assume A r hwf hlin;
   rewrite well_ord_def;
@@ -494,9 +494,9 @@ begin
   { refine hwf }
 end;
 
-// well_ord_is_wf: well_ord(A,r) → wf(A,r)
+// well_ord_is_wf: well_ord(A,r) → wf_on(A,r)
 opaque symbol well_ord_is_wf (A r : τ ι) :
-  π (well_ord A r) → π (wf A r) ≔
+  π (well_ord A r) → π (wf_on A r) ≔
 begin
   assume A r h;
   refine ∧ₑ₂ (well_ordD A r h)
@@ -670,14 +670,14 @@ begin
   { refine linear_subset A B r (∧ₑ₂ (tot_ordD A r htot)) hBA }
 end;
 
-// wf_subset: wf(A,r) → B ⊆ A → wf(B,r)
-opaque symbol wf_subset (A B r : τ ι) :
-  π (wf A r) → π (B ⊆ A) → π (wf B r) ≔
+// wf_on_subset_A: wf_on(A,r) → B ⊆ A → wf_on(B,r)
+opaque symbol wf_on_subset_A (A B r : τ ι) :
+  π (wf_on A r) → π (B ⊆ A) → π (wf_on B r) ≔
 begin
   assume A B r hwf hBA;
-  rewrite wf_def;
+  rewrite wf_on_unfold;
   assume Z hZB hZne;
-  refine wfD A r hwf Z (subset_trans Z B A hZB hBA) hZne
+  refine wf_onD A r hwf Z (subset_trans Z B A hZB hBA) hZne
 end;
 
 // well_ord_subset: well_ord(A,r) → B ⊆ A → well_ord(B,r)
@@ -688,7 +688,7 @@ begin
   rewrite well_ord_def;
   apply ∧ᵢ
   { refine tot_ord_subset A B r (∧ₑ₁ (well_ordD A r hwo)) hBA }
-  { refine wf_subset A B r (∧ₑ₂ (well_ordD A r hwo)) hBA }
+  { refine wf_on_subset_A A B r (∧ₑ₂ (well_ordD A r hwo)) hBA }
 end;
 
 // ===========================================================================
@@ -746,11 +746,11 @@ begin
   apply ∧ᵢ (part_ord_0 r) (linear_0 r)
 end;
 
-// wf_on_0: wf(empty, r) — every subset of empty is empty
-opaque symbol wf_on_0 (r : τ ι) : π (wf empty r) ≔
+// wf_on_0: wf_on(empty, r) — every subset of empty is empty
+opaque symbol wf_on_0 (r : τ ι) : π (wf_on empty r) ≔
 begin
   assume r;
-  rewrite wf_def;
+  rewrite wf_on_unfold;
   assume Z hZ hZne;
   // Z ⊆ empty, so Z = empty. Contradicts Z ≠ empty.
   refine ⊥ₑ (hZne (subset_empty Z hZ))
@@ -764,11 +764,11 @@ begin
   apply ∧ᵢ (tot_ord_0 r) (wf_on_0 r)
 end;
 
-// wf_on_any_0: wf(A, empty) — the empty relation is well-founded
-opaque symbol wf_on_any_0 (A : τ ι) : π (wf A empty) ≔
+// wf_on_any_0: wf_on(A, empty) — the empty relation is well-founded
+opaque symbol wf_on_any_0 (A : τ ι) : π (wf_on A empty) ≔
 begin
   assume A;
-  rewrite wf_def;
+  rewrite wf_on_unfold;
   assume Z hZA hZne;
   // Z ≠ empty, so by foundation there exists x ∈ Z
   refine not_emptyE Z _ hZne _;
@@ -1385,12 +1385,12 @@ begin
     { assume hs; apply ∨ᵢ₂; apply ∨ᵢ₂; refine ∧ₑ₂ (hcond y hyA x hxA) hs } }
 end;
 
-// wf_on_ord_iso: wf(B,s) → f ∈ ord_iso(A,r,B,s) → wf(A,r)
+// wf_on_ord_iso: wf_on(B,s) → f ∈ ord_iso(A,r,B,s) → wf_on(A,r)
 opaque symbol wf_on_ord_iso (A r B s f : τ ι) :
-  π (wf B s) → π (f ∈ ord_iso A r B s) → π (wf A r) ≔
+  π (wf_on B s) → π (f ∈ ord_iso A r B s) → π (wf_on A r) ≔
 begin
   assume A r B s f hwf hf;
-  rewrite wf_def;
+  rewrite wf_on_unfold;
   assume Z hZA hZne;
   have hbij : π (f ∈ bij A B) { refine ord_iso_is_bij f A r B s hf };
   have hWB : π (RepFun Z (λ z, fapply f z) ⊆ B) {
@@ -1407,7 +1407,7 @@ begin
     refine ne_empty (RepFun Z (λ z2, fapply f z2)) (fapply f z) (RepFunI z Z (λ z2, fapply f z2) hzZ)
   };
   have hmin : π (Bex (RepFun Z (λ z, fapply f z)) (λ b0, Ball (RepFun Z (λ z, fapply f z)) (λ c, Pair c b0 ∉ s)))
-    { refine wfD B s hwf (RepFun Z (λ z, fapply f z)) hWB hWne };
+    { refine wf_onD B s hwf (RepFun Z (λ z, fapply f z)) hWB hWne };
   refine ∃ₑ hmin _; assume b0 hb0;
   have hb0W : π (b0 ∈ RepFun Z (λ z, fapply f z)) { refine ∧ₑ₁ hb0 };
   have hb0min : π (Ball (RepFun Z (λ z, fapply f z)) (λ c, Pair c b0 ∉ s)) { refine ∧ₑ₂ hb0 };
@@ -1433,7 +1433,7 @@ opaque symbol well_ord_ord_iso (A r B s f : τ ι) :
 begin
   assume A r B s f hwo hf;
   have htot : π (tot_ord B s) { refine ∧ₑ₁ (well_ordD B s hwo) };
-  have hwfB : π (wf B s) { refine ∧ₑ₂ (well_ordD B s hwo) };
+  have hwfB : π (wf_on B s) { refine ∧ₑ₂ (well_ordD B s hwo) };
   have hpoB : π (part_ord B s) { refine ∧ₑ₁ (tot_ordD B s htot) };
   have hlinB : π (linear B s) { refine ∧ₑ₂ (tot_ordD B s htot) };
   rewrite well_ord_def;
@@ -1456,10 +1456,10 @@ opaque symbol well_ord_iso_subset_lemma (A r f A2 y : τ ι) :
   π (Pair (fapply f y) y ∉ r) ≔
 begin
   assume A r f A2 y hwo hf hA2A hyA;
-  have hwfA : π (wf A r) { refine well_ord_is_wf A r hwo };
+  have hwfA : π (wf_on A r) { refine well_ord_is_wf A r hwo };
   have hbij : π (f ∈ bij A A2) { refine ord_iso_is_bij f A r A2 r hf };
   have hall : π (Ball A (λ z, Pair (fapply f z) z ∉ r)) {
-    refine wf_induct A r (λ z, Pair (fapply f z) z ∉ r) hwfA _;
+    refine wf_on_induct_ball A r (λ z, Pair (fapply f z) z ∉ r) hwfA _;
     assume z hzA hIH hcontra;
     have hfzA2 : π (fapply f z ∈ A2) { refine bij_apply f A A2 z hbij hzA };
     have hfzA : π (fapply f z ∈ A) { refine hA2A (fapply f z) hfzA2 };
@@ -1610,9 +1610,9 @@ opaque symbol well_ord_imp_ex1_first (A r B : τ ι) :
   π (`∃ (b : τ ι), first b B r ∧ (`∀ (c : τ ι), first c B r ⇒ c = b)) ≔
 begin
   assume A r B hwo hBA hBne;
-  have hwfA : π (wf A r) { refine well_ord_is_wf A r hwo };
+  have hwfA : π (wf_on A r) { refine well_ord_is_wf A r hwo };
   have hlin : π (linear A r) { refine well_ord_is_linear A r hwo };
-  have hmin : π (Bex B (λ x0, Ball B (λ y, Pair y x0 ∉ r))) { refine wfD A r hwfA B hBA hBne };
+  have hmin : π (Bex B (λ x0, Ball B (λ y, Pair y x0 ∉ r))) { refine wf_onD A r hwfA B hBA hBne };
   refine ∃ₑ hmin _;
   assume x0 hx0;
   have hx0B : π (x0 ∈ B) { refine ∧ₑ₁ hx0 };
@@ -1657,9 +1657,9 @@ end;
 // Section: Monotone map lemmas
 // ===========================================================================
 
-// mono_map_is_inj: linear(A,r) → wf(B,s) → f ∈ mono_map(A,r,B,s) → f ∈ inj(A,B)
+// mono_map_is_inj: linear(A,r) → wf_on(B,s) → f ∈ mono_map(A,r,B,s) → f ∈ inj(A,B)
 opaque symbol mono_map_is_inj (A r B s f : τ ι) :
-  π (linear A r) → π (wf B s) → π (f ∈ mono_map A r B s) →
+  π (linear A r) → π (wf_on B s) → π (f ∈ mono_map A r B s) →
   π (f ∈ inj A B) ≔
 begin
   assume A r B s f hlin hwf hf;
@@ -1899,17 +1899,17 @@ begin
     { refine ∧ₑ₂ (linear_Int_iff A r) (∧ₑ₂ (tot_ordD A r h)) } }
 end;
 
-// wf_on_Int_iff: wf(A, Int r (Sigma A (λ _, A))) ↔ wf(A, r)
+// wf_on_Int_iff: wf_on(A, Int r (Sigma A (λ _, A))) ↔ wf_on(A, r)
 opaque symbol wf_on_Int_iff (A r : τ ι) :
-  π (wf A (Int r (Sigma A (λ _, A))) ⇔ wf A r) ≔
+  π (wf_on A (Int r (Sigma A (λ _, A))) ⇔ wf_on A r) ≔
 begin
   assume A r;
   apply ∧ᵢ
   { assume hwf;
-    rewrite wf_def;
+    rewrite wf_on_unfold;
     assume Z hZA hZne;
     have hmin : π (Bex Z (λ x0, Ball Z (λ y, Pair y x0 ∉ Int r (Sigma A (λ _, A)))))
-      { refine wfD A (Int r (Sigma A (λ _, A))) hwf Z hZA hZne };
+      { refine wf_onD A (Int r (Sigma A (λ _, A))) hwf Z hZA hZne };
     refine ∃ₑ hmin _;
     assume x0 hx0;
     refine ∃ᵢ x0 _;
@@ -1924,10 +1924,10 @@ begin
     };
     refine hx0min y hyZ hyr2 }
   { assume hwf;
-    rewrite wf_def;
+    rewrite wf_on_unfold;
     assume Z hZA hZne;
     have hmin : π (Bex Z (λ x0, Ball Z (λ y, Pair y x0 ∉ r)))
-      { refine wfD A r hwf Z hZA hZne };
+      { refine wf_onD A r hwf Z hZA hZne };
     refine ∃ₑ hmin _;
     assume x0 hx0;
     refine ∃ᵢ x0 _;
@@ -2162,8 +2162,8 @@ begin
   assume f A r B s hwoA hwoB hf hcf;
   have hlinA : π (linear A r) { refine well_ord_is_linear A r hwoA };
   have hlinB : π (linear B s) { refine well_ord_is_linear B s hwoB };
-  have hwfA : π (wf A r) { refine well_ord_is_wf A r hwoA };
-  have hwfB : π (wf B s) { refine well_ord_is_wf B s hwoB };
+  have hwfA : π (wf_on A r) { refine well_ord_is_wf A r hwoA };
+  have hwfB : π (wf_on B s) { refine well_ord_is_wf B s hwoB };
   have hinj : π (f ∈ inj A B) { refine mono_map_is_inj A r B s f hlinA hwfB hf };
   have hcinj : π (converse f ∈ inj B A)
     { refine mono_map_is_inj B s A r (converse f) hlinB hwfA hcf };
@@ -2802,12 +2802,12 @@ begin
       have hzE : π (z ∈ empty) { refine ind_eq (eq_sym hde) (λ w, z ∈ w) hzD };
       refine ⊥ₑ (emptyE z hzE) } }
   { assume hne;
-    have hwf : π (wf A r) { refine well_ord_is_wf A r hwoA };
+    have hwf : π (wf_on A r) { refine well_ord_is_wf A r hwoA };
     have hDsub : π (Diff A (domain (ord_iso_map A r B s)) ⊆ A)
       { assume z hz; refine DiffD1 z A (domain (ord_iso_map A r B s)) hz };
     have hmin : π (Bex (Diff A (domain (ord_iso_map A r B s)))
         (λ a, Ball (Diff A (domain (ord_iso_map A r B s))) (λ z, Pair z a ∉ r)))
-      { refine wfD A r hwf (Diff A (domain (ord_iso_map A r B s))) hDsub hne };
+      { refine wf_onD A r hwf (Diff A (domain (ord_iso_map A r B s))) hDsub hne };
     refine ∃ₑ hmin _;
     assume a ha;
     have haD : π (a ∈ Diff A (domain (ord_iso_map A r B s))) { refine ∧ₑ₁ ha };
@@ -2929,7 +2929,7 @@ begin
         { refine rangeI x y (ord_iso_map A r B s) hmem };
       have hyP : π (y ∈ pred B y s) { refine ind_eq (eq_sym hry) (λ w, y ∈ w) hyr };
       have hyy : π (Pair y y ∈ s) { refine ∧ₑ₁ (∧ₑ₁ (pred_iff y B y s) hyP) };
-      have hwfB : π (wf B s) { refine well_ord_is_wf B s hwoB };
+      have hwfB : π (wf_on B s) { refine well_ord_is_wf B s hwoB };
       refine ⊥ₑ (wf_not_refl B s y hwfB hyB hyy) } }
 end;
 

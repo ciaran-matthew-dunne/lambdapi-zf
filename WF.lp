@@ -1,40 +1,112 @@
-// WF: Well-founded relations and well-founded induction
+// WF: well-founded relations, well-founded induction and recursion
 //
-// Isabelle source: WF.thy
-// Defines: wf (well-foundedness predicate)
-// Proves: wf_induct, wf_trancl
+// Isabelle source: WF.thy. wf(r) and wf[A](r) = wf_on(A,r) ≡ wf(r ∩ A*A) are
+// Isabelle's definitions verbatim; wf_on_unfold gives the "every nonempty
+// Z ⊆ A has an r-minimal element" reading.
 
 require open ZF.ZF_Base ZF.upair ZF.pair ZF.Fixedpt ZF.Trancl ZF.func;
 
 // ===========================================================================
-// Well-foundedness
+// Well-foundedness: wf(r) (Isabelle WF.thy)
 // ===========================================================================
 
-// wf(A, r): r is well-founded on A
-// Every nonempty subset of A has an r-minimal element
-constant symbol wf (A r : τ ι) : Prop;
-constant symbol wf_def (A r : τ ι) :
-  π (wf A r = (`∀ (Z : τ ι), Z ⊆ A ⇒ Z ≠ empty ⇒
-    Bex Z (λ x, Ball Z (λ y, Pair y x ∉ r))));
+// wf(r) ≡ ∀Z. Z=0 ∨ (∃x∈Z. ∀y. ⟨y,x⟩:r ⟶ ¬ y ∈ Z)
+constant symbol wf (r : τ ι) : Prop;
+constant symbol wf_def (r : τ ι) :
+  π (wf r =
+     (`∀ (Z : τ ι), Z = empty ∨ Bex Z (λ x, `∀ (y : τ ι), Pair y x ∈ r ⇒ y ∉ Z)));
 
 // wfD: unfold wf into its minimal-element characterization
-opaque symbol wfD (A r : τ ι) :
-  π (wf A r) →
+opaque symbol wfD (r : τ ι) :
+  π (wf r) →
+  π (`∀ (Z : τ ι), Z = empty ∨ Bex Z (λ x, `∀ (y : τ ι), Pair y x ∈ r ⇒ y ∉ Z)) ≔
+begin
+  assume r h;
+  refine ind_eq (eq_sym (wf_def r)) (λ p, p) h
+end;
+
+// ===========================================================================
+// Well-foundedness on a set: wf[A](r)
+// ===========================================================================
+
+// wf_on(A,r) ≡ wf(r ∩ A*A)   (Isabelle notation wf[A](r))
+constant symbol wf_on (A r : τ ι) : Prop;
+constant symbol wf_on_def (A r : τ ι) :
+  π (wf_on A r = wf (Int r (Sigma A (λ _, A))));
+
+// Port helper: wf[A](r) as "every nonempty Z ⊆ A has an r-minimal element".
+private opaque symbol Sigma_sq_pairD_h (y x A : τ ι) :
+  π (Pair y x ∈ Sigma A (λ _, A)) → π (y ∈ A ∧ x ∈ A) ≔
+begin
+  assume y x A h;
+  refine ∃ₑ (SigmaE (Pair y x) A (λ _, A) h) _; assume u hu;
+  refine ∃ₑ (∧ₑ₂ hu) _; assume v hv;
+  refine ∧ᵢ (ind_eq (Pair_inject1 y x u v (∧ₑ₂ hv)) (λ w, w ∈ A) (∧ₑ₁ hu))
+            (ind_eq (Pair_inject2 y x u v (∧ₑ₂ hv)) (λ w, w ∈ A) (∧ₑ₁ hv))
+end;
+
+opaque symbol wf_on_unfold (A r : τ ι) :
+  π (wf_on A r = (`∀ (Z : τ ι), Z ⊆ A ⇒ Z ≠ empty ⇒
+    Bex Z (λ x, Ball Z (λ y, Pair y x ∉ r)))) ≔
+begin
+  assume A r;
+  refine propExt _ _ _ _
+  { assume h Z hZA hZne;
+    have hw : π (wf (Int r (Sigma A (λ _, A))))
+      { refine ind_eq (eq_sym (wf_on_def A r)) (λ p, p) h };
+    refine ∨ₑ (wfD (Int r (Sigma A (λ _, A))) hw Z) _ _
+    { assume hZ0; refine ⊥ₑ (hZne hZ0) }
+    { assume hb;
+      refine ∃ₑ hb _; assume x hx;
+      refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) _);
+      assume y hy hyx;
+      refine (∧ₑ₂ hx) y (IntI (Pair y x) r (Sigma A (λ _, A)) hyx
+        (SigmaI y x A (λ _, A) (hZA y hy) (hZA x (∧ₑ₁ hx)))) hy } }
+  { assume h;
+    rewrite wf_on_def;
+    rewrite wf_def;
+    assume Z;
+    refine ∨ₑ (em (Int Z A = empty)) _ _
+    { assume hZA0;
+      refine ∨ₑ (em (Z = empty)) _ _
+      { assume hZ; refine ∨ᵢ₁ hZ }
+      { assume hZne;
+        refine not_emptyE Z _ hZne _;
+        assume x hx;
+        refine ∨ᵢ₂ (∃ᵢ x (∧ᵢ hx _));
+        assume y hyR hyZ;
+        have hxA : π (x ∈ A)
+          { refine ∧ₑ₂ (Sigma_sq_pairD_h y x A (IntD2 (Pair y x) r (Sigma A (λ _, A)) hyR)) };
+        refine equals0D (Int Z A) x hZA0 (IntI x Z A hx hxA) } }
+    { assume hne;
+      refine ∨ᵢ₂ _;
+      refine ∃ₑ (h (Int Z A) (λ w hw, IntD2 w Z A hw) hne) _;
+      assume x hx;
+      refine ∃ᵢ x (∧ᵢ (IntD1 x Z A (∧ₑ₁ hx)) _);
+      assume y hyR hyZ;
+      have hyA : π (y ∈ A)
+        { refine ∧ₑ₁ (Sigma_sq_pairD_h y x A (IntD2 (Pair y x) r (Sigma A (λ _, A)) hyR)) };
+      refine (∧ₑ₂ hx) y (IntI y Z A hyZ hyA) (IntD1 (Pair y x) r (Sigma A (λ _, A)) hyR) } }
+end;
+
+// wf_onD: unfold wf[A](r) into its minimal-element characterization (port helper)
+opaque symbol wf_onD (A r : τ ι) :
+  π (wf_on A r) →
   π (`∀ (Z : τ ι), Z ⊆ A ⇒ Z ≠ empty ⇒
     Bex Z (λ x, Ball Z (λ y, Pair y x ∉ r))) ≔
 begin
   assume A r h;
-  refine ind_eq (eq_sym (wf_def A r)) (λ p, p) h
+  refine ind_eq (eq_sym (wf_on_unfold A r)) (λ p, p) h
 end;
 
 // ===========================================================================
 // Well-founded induction
 // ===========================================================================
 
-// wf_induct: if r is well-founded on A, and P holds for a whenever
+// wf_on_induct_ball: if r is well-founded on A, and P holds for a whenever
 // P holds for all r-predecessors of a, then P holds for all of A
-opaque symbol wf_induct (A r : τ ι) (P : τ ι → Prop) :
-  π (wf A r) →
+opaque symbol wf_on_induct_ball (A r : τ ι) (P : τ ι → Prop) :
+  π (wf_on A r) →
   π (Ball A (λ x, Ball A (λ y, Pair y x ∈ r ⇒ P y) ⇒ P x)) →
   π (Ball A (λ x, P x)) ≔
 begin
@@ -66,9 +138,9 @@ begin
     assume x hx;
     refine CollectD1 x A (λ x, ¬ P x) hx
   };
-  // By wf, bad has an r-minimal element x₀
+  // By wf_on, bad has an r-minimal element x₀
   have hmin : π (Bex (Collect A (λ x, ¬ P x)) (λ x, Ball (Collect A (λ x, ¬ P x)) (λ y, Pair y x ∉ r))) {
-    refine wfD A r hwf (Collect A (λ x, ¬ P x)) hbad_sub hbad_nonempty
+    refine wf_onD A r hwf (Collect A (λ x, ¬ P x)) hbad_sub hbad_nonempty
   };
   // Extract x₀
   refine ∃ₑ hmin _;
@@ -105,10 +177,10 @@ end;
 // ∈ is well-founded (every nonempty set has an ∈-minimal element)
 // This follows directly from the foundation axiom
 opaque symbol wf_mem (A : τ ι) :
-  π (wf A (Collect (Sigma A (λ _, A)) (λ p, fst p ∈ snd p))) ≔
+  π (wf_on A (Collect (Sigma A (λ _, A)) (λ p, fst p ∈ snd p))) ≔
 begin
   assume A;
-  rewrite wf_def;
+  rewrite wf_on_unfold;
   assume Z hZA hZne;
   // Apply foundation to Z
   have hfound : π (Z = empty ∨ Bex Z (λ x, Ball x (λ y, y ∉ Z)))
@@ -169,20 +241,20 @@ begin
 end;
 
 // Downward closure: r-predecessors of elements of A are in A
-// This is needed for wf_trancl (corresponds to Isabelle's r-``A ⊆ A)
+// This is needed for wf_on_trancl_dc (corresponds to Isabelle's r-``A ⊆ A)
 // dc A r means: ∀y x. x ∈ A → Pair(y,x) ∈ r → y ∈ A
 symbol dc (A r : τ ι) : Prop ≔
   `∀ (y : τ ι), `∀ (x : τ ι), x ∈ A ⇒ Pair y x ∈ r ⇒ y ∈ A;
 
-opaque symbol wf_trancl (A r : τ ι) :
-  π (wf A r) → π (dc A r) → π (wf A (trancl r)) ≔
+opaque symbol wf_on_trancl_dc (A r : τ ι) :
+  π (wf_on A r) → π (dc A r) → π (wf_on A (trancl r)) ≔
 begin
   assume A r hwf hdc;
-  // Goal: wf A (trancl r)
+  // Goal: wf_on A (trancl r)
   // i.e., ∀Z. Z ⊆ A → Z ≠ empty → Bex Z (λ x₀, Ball Z (λ y, Pair y x₀ ∉ trancl r))
-  rewrite wf_def;
+  rewrite wf_on_unfold;
   assume Z hZA hZne;
-  // Step 1: By wf_induct, prove Ball A (λ x, Q x) where
+  // Step 1: By wf_on_induct_ball, prove Ball A (λ x, Q x) where
   // Q(x) = ∀z∈A. Pair(z,x) ∈ trancl(r) → z ∈ Z → CONCL
   // where CONCL = Bex Z (λ x₀, Ball Z (λ y, Pair y x₀ ∉ trancl r))
   have hind_step : π (Ball A (λ x, Ball A (λ y, Pair y x ∈ r ⇒
@@ -256,16 +328,16 @@ begin
       // Q(m) with z: z ∈ A, Pair(z,m) ∈ trancl, z ∈ Z → CONCL
       refine hQm z hzA hzmtc hzZ }
   };
-  // Apply wf_induct to get Ball A Q
+  // Apply wf_on_induct_ball to get Ball A Q
   have hQ : π (Ball A (λ x, Ball A (λ z, Pair z x ∈ trancl r ⇒ z ∈ Z ⇒
       Bex Z (λ x0, Ball Z (λ w, Pair w x0 ∉ trancl r)))))
-    { refine wf_induct A r
+    { refine wf_on_induct_ball A r
         (λ x, Ball A (λ z, Pair z x ∈ trancl r ⇒ z ∈ Z ⇒
           Bex Z (λ x0, Ball Z (λ w, Pair w x0 ∉ trancl r))))
         hwf hind_step };
-  // Step 2: Get the r-minimal element of Z using wf(A,r)
+  // Step 2: Get the r-minimal element of Z using wf_on(A,r)
   have hmin : π (Bex Z (λ x0, Ball Z (λ y, Pair y x0 ∉ r)))
-    { refine wfD A r hwf Z hZA hZne };
+    { refine wf_onD A r hwf Z hZA hZne };
   refine ∃ₑ hmin _;
   assume a0 ha0;
   have ha0Z : π (a0 ∈ Z) { refine ∧ₑ₁ ha0 };
@@ -291,33 +363,13 @@ begin
     refine hnCONCL hCONCL }
 end;
 
-// ===========================================================================
-// Global well-foundedness (Isabelle's wf(r))
-// ===========================================================================
-
-// wf_global(r): every nonempty set has an r-minimal element
-// This is the Isabelle definition: ∀Z. Z = 0 ∨ (∃x∈Z. ∀y. ⟨y,x⟩∈r → y ∉ Z)
-constant symbol wf_global (r : τ ι) : Prop;
-constant symbol wf_global_def (r : τ ι) :
-  π (wf_global r =
-     (`∀ (Z : τ ι), Z = empty ∨ Bex Z (λ x, `∀ (y : τ ι), Pair y x ∈ r ⇒ y ∉ Z)));
-
-// wf_globalD: unfold wf_global into its minimal-element characterization
-opaque symbol wf_globalD (r : τ ι) :
-  π (wf_global r) →
-  π (`∀ (Z : τ ι), Z = empty ∨ Bex Z (λ x, `∀ (y : τ ι), Pair y x ∈ r ⇒ y ∉ Z)) ≔
-begin
-  assume r h;
-  refine ind_eq (eq_sym (wf_global_def r)) (λ p, p) h
-end;
-
 // ---------------------------------------------------------------------------
-// wf_global_induct: unrestricted well-founded induction
-// wf_global(r) → (∀x. (∀y. Pair(y,x) ∈ r → P(y)) → P(x)) → P(a)
+// wf_induct: unrestricted well-founded induction
+// wf(r) → (∀x. (∀y. Pair(y,x) ∈ r → P(y)) → P(x)) → P(a)
 // ---------------------------------------------------------------------------
 
-opaque symbol wf_global_induct (r : τ ι) (P : τ ι → Prop) (a : τ ι) :
-  π (wf_global r) →
+opaque symbol wf_induct (r : τ ι) (P : τ ι → Prop) (a : τ ι) :
+  π (wf r) →
   π (`∀ (x : τ ι), (`∀ (y : τ ι), Pair y x ∈ r ⇒ P y) ⇒ P x) →
   π (P a) ≔
 begin
@@ -335,7 +387,7 @@ begin
   have hwfZ : π (Collect (cons a (domain r)) (λ z, ¬ P z) = empty ∨
     Bex (Collect (cons a (domain r)) (λ z, ¬ P z))
       (λ x, `∀ (y : τ ι), Pair y x ∈ r ⇒ y ∉ Collect (cons a (domain r)) (λ z, ¬ P z)))
-    { refine wf_globalD r hwf (Collect (cons a (domain r)) (λ z, ¬ P z)) };
+    { refine wfD r hwf (Collect (cons a (domain r)) (λ z, ¬ P z)) };
   refine ∨ₑ hwfZ _ _
   { assume heq; refine hZne heq }
   { assume hbex;
@@ -367,27 +419,27 @@ begin
 end;
 
 // ---------------------------------------------------------------------------
-// wf_global_trancl: wf_global(r) → wf_global(trancl(r))
+// wf_trancl: wf(r) → wf(trancl(r))
 // ---------------------------------------------------------------------------
-// Uses the same strategy as wf_trancl: strengthen the induction hypothesis.
+// Uses the same strategy as wf_on_trancl_dc: strengthen the induction hypothesis.
 // Q(x) = ∀z. Pair(z,x)∈r⁺ → z∈Z → CONCL
 
-opaque symbol wf_global_trancl (r : τ ι) :
-  π (wf_global r) → π (wf_global (trancl r)) ≔
+opaque symbol wf_trancl (r : τ ι) :
+  π (wf r) → π (wf (trancl r)) ≔
 begin
   assume r hwf;
-  rewrite wf_global_def;
+  rewrite wf_def;
   assume Z;
   refine ∨ₑ (em (Z = empty)) _ _
   { assume heq; refine ∨ᵢ₁ heq }
   { assume hne;
     refine ∨ᵢ₂ _;
-    // Strategy (same as wf_trancl): prove the stronger predicate
+    // Strategy (same as wf_on_trancl_dc): prove the stronger predicate
     // Q(x) = ∀z. Pair(z,x) ∈ trancl(r) → z ∈ Z → CONCL
     // where CONCL = Bex Z (λ x₀, ∀y. Pair(y,x₀) ∈ trancl(r) → y ∉ Z)
-    // via wf_global_induct on r.
+    // via wf_induct on r.
 
-    // Step 1: Prove the inductive step for Q using wf_global_induct.
+    // Step 1: Prove the inductive step for Q using wf_induct.
     // For each x, given IH: ∀m. Pair(m,x)∈r → Q(m), prove Q(x).
     // Q(x): given z with Pair(z,x) ∈ trancl(r) and z ∈ Z, prove CONCL.
     // Decompose Pair(z,x) ∈ trancl(r) = rcomp(r, rtrancl(r)):
@@ -397,7 +449,7 @@ begin
     //   - id_rel: z = m. By EM either z is trancl-minimal or not.
     //   - trancl: Pair(z,m) ∈ trancl(r). Apply Q(m) with z directly.
 
-    // First, prove Q for ALL x using wf_global_induct.
+    // First, prove Q for ALL x using wf_induct.
     // We'll instantiate it for specific x values later.
     have hind_step :
       π (`∀ (x : τ ι),
@@ -464,19 +516,19 @@ begin
         refine hQm z hzmtc hzZ }
     };
 
-    // Step 2: Get Q(x) for all x via wf_global_induct
+    // Step 2: Get Q(x) for all x via wf_induct
     // Q(x) = ∀z. Pair(z,x) ∈ trancl(r) → z ∈ Z → CONCL
     have hQ : π (`∀ (x : τ ι), `∀ (z : τ ι), Pair z x ∈ trancl r ⇒ z ∈ Z ⇒
         Bex Z (λ x0, `∀ (w : τ ι), Pair w x0 ∈ trancl r ⇒ w ∉ Z))
       { assume x;
-        refine wf_global_induct r
+        refine wf_induct r
           (λ x, `∀ (z : τ ι), Pair z x ∈ trancl r ⇒ z ∈ Z ⇒
             Bex Z (λ x0, `∀ (w : τ ι), Pair w x0 ∈ trancl r ⇒ w ∉ Z))
           x hwf hind_step };
 
-    // Step 3: Get the r-minimal element of Z using wf_global(r)
+    // Step 3: Get the r-minimal element of Z using wf(r)
     have hwfZr : π (Z = empty ∨ Bex Z (λ x, `∀ (y : τ ι), Pair y x ∈ r ⇒ y ∉ Z))
-      { refine wf_globalD r hwf Z };
+      { refine wfD r hwf Z };
     refine ∨ₑ hwfZr _ _
     { assume heq; apply ⊥ₑ; refine hne heq }
     { assume hrmin;
@@ -600,29 +652,29 @@ end;
 // Helper: if f is a function and Pair(y,z) ∈ f, then z = fapply(f,y)
 // (This is just function_apply_equality rephrased)
 
-// is_recfun_equal: wf_global(r) → trans(r) → is_recfun(r,a,H,f) → is_recfun(r,b,H,g)
+// is_recfun_equal: wf(r) → trans(r) → is_recfun(r,a,H,f) → is_recfun(r,b,H,g)
 //   → Pair(x,a) ∈ r → Pair(x,b) ∈ r → fapply(f,x) = fapply(g,x)
 opaque symbol is_recfun_equal (r : τ ι) (H : τ ι → τ ι → τ ι)
   (a b : τ ι) (f g : τ ι) :
-  π (wf_global r) →
+  π (wf r) →
   π (trans r) →
   π (is_recfun r a H f) →
   π (is_recfun r b H g) →
   π (Ball (vimage_singleton r a) (λ x, Pair x b ∈ r ⇒ fapply f x = fapply g x)) ≔
 begin
   assume r H a b f g hwf htr hrf hrg;
-  // We prove this by wf_global_induct on x.
+  // We prove this by wf_induct on x.
   // P(x) = x ∈ r⁻¹{a} → Pair(x,b) ∈ r → fapply(f,x) = fapply(g,x)
-  // But wf_global_induct gives P for all x, so we apply it with the right predicate.
+  // But wf_induct gives P for all x, so we apply it with the right predicate.
 
   // For each x ∈ vimage_singleton r a with Pair(x,b) ∈ r,
-  // we use wf_global_induct to show fapply(f,x) = fapply(g,x).
+  // we use wf_induct to show fapply(f,x) = fapply(g,x).
   assume x hxa hxb;
   // hxa : x ∈ vimage_singleton r a, i.e., Pair(x,a) ∈ r
   have hxar : π (Pair x a ∈ r) { refine vimage_singletonD x a r hxa };
-  // Apply wf_global_induct on x with predicate:
+  // Apply wf_induct on x with predicate:
   // P(y) = Pair(y,a) ∈ r → Pair(y,b) ∈ r → fapply(f,y) = fapply(g,y)
-  refine wf_global_induct r
+  refine wf_induct r
     (λ y, Pair y a ∈ r ⇒ Pair y b ∈ r ⇒ fapply f y = fapply g y)
     x hwf _ hxar hxb;
   // Inductive step: assume IH for all r-predecessors of y
@@ -719,7 +771,7 @@ end;
 
 opaque symbol is_recfun_cut (r : τ ι) (H : τ ι → τ ι → τ ι)
   (a b : τ ι) (f g : τ ι) :
-  π (wf_global r) →
+  π (wf r) →
   π (trans r) →
   π (is_recfun r a H f) →
   π (is_recfun r b H g) →
@@ -815,7 +867,7 @@ end;
 
 opaque symbol is_recfun_functional (r : τ ι) (H : τ ι → τ ι → τ ι)
   (a : τ ι) (f g : τ ι) :
-  π (wf_global r) →
+  π (wf r) →
   π (trans r) →
   π (is_recfun r a H f) →
   π (is_recfun r a H g) →
@@ -863,12 +915,12 @@ begin
 end;
 
 // ===========================================================================
-// the_recfun_eq: is_recfun(r,a,H,f) → wf_global(r) → trans(r) → the_recfun(r,a,H) = f
+// the_recfun_eq: is_recfun(r,a,H,f) → wf(r) → trans(r) → the_recfun(r,a,H) = f
 // ===========================================================================
 
 opaque symbol the_recfun_eq (r a : τ ι) (H : τ ι → τ ι → τ ι) (f : τ ι) :
   π (is_recfun r a H f) →
-  π (wf_global r) →
+  π (wf r) →
   π (trans r) →
   π (the_recfun r a H = f) ≔
 begin
@@ -887,7 +939,7 @@ end;
 
 opaque symbol is_the_recfun (r a : τ ι) (H : τ ι → τ ι → τ ι) (f : τ ι) :
   π (is_recfun r a H f) →
-  π (wf_global r) →
+  π (wf r) →
   π (trans r) →
   π (is_recfun r a H (the_recfun r a H)) ≔
 begin
@@ -899,17 +951,17 @@ end;
 
 // ===========================================================================
 // unfold_the_recfun: the main existence theorem
-// wf_global(r) → trans(r) → is_recfun(r,a,H,the_recfun(r,a,H))
+// wf(r) → trans(r) → is_recfun(r,a,H,the_recfun(r,a,H))
 // ===========================================================================
 
 opaque symbol unfold_the_recfun (r a : τ ι) (H : τ ι → τ ι → τ ι) :
-  π (wf_global r) →
+  π (wf r) →
   π (trans r) →
   π (is_recfun r a H (the_recfun r a H)) ≔
 begin
   assume r a H hwf htr;
-  // By wf_global_induct on a with P(a) = is_recfun(r,a,H,the_recfun(r,a,H))
-  refine wf_global_induct r
+  // By wf_induct on a with P(a) = is_recfun(r,a,H,the_recfun(r,a,H))
+  refine wf_induct r
     (λ a, is_recfun r a H (the_recfun r a H))
     a hwf _;
   // Inductive step: for all x, (∀y. Pair(y,x)∈r → P(y)) → P(x)
@@ -1021,7 +1073,7 @@ end;
 // ===========================================================================
 
 opaque symbol the_recfun_cut2 (r a b : τ ι) (H : τ ι → τ ι → τ ι) :
-  π (wf_global r) →
+  π (wf r) →
   π (trans r) →
   π (Pair b a ∈ r) →
   π (restrict (the_recfun r a H) (vimage_singleton r b) = the_recfun r b H) ≔
@@ -1036,7 +1088,7 @@ end;
 // ===========================================================================
 
 opaque symbol wftrec_eq (r a : τ ι) (H : τ ι → τ ι → τ ι) :
-  π (wf_global r) →
+  π (wf r) →
   π (trans r) →
   π (wftrec r a H = H a (Lambda (vimage_singleton r a) (λ x, wftrec r x H))) ≔
 begin
@@ -1087,15 +1139,15 @@ begin
 end;
 
 opaque symbol wfrec_eq (r a : τ ι) (H : τ ι → τ ι → τ ι) :
-  π (wf_global r) →
+  π (wf r) →
   π (wfrec r a H = H a (Lambda (vimage_singleton r a) (λ x, wfrec r x H))) ≔
 begin
   assume r a H hwf;
   // wfrec(r,a,H) = wftrec(trancl(r), a, λ x f. H(x, restrict(f, r⁻¹{x})))
-  // By wftrec_eq (with wf_global_trancl + trans_trancl):
+  // By wftrec_eq (with wf_trancl + trans_trancl):
   // = (λ x f. H(x, restrict(f, r⁻¹{x})))(a, Lambda(trancl(r)⁻¹{a}, λ x. wftrec(trancl(r), x, ...)))
   // = H(a, restrict(Lambda(trancl(r)⁻¹{a}, λ x. wftrec(trancl(r), x, ...)), r⁻¹{a}))
-  have hwf_tc : π (wf_global (trancl r)) { refine wf_global_trancl r hwf };
+  have hwf_tc : π (wf (trancl r)) { refine wf_trancl r hwf };
   have htr_tc : π (trans (trancl r)) { refine trans_trancl r };
   have hstep : π (wftrec (trancl r) a (λ x f, H x (restrict f (vimage_singleton r x))) =
     (λ x f, H x (restrict f (vimage_singleton r x))) a
@@ -1169,21 +1221,21 @@ begin
 end;
 
 // ===========================================================================
-// Conversions between global wf (wf_global) and bounded wf (wf A r)
-//   (from WF.thy: wf_imp_wf_on, wf_subset (global), wf_on_field_imp_wf,
+// Conversions between global wf_on (wf) and bounded wf_on (wf_on A r)
+//   (from WF.thy: wf_imp_wf_on, wf_on_subset_A (global), wf_on_field_imp_wf,
 //    wf_iff_wf_on_field)
 // ===========================================================================
 
-// wf_imp_wf_on: wf(r) → wf[A](r).  The global minimal element of any nonempty
+// wf_imp_wf_on: wf_on(r) → wf_on[A](r).  The global minimal element of any nonempty
 // Z ⊆ A is, in particular, a bounded minimal element.
 opaque symbol wf_imp_wf_on (A r : τ ι) :
-  π (wf_global r) → π (wf A r) ≔
+  π (wf r) → π (wf_on A r) ≔
 begin
   assume A r hwf;
-  rewrite wf_def;
+  rewrite wf_on_unfold;
   assume Z hZA hZne;
   have hcase : π (Z = empty ∨ Bex Z (λ x, `∀ (y : τ ι), Pair y x ∈ r ⇒ y ∉ Z))
-    { refine wf_globalD r hwf Z };
+    { refine wfD r hwf Z };
   refine ∨ₑ hcase _ _
   { assume h; refine ⊥ₑ (hZne h) }
   { assume hex;
@@ -1193,16 +1245,16 @@ begin
     refine (∧ₑ₂ hx) y hyr hyZ }
 end;
 
-// wf_global_subset (Isabelle's wf_subset on the relation): wf(s) → r ⊆ s → wf(r).
+// wf_subset (Isabelle's wf_on_subset_A on the relation): wf_on(s) → r ⊆ s → wf_on(r).
 // The same minimal element witnesses for the smaller relation.
-opaque symbol wf_global_subset (s r : τ ι) :
-  π (wf_global s) → π (r ⊆ s) → π (wf_global r) ≔
+opaque symbol wf_subset (s r : τ ι) :
+  π (wf s) → π (r ⊆ s) → π (wf r) ≔
 begin
   assume s r hwf hsub;
-  rewrite wf_global_def;
+  rewrite wf_def;
   assume Z;
   have hcase : π (Z = empty ∨ Bex Z (λ x, `∀ (y : τ ι), Pair y x ∈ s ⇒ y ∉ Z))
-    { refine wf_globalD s hwf Z };
+    { refine wfD s hwf Z };
   refine ∨ₑ hcase _ _
   { assume h; refine ∨ᵢ₁ h }
   { assume hex;
@@ -1213,14 +1265,14 @@ begin
     refine (∧ₑ₂ hx) y (hsub (Pair y x) hyr) }
 end;
 
-// wf_on_field_imp_wf: wf[field(r)](r) → wf(r).  A global minimal element of a
+// wf_on_field_imp_wf: wf_on[field(r)](r) → wf_on(r).  A global minimal element of a
 // nonempty Z comes either from Z ∩ field(r) (bounded minimal there), or — if
 // Z ∩ field(r) = 0 — from any element of Z (no r-edge can touch it).
 opaque symbol wf_on_field_imp_wf (r : τ ι) :
-  π (wf (field r) r) → π (wf_global r) ≔
+  π (wf_on (field r) r) → π (wf r) ≔
 begin
   assume r hwf;
-  rewrite wf_global_def;
+  rewrite wf_def;
   assume Z;
   refine ∨ₑ (em (Z = empty)) _ _
   { assume h; refine ∨ᵢ₁ h }
@@ -1240,7 +1292,7 @@ begin
         { assume w hw; refine IntD2 w Z (field r) hw };
       have hmin : π (Bex (Int Z (field r))
                        (λ x, Ball (Int Z (field r)) (λ y, Pair y x ∉ r)))
-        { refine wfD (field r) r hwf (Int Z (field r)) hZ'sub hIntne };
+        { refine wf_onD (field r) r hwf (Int Z (field r)) hZ'sub hIntne };
       refine ∃ₑ hmin _; assume x hx;
       have hxmin : π (Ball (Int Z (field r)) (λ y, Pair y x ∉ r)) { refine ∧ₑ₂ hx };
       have hxZ : π (x ∈ Z) { refine IntD1 x Z (field r) (∧ₑ₁ hx) };
@@ -1250,9 +1302,9 @@ begin
       refine hxmin y (IntI y Z (field r) hyZ hyfield) hyr } }
 end;
 
-// wf_iff_wf_on_field: wf(r) ⟷ wf[field(r)](r).
+// wf_iff_wf_on_field: wf_on(r) ⟷ wf_on[field(r)](r).
 opaque symbol wf_iff_wf_on_field (r : τ ι) :
-  π (wf_global r ⇔ wf (field r) r) ≔
+  π (wf r ⇔ wf_on (field r) r) ≔
 begin
   assume r;
   apply ∧ᵢ
@@ -1260,16 +1312,16 @@ begin
   { assume h; refine wf_on_field_imp_wf r h }
 end;
 
-// wf_on_imp_wf_Int: wf[A](r) → wf(r ∩ A×A).  In Isabelle wf[A](r) IS
-// wf(r ∩ A×A) by definition (wf_on_def); here the bounded form is primitive,
+// wf_on_imp_wf_Int: wf_on[A](r) → wf_on(r ∩ A×A).  In Isabelle wf_on[A](r) IS
+// wf_on(r ∩ A×A) by definition (wf_on_def); here the bounded form is primitive,
 // so the bridge is a lemma.  A global minimal element of nonempty Z: if
 // Z ∩ A = 0, any u ∈ Z works (an (r ∩ A×A)-edge into u would force u ∈ A);
 // otherwise the bounded minimal element of Z ∩ A works.
 opaque symbol wf_on_imp_wf_Int (A r : τ ι) :
-  π (wf A r) → π (wf_global (Int r (Sigma A (λ _, A)))) ≔
+  π (wf_on A r) → π (wf (Int r (Sigma A (λ _, A)))) ≔
 begin
   assume A r hwf;
-  rewrite wf_global_def;
+  rewrite wf_def;
   assume Z;
   refine ∨ₑ (em (Z = empty)) _ _
   { assume h; refine ∨ᵢ₁ h }
@@ -1290,7 +1342,7 @@ begin
     { assume hIntne;
       have hsub : π (Int Z A ⊆ A) { assume w hw; refine IntD2 w Z A hw };
       have hmin : π (Bex (Int Z A) (λ x, Ball (Int Z A) (λ y, Pair y x ∉ r)))
-        { refine wfD A r hwf (Int Z A) hsub hIntne };
+        { refine wf_onD A r hwf (Int Z A) hsub hIntne };
       refine ∃ₑ hmin _; assume x hx;
       refine ∃ᵢ x (∧ᵢ (IntD1 x Z A (∧ₑ₁ hx)) _);
       assume y hyR hyZ;

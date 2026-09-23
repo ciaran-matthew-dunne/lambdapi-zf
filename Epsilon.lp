@@ -171,9 +171,9 @@ opaque symbol eclose_induct (A a : τ ι) (P : τ ι → Prop) :
 begin
   assume A a P ha Hstep;
   have hTK : π (Transset (eclose A)) { refine Transset_eclose A };
-  have hwf : π (wf_global (Memrel (eclose A))) { refine wf_Memrel (eclose A) };
+  have hwf : π (wf (Memrel (eclose A))) { refine wf_Memrel (eclose A) };
   have hPa : π (a ∈ eclose A ⇒ P a) {
-    refine wf_global_induct (Memrel (eclose A)) (λ x, x ∈ eclose A ⇒ P x) a hwf _;
+    refine wf_induct (Memrel (eclose A)) (λ x, x ∈ eclose A ⇒ P x) a hwf _;
     assume x IH hxK;
     refine Hstep x hxK _;
     assume y hyx;

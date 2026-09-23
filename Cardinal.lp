@@ -2800,7 +2800,7 @@ begin
 end;
 
 opaque symbol nat_wf_on_converse_Memrel (n : τ ι) :
-  π (n ∈ omega) → π (wf n (converse (Memrel n))) ≔
+  π (n ∈ omega) → π (wf_on n (converse (Memrel n))) ≔
 begin
   assume n hn;
   // maximal-element form: every nonempty Z ⊆ n has an element in no other
@@ -2832,7 +2832,7 @@ begin
                 refine ⊥ₑ (hnmZ (ind_eq (eq_sym he) (λ w, w ∈ Z) hz)) }
               { assume h; refine h } };
           refine IH Z hZm hZne } } };
-  rewrite wf_def;
+  rewrite wf_on_unfold;
   assume Z hZsub hZne;
   refine ∃ₑ (bspec omega (λ m, `∀ (Z2 : τ ι), Z2 ⊆ m ⇒ Z2 ≠ empty ⇒
       Bex Z2 (λ x0, Ball Z2 (λ y, x0 ∉ y))) n hall hn Z hZsub hZne) _;

@@ -838,7 +838,7 @@ begin
   assume next S hinc;
   refine well_ordI (TFin S next) (Subset_rel (TFin S next)) _ _
   { // well-foundedness: ⋂Z is a minimal element of any nonempty Z
-    rewrite wf_def;
+    rewrite wf_on_unfold;
     assume Z hZsub hZne;
     refine not_emptyE Z
       (Bex Z (λ x, Ball Z (λ y, Pair y x ∉ Subset_rel (TFin S next)))) hZne _;

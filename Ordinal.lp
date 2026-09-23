@@ -1056,10 +1056,10 @@ end;
 // This is just the foundation axiom: a nonempty set Z has an ∈-minimal
 // element x; that same x is Memrel(A)-minimal, since Pair y x ∈ Memrel A
 // entails y ∈ x.
-opaque symbol wf_Memrel (A : τ ι) : π (wf_global (Memrel A)) ≔
+opaque symbol wf_Memrel (A : τ ι) : π (wf (Memrel A)) ≔
 begin
   assume A;
-  rewrite wf_global_def;
+  rewrite wf_def;
   assume Z;
   have hf : π (Z = empty ∨ Bex Z (λ x, Ball x (λ y, y ∉ Z)))
     { refine foundation Z };
@@ -2165,7 +2165,7 @@ opaque symbol Transset_induct (i k : τ ι) (P : τ ι → Prop) :
 begin
   assume i k P hik hTk hstep;
   have h : π (i ∈ k ⇒ P i) {
-    refine wf_global_induct (Memrel k) (λ x, x ∈ k ⇒ P x) i (wf_Memrel k) _;
+    refine wf_induct (Memrel k) (λ x, x ∈ k ⇒ P x) i (wf_Memrel k) _;
     assume x hIH hxk;
     refine hstep x hxk _;
     assume y hyx;

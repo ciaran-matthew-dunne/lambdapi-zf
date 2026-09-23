@@ -397,7 +397,7 @@ opaque symbol nat_rec_0 (a : τ ι) (b : τ ι → τ ι → τ ι) :
   π (nat_rec empty a b = a) ≔
 begin
   assume a b;
-  have hwf : π (wf_global (Memrel omega)) { refine wf_Memrel omega };
+  have hwf : π (wf (Memrel omega)) { refine wf_Memrel omega };
   // wfrec_eq unfolds the wfrec; fold the inner wfrec calls back to nat_rec
   // with nat_rec_def via lam_cong.
   have hlam : π (Lambda (vimage_singleton (Memrel omega) empty)
@@ -428,7 +428,7 @@ opaque symbol nat_rec_succ (m a : τ ι) (b : τ ι → τ ι → τ ι) :
   π (m ∈ omega) → π (nat_rec (succ m) a b = b m (nat_rec m a b)) ≔
 begin
   assume m a b hm;
-  have hwf : π (wf_global (Memrel omega)) { refine wf_Memrel omega };
+  have hwf : π (wf (Memrel omega)) { refine wf_Memrel omega };
   have hsm : π (succ m ∈ omega) { refine succ_in_omega m hm };
   // m ∈ Memrel(ω)⁻¹{succ m}, since Pair m (succ m) ∈ Memrel(ω)
   have hmD : π (m ∈ vimage_singleton (Memrel omega) (succ m))

@@ -9,8 +9,8 @@
 // Encoding notes (faithful to this port's conventions):
 //   * products  A*B          → Sigma A (λ _, B)
 //   * sums       A+B          → sum A B          (Inl/Inr; case_sum)
-//   * Isabelle wf(r)  (global) → wf_global r
-//   * Isabelle wf[A](r)        → wf A r
+//   * Isabelle wf_on(r)  (global) → wf r
+//   * Isabelle wf_on[A](r)        → wf_on A r
 //   * <x,y>                   → Pair x y    (concrete Kuratowski; fst/snd via
 //                                            fst_conv/snd_conv, NOT reduction)
 //   * case(c,d,z)             → case_sum c d z   (case_Inl/case_Inr, NOT reduction)
@@ -409,10 +409,10 @@ end;
 // Inrs only; the s-minimal y0 of ZB = {y∈B. Inr y ∈ Z} gives the radd-minimal
 // Inr y0 (Inl-predecessors would put an element into the empty ZA).
 opaque symbol wf_on_radd (A r B s : τ ι) :
-  π (wf A r) → π (wf B s) → π (wf (sum A B) (radd A r B s)) ≔
+  π (wf_on A r) → π (wf_on B s) → π (wf_on (sum A B) (radd A r B s)) ≔
 begin
   assume A r B s hwfA hwfB;
-  rewrite wf_def;
+  rewrite wf_on_unfold;
   assume Z hZsub hZne;
   refine ∨ₑ (em (Collect A (λ x, Inl x ∈ Z) = empty)) _ _
   { // ZA = 0: Z is all Inrs; use the s-minimal element of ZB.
@@ -436,7 +436,7 @@ begin
             (CollectI b B (λ y, Inr y ∈ Z) hbB hInrZ) };
       have hminB : π (Bex (Collect B (λ y, Inr y ∈ Z))
                        (λ y, Ball (Collect B (λ y2, Inr y2 ∈ Z)) (λ y2, Pair y2 y ∉ s)))
-        { refine wfD B s hwfB (Collect B (λ y, Inr y ∈ Z)) hZBsub hZBne };
+        { refine wf_onD B s hwfB (Collect B (λ y, Inr y ∈ Z)) hZBsub hZBne };
       refine ∃ₑ hminB _; assume y0 hy0;
       have hy0B : π (y0 ∈ B) { refine CollectD1 y0 B (λ y, Inr y ∈ Z) (∧ₑ₁ hy0) };
       have hy0Z : π (Inr y0 ∈ Z) { refine CollectD2 y0 B (λ y, Inr y ∈ Z) (∧ₑ₁ hy0) };
@@ -465,7 +465,7 @@ begin
       { assume w hw; refine CollectD1 w A (λ x, Inl x ∈ Z) hw };
     have hminA : π (Bex (Collect A (λ x, Inl x ∈ Z))
                      (λ x, Ball (Collect A (λ x2, Inl x2 ∈ Z)) (λ x2, Pair x2 x ∉ r)))
-      { refine wfD A r hwfA (Collect A (λ x, Inl x ∈ Z)) hZAsub hZAne };
+      { refine wf_onD A r hwfA (Collect A (λ x, Inl x ∈ Z)) hZAsub hZAne };
     refine ∃ₑ hminA _; assume x0 hx0;
     have hx0A : π (x0 ∈ A) { refine CollectD1 x0 A (λ x, Inl x ∈ Z) (∧ₑ₁ hx0) };
     have hx0Z : π (Inl x0 ∈ Z) { refine CollectD2 x0 A (λ x, Inl x ∈ Z) (∧ₑ₁ hx0) };
@@ -488,16 +488,16 @@ begin
 end;
 
 opaque symbol wf_radd (r s : τ ι) :
-  π (wf_global r) → π (wf_global s) →
-  π (wf_global (radd (field r) r (field s) s)) ≔
+  π (wf r) → π (wf s) →
+  π (wf (radd (field r) r (field s) s)) ≔
 begin
   assume r s hr hs;
-  have hwfsum : π (wf (sum (field r) (field s)) (radd (field r) r (field s) s))
+  have hwfsum : π (wf_on (sum (field r) (field s)) (radd (field r) r (field s) s))
     { refine wf_on_radd (field r) r (field s) s
         (wf_imp_wf_on (field r) r hr) (wf_imp_wf_on (field s) s hs) };
-  have hwffield : π (wf (field (radd (field r) r (field s) s))
+  have hwffield : π (wf_on (field (radd (field r) r (field s) s))
                        (radd (field r) r (field s) s))
-    { refine wf_subset (sum (field r) (field s))
+    { refine wf_on_subset_A (sum (field r) (field s))
         (field (radd (field r) r (field s) s)) (radd (field r) r (field s) s)
         hwfsum (field_radd (field r) r (field s) s) };
   refine ∧ₑ₂ (wf_iff_wf_on_field (radd (field r) r (field s) s)) hwffield
@@ -1377,10 +1377,10 @@ end;
 // component, contradicting x0's minimality, or keeps it and drops the second,
 // contradicting y0's).
 opaque symbol wf_on_rmult (A r B s : τ ι) :
-  π (wf A r) → π (wf B s) → π (wf (Sigma A (λ _, B)) (rmult A r B s)) ≔
+  π (wf_on A r) → π (wf_on B s) → π (wf_on (Sigma A (λ _, B)) (rmult A r B s)) ≔
 begin
   assume A r B s hwfA hwfB;
-  rewrite wf_def;
+  rewrite wf_on_unfold;
   assume Z hZsub hZne;
   have hXsub : π (Collect A (λ x, Bex B (λ y, Pair x y ∈ Z)) ⊆ A)
     { assume w hw; refine CollectD1 w A (λ x, Bex B (λ y, Pair x y ∈ Z)) hw };
@@ -1399,7 +1399,7 @@ begin
   have hminX : π (Bex (Collect A (λ x, Bex B (λ y, Pair x y ∈ Z)))
                    (λ x, Ball (Collect A (λ x2, Bex B (λ y, Pair x2 y ∈ Z)))
                            (λ x2, Pair x2 x ∉ r)))
-    { refine wfD A r hwfA (Collect A (λ x, Bex B (λ y, Pair x y ∈ Z))) hXsub hXne };
+    { refine wf_onD A r hwfA (Collect A (λ x, Bex B (λ y, Pair x y ∈ Z))) hXsub hXne };
   refine ∃ₑ hminX _; assume x0 hx0;
   have hx0A : π (x0 ∈ A)
     { refine CollectD1 x0 A (λ x, Bex B (λ y, Pair x y ∈ Z)) (∧ₑ₁ hx0) };
@@ -1417,7 +1417,7 @@ begin
         (CollectI v B (λ y, Pair x0 y ∈ Z) (∧ₑ₁ hv) (∧ₑ₂ hv)) };
   have hminY : π (Bex (Collect B (λ y, Pair x0 y ∈ Z))
                    (λ y, Ball (Collect B (λ y2, Pair x0 y2 ∈ Z)) (λ y2, Pair y2 y ∉ s)))
-    { refine wfD B s hwfB (Collect B (λ y, Pair x0 y ∈ Z)) hYsub hYne };
+    { refine wf_onD B s hwfB (Collect B (λ y, Pair x0 y ∈ Z)) hYsub hYne };
   refine ∃ₑ hminY _; assume y0 hy0;
   have hy0B : π (y0 ∈ B) { refine CollectD1 y0 B (λ y, Pair x0 y ∈ Z) (∧ₑ₁ hy0) };
   have hy0Z : π (Pair x0 y0 ∈ Z) { refine CollectD2 y0 B (λ y, Pair x0 y ∈ Z) (∧ₑ₁ hy0) };
@@ -1445,16 +1445,16 @@ end;
 
 // wf_rmult
 opaque symbol wf_rmult (r s : τ ι) :
-  π (wf_global r) → π (wf_global s) →
-  π (wf_global (rmult (field r) r (field s) s)) ≔
+  π (wf r) → π (wf s) →
+  π (wf (rmult (field r) r (field s) s)) ≔
 begin
   assume r s hr hs;
-  have hwfprod : π (wf (Sigma (field r) (λ _, field s)) (rmult (field r) r (field s) s))
+  have hwfprod : π (wf_on (Sigma (field r) (λ _, field s)) (rmult (field r) r (field s) s))
     { refine wf_on_rmult (field r) r (field s) s
         (wf_imp_wf_on (field r) r hr) (wf_imp_wf_on (field s) s hs) };
-  have hwffield : π (wf (field (rmult (field r) r (field s) s))
+  have hwffield : π (wf_on (field (rmult (field r) r (field s) s))
                        (rmult (field r) r (field s) s))
-    { refine wf_subset (Sigma (field r) (λ _, field s))
+    { refine wf_on_subset_A (Sigma (field r) (λ _, field s))
         (field (rmult (field r) r (field s) s)) (rmult (field r) r (field s) s)
         hwfprod (field_rmult (field r) r (field s) s) };
   refine ∧ₑ₂ (wf_iff_wf_on_field (rmult (field r) r (field s) s)) hwffield
@@ -1644,7 +1644,7 @@ opaque symbol singleton_prod_ord_iso (x xr A r : τ ι) :
        ∈ ord_iso A r (Sigma (singleton x) (λ _, A)) (rmult (singleton x) xr A r)) ≔
 begin
   assume x xr A r hwo;
-  have hwf : π (wf (singleton x) xr) { refine well_ord_is_wf (singleton x) xr hwo };
+  have hwf : π (wf_on (singleton x) xr) { refine well_ord_is_wf (singleton x) xr hwo };
   have hxs : π (x ∈ singleton x) { refine singletonI x };
   refine ord_isoI (Lambda A (λ z, Pair x z)) A r
     (Sigma (singleton x) (λ _, A)) (rmult (singleton x) xr A r)
@@ -1807,7 +1807,7 @@ opaque symbol prod_sum_singleton_ord_iso (a A r b B s : τ ι) :
                  (rmult A r B s)) ≔
 begin
   assume a A r b B s haA hwo;
-  have hwf : π (wf A r) { refine well_ord_is_wf A r hwo };
+  have hwf : π (wf_on A r) { refine well_ord_is_wf A r hwo };
   have hnaP : π (a ∉ pred A a r)
     { assume hin;
       refine wf_not_refl A r a hwf haA (∧ₑ₁ (∧ₑ₁ (pred_iff a A a r) hin)) };
@@ -2572,18 +2572,18 @@ end;
 
 // --- Well-foundedness ---
 
-// wf_rvimage: wf(r) → wf(rvimage(A,f,r))   (global)
+// wf_rvimage: wf_on(r) → wf_on(rvimage(A,f,r))   (global)
 opaque symbol wf_rvimage (A f r : τ ι) :
-  π (wf_global r) → π (wf_global (rvimage A f r)) ≔
+  π (wf r) → π (wf (rvimage A f r)) ≔
 begin
   assume A f r hwf;
-  rewrite wf_global_def;
+  rewrite wf_def;
   assume Q;
-  // Apply global wf of r to the image I = {f`x | x ∈ Q}.
+  // Apply global wf_on of r to the image I = {f`x | x ∈ Q}.
   have hcase : π (RepFun Q (λ x, fapply f x) = empty
                   ∨ Bex (RepFun Q (λ x, fapply f x))
                       (λ w, `∀ (v : τ ι), Pair v w ∈ r ⇒ v ∉ RepFun Q (λ x, fapply f x)))
-    { refine wf_globalD r hwf (RepFun Q (λ x, fapply f x)) };
+    { refine wfD r hwf (RepFun Q (λ x, fapply f x)) };
   refine ∨ₑ hcase _ _
   { assume hIempty;
     refine ∨ᵢ₁ _;
@@ -2607,12 +2607,12 @@ begin
       (RepFunI y Q (λ x, fapply f x) hyQ) }
 end;
 
-// wf_on_rvimage: f∈A→B → wf[B](r) → wf[A](rvimage(A,f,r))
+// wf_on_rvimage: f∈A→B → wf_on[B](r) → wf_on[A](rvimage(A,f,r))
 opaque symbol wf_on_rvimage (A B f r : τ ι) :
-  π (f ∈ Pi A (λ _, B)) → π (wf B r) → π (wf A (rvimage A f r)) ≔
+  π (f ∈ Pi A (λ _, B)) → π (wf_on B r) → π (wf_on A (rvimage A f r)) ≔
 begin
   assume A B f r hf hwfB;
-  rewrite wf_def;
+  rewrite wf_on_unfold;
   assume Z hZA hZne;
   // The image f''Z = {f`z | z ∈ Z} is a nonempty subset of B.
   have hImgSub : π (RepFun Z (λ z, fapply f z) ⊆ B) {
@@ -2627,10 +2627,10 @@ begin
     refine emptyE (fapply f z) _;
     rewrite left heq;
     refine RepFunI z Z (λ z, fapply f z) hzZ };
-  // wf[B](r) gives an r-minimal element of the image, which is f`x0 for some x0∈Z.
+  // wf_on[B](r) gives an r-minimal element of the image, which is f`x0 for some x0∈Z.
   have hmin : π (Bex (RepFun Z (λ z, fapply f z))
                   (λ w, Ball (RepFun Z (λ z, fapply f z)) (λ v, Pair v w ∉ r)))
-    { refine wfD B r hwfB (RepFun Z (λ z, fapply f z)) hImgSub hImgne };
+    { refine wf_onD B r hwfB (RepFun Z (λ z, fapply f z)) hImgSub hImgne };
   refine ∃ₑ hmin _; assume w hw;
   have hwmin : π (Ball (RepFun Z (λ z, fapply f z)) (λ v, Pair v w ∉ r))
     { refine ∧ₑ₂ hw };
@@ -2732,18 +2732,18 @@ end;
 // Every well-founded relation is a subset of some inverse image of an ordinal
 // ===========================================================================
 
-// wf_rvimage_Ord: Ord(i) → wf(rvimage(A,f,Memrel(i)))
+// wf_rvimage_Ord: Ord(i) → wf_on(rvimage(A,f,Memrel(i)))
 opaque symbol wf_rvimage_Ord (i A f : τ ι) :
-  π (Ord i) → π (wf_global (rvimage A f (Memrel i))) ≔
+  π (Ord i) → π (wf (rvimage A f (Memrel i))) ≔
 begin
   assume i A f hOrd;
   refine wf_rvimage A f (Memrel i) (wf_Memrel i)
 end;
 
 // wfrank (Isabelle lemma `wfrank`, renamed to avoid clash with the definition):
-//   wf(r) → wfrank(r,a) = (⋃y∈r-``{a}. succ(wfrank(r,y)))
+//   wf_on(r) → wfrank(r,a) = (⋃y∈r-``{a}. succ(wfrank(r,y)))
 opaque symbol wfrank_unfold (r a : τ ι) :
-  π (wf_global r) →
+  π (wf r) →
   π (wfrank r a = Union (RepFun (vimage_singleton r a) (λ y, succ (wfrank r y)))) ≔
 begin
   assume r a hwf;
@@ -2775,12 +2775,12 @@ begin
   reflexivity
 end;
 
-// Ord_wfrank: wf(r) → Ord(wfrank(r,a))
+// Ord_wfrank: wf_on(r) → Ord(wfrank(r,a))
 opaque symbol Ord_wfrank (r a : τ ι) :
-  π (wf_global r) → π (Ord (wfrank r a)) ≔
+  π (wf r) → π (Ord (wfrank r a)) ≔
 begin
   assume r a hwf;
-  refine wf_global_induct r (λ w, Ord (wfrank r w)) a hwf _;
+  refine wf_induct r (λ w, Ord (wfrank r w)) a hwf _;
   assume x IH;
   // wfrank r x = ⋃ y∈r⁻¹{x}. succ(wfrank r y); every element is an ordinal.
   rewrite (wfrank_unfold r x hwf);
@@ -2796,9 +2796,9 @@ begin
   refine Ord_succ (wfrank r y) (IH y hyx)
 end;
 
-// wfrank_lt: wf(r) → <a,b>∈r → wfrank(r,a) < wfrank(r,b)
+// wfrank_lt: wf_on(r) → <a,b>∈r → wfrank(r,a) < wfrank(r,b)
 opaque symbol wfrank_lt (r a b : τ ι) :
-  π (wf_global r) → π (Pair a b ∈ r) → π (lt (wfrank r a) (wfrank r b)) ≔
+  π (wf r) → π (Pair a b ∈ r) → π (lt (wfrank r a) (wfrank r b)) ≔
 begin
   assume r a b hwf hab;
   have havim : π (a ∈ vimage_singleton r b) { refine vimage_singletonI a b r hab };
@@ -2813,9 +2813,9 @@ begin
   refine ltI (wfrank r a) (wfrank r b) hmem (Ord_wfrank r b hwf)
 end;
 
-// Ord_wftype: wf(r) → Ord(wftype(r))
+// Ord_wftype: wf_on(r) → Ord(wftype(r))
 opaque symbol Ord_wftype (r : τ ι) :
-  π (wf_global r) → π (Ord (wftype r)) ≔
+  π (wf r) → π (Ord (wftype r)) ≔
 begin
   assume r hwf;
   // wftype r = ⋃ y∈range(r). succ(wfrank r y); every element is an ordinal.
@@ -2830,9 +2830,9 @@ begin
   refine Ord_succ (wfrank r y) (Ord_wfrank r y hwf)
 end;
 
-// wftypeI: wf(r) → x∈field(r) → wfrank(r,x) ∈ wftype(r)
+// wftypeI: wf_on(r) → x∈field(r) → wfrank(r,x) ∈ wftype(r)
 opaque symbol wftypeI (r x : τ ι) :
-  π (wf_global r) → π (x ∈ field r) → π (wfrank r x ∈ wftype r) ≔
+  π (wf r) → π (x ∈ field r) → π (wfrank r x ∈ wftype r) ≔
 begin
   assume r x hwf hxfield;
   rewrite wftype_def;
@@ -2864,9 +2864,9 @@ begin
 end;
 
 // wf_imp_subset_rvimage:
-//   wf(r) → r⊆A*A → ∃i f. Ord(i) ∧ r ⊆ rvimage(A,f,Memrel(i))
+//   wf_on(r) → r⊆A*A → ∃i f. Ord(i) ∧ r ⊆ rvimage(A,f,Memrel(i))
 opaque symbol wf_imp_subset_rvimage (r A : τ ι) :
-  π (wf_global r) → π (r ⊆ Sigma A (λ _, A)) →
+  π (wf r) → π (r ⊆ Sigma A (λ _, A)) →
   π (`∃ (i : τ ι), `∃ (f : τ ι),
        Ord i ∧ r ⊆ rvimage A f (Memrel i)) ≔
 begin
@@ -2906,10 +2906,10 @@ begin
 end;
 
 // wf_iff_subset_rvimage:
-//   relation(r) → (wf(r) ⟷ ∃i f A. Ord(i) ∧ r ⊆ rvimage(A,f,Memrel(i)))
+//   relation(r) → (wf_on(r) ⟷ ∃i f A. Ord(i) ∧ r ⊆ rvimage(A,f,Memrel(i)))
 opaque symbol wf_iff_subset_rvimage (r : τ ι) :
   π (relation r) →
-  π (wf_global r ⇔
+  π (wf r ⇔
      `∃ (i : τ ι), `∃ (f : τ ι), `∃ (A : τ ι),
         Ord i ∧ r ⊆ rvimage A f (Memrel i)) ≔
 begin
@@ -2933,26 +2933,26 @@ begin
     refine ∃ₑ hex _; assume i hi;
     refine ∃ₑ hi _; assume f hf;
     refine ∃ᵢ i (∃ᵢ f (∃ᵢ (field r) hf)) }
-  { // ←: rvimage of Memrel of an ordinal is wf; r is a subset of it.
+  { // ←: rvimage of Memrel of an ordinal is wf_on; r is a subset of it.
     assume hex;
     refine ∃ₑ hex _; assume i hi;
     refine ∃ₑ hi _; assume f hf;
     refine ∃ₑ hf _; assume A hA;
-    have hwfrv : π (wf_global (rvimage A f (Memrel i)))
+    have hwfrv : π (wf (rvimage A f (Memrel i)))
       { refine wf_rvimage_Ord i A f (∧ₑ₁ hA) };
-    refine wf_global_subset (rvimage A f (Memrel i)) r hwfrv (∧ₑ₂ hA) }
+    refine wf_subset (rvimage A f (Memrel i)) r hwfrv (∧ₑ₂ hA) }
 end;
 
 // ===========================================================================
 // Other Results
 // ===========================================================================
 
-// wf_times: A∩B=0 → wf(A*B)
+// wf_times: A∩B=0 → wf_on(A*B)
 opaque symbol wf_times (A B : τ ι) :
-  π (Int A B = empty) → π (wf_global (Sigma A (λ _, B))) ≔
+  π (Int A B = empty) → π (wf (Sigma A (λ _, B))) ≔
 begin
   assume A B hdisj;
-  rewrite wf_global_def;
+  rewrite wf_def;
   assume Z;
   refine ∨ₑ (em (Z = empty)) _ _
   { assume h; refine ∨ᵢ₁ h }
@@ -2980,10 +2980,10 @@ begin
       refine hnopre (∃ᵢ y (∧ᵢ hyZ hyr)) } }
 end;
 
-// wf_Un: range(r)∩domain(s)=0 → wf(r) → wf(s) → wf(r∪s)
+// wf_Un: range(r)∩domain(s)=0 → wf_on(r) → wf_on(s) → wf_on(r∪s)
 opaque symbol wf_Un (r s : τ ι) :
   π (Int (range r) (domain s) = empty) →
-  π (wf_global r) → π (wf_global s) → π (wf_global (Un r s)) ≔
+  π (wf r) → π (wf s) → π (wf (Un r s)) ≔
 // Let Z0 = {z∈Z. no r-predecessor of z lies in Z}; it is nonempty (it contains
 // the r-minimal element of Z), and the s-minimal element x2 of Z0 is
 // (r∪s)-minimal in Z: an r-predecessor is barred since x2∈Z0, and an
@@ -2991,9 +2991,9 @@ opaque symbol wf_Un (r s : τ ι) :
 // r-predecessor in Z — putting y ∈ range(r) ∩ domain(s) = 0.
 begin
   assume r s hdisj hwfr hwfs;
-  rewrite wf_global_def;
+  rewrite wf_def;
   assume Z;
-  refine ∨ₑ (wf_globalD r hwfr Z) _ _
+  refine ∨ₑ (wfD r hwfr Z) _ _
   { assume hZe; refine ∨ᵢ₁ hZe }
   { assume hminr;
     refine ∨ᵢ₂ _;
@@ -3001,7 +3001,7 @@ begin
     have hx1Z0 : π (x1 ∈ Collect Z (λ z, `∀ (w : τ ι), Pair w z ∈ r ⇒ w ∉ Z))
       { refine CollectI x1 Z (λ z, `∀ (w : τ ι), Pair w z ∈ r ⇒ w ∉ Z)
           (∧ₑ₁ hx1) (∧ₑ₂ hx1) };
-    refine ∨ₑ (wf_globalD s hwfs (Collect Z (λ z, `∀ (w : τ ι), Pair w z ∈ r ⇒ w ∉ Z))) _ _
+    refine ∨ₑ (wfD s hwfs (Collect Z (λ z, `∀ (w : τ ι), Pair w z ∈ r ⇒ w ∉ Z))) _ _
     { assume hZ0e;
       refine ⊥ₑ (equals0D (Collect Z (λ z, `∀ (w : τ ι), Pair w z ∈ r ⇒ w ∉ Z))
         x1 hZ0e hx1Z0) }
@@ -3037,10 +3037,10 @@ end;
 
 // --- The Empty Relation ---
 
-// wf0: wf(0)
-opaque symbol wf0 : π (wf_global empty) ≔
+// wf0: wf_on(0)
+opaque symbol wf0 : π (wf empty) ≔
 begin
-  rewrite wf_global_def;
+  rewrite wf_def;
   assume Z;
   refine ∨ₑ (em (Z = empty)) _ _
   { assume h; refine ∨ᵢ₁ h }
@@ -3183,9 +3183,9 @@ begin
     refine ind_eq hzeq (λ w, w ∈ measure A f) hmeas }
 end;
 
-// wf_measure: wf(measure(A,f))
+// wf_measure: wf_on(measure(A,f))
 opaque symbol wf_measure (A : τ ι) (f : τ ι → τ ι) :
-  π (wf_global (measure A f)) ≔
+  π (wf (measure A f)) ≔
 begin
   assume A f;
   rewrite (measure_eq_rvimage_Memrel A f);
@@ -3219,9 +3219,9 @@ begin
         (∧ᵢ hyA (∧ᵢ hxA (ltI (f y) (f x) h3 hOx))))) } }
 end;
 
-// wf_on_measure: wf[B](measure(A,f))
+// wf_on_measure: wf_on[B](measure(A,f))
 opaque symbol wf_on_measure (A B : τ ι) (f : τ ι → τ ι) :
-  π (wf B (measure A f)) ≔
+  π (wf_on B (measure A f)) ≔
 begin
   assume A B f;
   refine wf_imp_wf_on B (measure A f) (wf_measure A f)
@@ -3253,18 +3253,18 @@ end;
 
 // wf_on_Union
 opaque symbol wf_on_Union (A r s : τ ι) (B : τ ι → τ ι) :
-  π (wf A r) →
-  (Π (a : τ ι), π (a ∈ A) → π (wf (B a) s)) →
+  π (wf_on A r) →
+  (Π (a : τ ι), π (a ∈ A) → π (wf_on (B a) s)) →
   (Π (a u v : τ ι), π (Pair u v ∈ s) → π (v ∈ B a) → π (a ∈ A) →
      π (Bex A (λ ap, Pair ap a ∈ r ∧ u ∈ B ap) ∨ u ∈ B a)) →
-  π (wf (Union (RepFun A B)) s) ≔
+  π (wf_on (Union (RepFun A B)) s) ≔
 // Direct minimal-element proof: take the r-minimal a0 of
 // W = {a∈A. ∃z∈Z. z∈B(a)}, then the s-minimal v0 of {v ∈ B(a0). v∈Z}.
 // An s-predecessor u∈Z of v0 lands (by the hypothesis) either in some B(a')
 // with <a',a0>∈r — putting a' into W below a0 — or in B(a0) below v0.
 begin
   assume A r s B hwfA hwfB hstep;
-  rewrite wf_def;
+  rewrite wf_on_unfold;
   assume Z hZsub hZne;
   have hWsub : π (Collect A (λ a, Bex Z (λ z, z ∈ B a)) ⊆ A)
     { assume w hw; refine CollectD1 w A (λ a, Bex Z (λ z, z ∈ B a)) hw };
@@ -3282,7 +3282,7 @@ begin
   have hminW : π (Bex (Collect A (λ a, Bex Z (λ z, z ∈ B a)))
                    (λ a, Ball (Collect A (λ a2, Bex Z (λ z, z ∈ B a2)))
                            (λ a2, Pair a2 a ∉ r)))
-    { refine wfD A r hwfA (Collect A (λ a, Bex Z (λ z, z ∈ B a))) hWsub hWne };
+    { refine wf_onD A r hwfA (Collect A (λ a, Bex Z (λ z, z ∈ B a))) hWsub hWne };
   refine ∃ₑ hminW _; assume a0 ha0;
   have ha0A : π (a0 ∈ A)
     { refine CollectD1 a0 A (λ a, Bex Z (λ z, z ∈ B a)) (∧ₑ₁ ha0) };
@@ -3300,7 +3300,7 @@ begin
         (CollectI z1 (B a0) (λ v, v ∈ Z) (∧ₑ₂ hz1) (∧ₑ₁ hz1)) };
   have hminV : π (Bex (Collect (B a0) (λ v, v ∈ Z))
                    (λ v, Ball (Collect (B a0) (λ v2, v2 ∈ Z)) (λ v2, Pair v2 v ∉ s)))
-    { refine wfD (B a0) s (hwfB a0 ha0A) (Collect (B a0) (λ v, v ∈ Z)) hVsub hVne };
+    { refine wf_onD (B a0) s (hwfB a0 ha0A) (Collect (B a0) (λ v, v ∈ Z)) hVsub hVne };
   refine ∃ₑ hminV _; assume v0 hv0;
   have hv0B : π (v0 ∈ B a0)
     { refine CollectD1 v0 (B a0) (λ v, v ∈ Z) (∧ₑ₁ hv0) };

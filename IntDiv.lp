@@ -1308,7 +1308,7 @@ opaque symbol posDivAlg_induct_lemma (P : τ ι → Prop) (u v : τ ι) :
   π (P (Pair u v)) ≔
 begin
   assume P u v prem huv;
-  refine wf_global_induct
+  refine wf_induct
     (measure (Sigma int (λ _, int)) (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1)))
     (λ z, z ∈ Sigma int (λ _, int) ⇒ P z)
     (Pair u v)
@@ -2048,7 +2048,7 @@ opaque symbol negDivAlg_induct_lemma (P : τ ι → Prop) (u v : τ ι) :
   π (P (Pair u v)) ≔
 begin
   assume P u v prem huv;
-  refine wf_global_induct
+  refine wf_induct
     (measure (Sigma int (λ _, int)) (λ p, nat_of (zdiff (zminus (fst p)) (snd p))))
     (λ z, z ∈ Sigma int (λ _, int) ⇒ P z)
     (Pair u v)

@@ -239,7 +239,7 @@ begin
 end;
 
 opaque symbol ordermap_eq_image (A r x : τ ι) :
-  π (wf A r) → π (x ∈ A) →
+  π (wf_on A r) → π (x ∈ A) →
   π (fapply (ordermap A r) x = Image (ordermap A r) (pred A x r)) ≔
 begin
   assume A r x hwf hx;
@@ -304,7 +304,7 @@ begin
 end;
 
 opaque symbol ordermap_pred_unfold (A r x : τ ι) :
-  π (wf A r) → π (x ∈ A) →
+  π (wf_on A r) → π (x ∈ A) →
   π (fapply (ordermap A r) x
      = RepFun (pred A x r) (λ y, fapply (ordermap A r) y)) ≔
 begin
@@ -320,7 +320,7 @@ end;
 
 // ordermap_unfold = ordermap_pred_unfold [simplified pred_def] (pred unfolded to Collect)
 opaque symbol ordermap_unfold (A r x : τ ι) :
-  π (wf A r) → π (x ∈ A) →
+  π (wf_on A r) → π (x ∈ A) →
   π (fapply (ordermap A r) x
      = RepFun (Collect A (λ y, Pair y x ∈ r)) (λ y, fapply (ordermap A r) y)) ≔
 begin
@@ -366,9 +366,9 @@ opaque symbol Ord_ordermap (A r x : τ ι) :
   π (well_ord A r) → π (x ∈ A) → π (Ord (fapply (ordermap A r) x)) ≔
 begin
   assume A r x hwo hx;
-  have hwf : π (wf A r) { refine well_ord_is_wf A r hwo };
+  have hwf : π (wf_on A r) { refine well_ord_is_wf A r hwo };
   have htrans : π (trans_on A r) { refine well_ord_is_trans_on A r hwo };
-  refine wf_induct A r (λ w, Ord (fapply (ordermap A r) w)) hwf _ x hx;
+  refine wf_on_induct_ball A r (λ w, Ord (fapply (ordermap A r) w)) hwf _ x hx;
   assume x2 hx2 ih;
   have hunf : π (fapply (ordermap A r) x2
       = RepFun (pred A x2 r) (λ y, fapply (ordermap A r) y))
@@ -432,7 +432,7 @@ opaque symbol Ord_ordertype (A r : τ ι) :
   π (well_ord A r) → π (Ord (ordertype A r)) ≔
 begin
   assume A r hwo;
-  have hwf : π (wf A r) { refine well_ord_is_wf A r hwo };
+  have hwf : π (wf_on A r) { refine well_ord_is_wf A r hwo };
   have hIA : π (Int A (domain (ordermap A r)) = A)
     { refine ind_eq (ordermap_def A r) (λ w, Int A (domain w) = A) (Int_A_domain A r) };
   // ordertype A r = RepFun A m  (up to the Int-domain collapse)
@@ -488,7 +488,7 @@ begin
 end;
 
 opaque symbol ordermap_mono (w x A r : τ ι) :
-  π (Pair w x ∈ r) → π (wf A r) → π (w ∈ A) → π (x ∈ A) →
+  π (Pair w x ∈ r) → π (wf_on A r) → π (w ∈ A) → π (x ∈ A) →
   π (fapply (ordermap A r) w ∈ fapply (ordermap A r) x) ≔
 begin
   assume w x A r hwx hwf hwA hxA;
@@ -507,7 +507,7 @@ opaque symbol converse_ordermap_mono (w x A r : τ ι) :
   π (well_ord A r) → π (w ∈ A) → π (x ∈ A) → π (Pair w x ∈ r) ≔
 begin
   assume w x A r hmm hwo hwA hxA;
-  have hwf : π (wf A r) { refine well_ord_is_wf A r hwo };
+  have hwf : π (wf_on A r) { refine well_ord_is_wf A r hwo };
   have hlin : π (linear A r) { refine well_ord_is_linear A r hwo };
   refine ∨ₑ (linearD A r w x hlin hwA hxA) _ _
   { assume h; refine h }
@@ -547,7 +547,7 @@ opaque symbol ordermap_bij (A r : τ ι) :
 begin
   assume A r hwo;
   have hlin : π (linear A r) { refine well_ord_is_linear A r hwo };
-  have hwf : π (wf A r) { refine well_ord_is_wf A r hwo };
+  have hwf : π (wf_on A r) { refine well_ord_is_wf A r hwo };
   rewrite bij_def;
   refine IntI (ordermap A r) (inj A (ordertype A r)) (surj A (ordertype A r))
     _ (ordermap_surj A r);
@@ -577,7 +577,7 @@ opaque symbol ordertype_ord_iso (A r : τ ι) :
   π (ordermap A r ∈ ord_iso A r (ordertype A r) (Memrel (ordertype A r))) ≔
 begin
   assume A r hwo;
-  have hwf : π (wf A r) { refine well_ord_is_wf A r hwo };
+  have hwf : π (wf_on A r) { refine well_ord_is_wf A r hwo };
   have htype : π (ordermap A r ∈ Pi A (λ _, ordertype A r))
     { refine ordermap_type A r };
   rewrite ord_iso_def;
@@ -742,11 +742,11 @@ opaque symbol ordermap_pred_eq_ordermap (A r y z : τ ι) :
   π (fapply (ordermap (pred A y r) r) z = fapply (ordermap A r) z) ≔
 begin
   assume A r y z hwo hyA hzP;
-  have hwf : π (wf A r) { refine well_ord_is_wf A r hwo };
+  have hwf : π (wf_on A r) { refine well_ord_is_wf A r hwo };
   have htrans : π (trans_on A r) { refine well_ord_is_trans_on A r hwo };
   have hPsub : π (pred A y r ⊆ A) { refine pred_subset A y r };
-  have hwfP : π (wf (pred A y r) r) { refine wf_subset A (pred A y r) r hwf hPsub };
-  refine wf_induct A r
+  have hwfP : π (wf_on (pred A y r) r) { refine wf_on_subset_A A (pred A y r) r hwf hPsub };
+  refine wf_on_induct_ball A r
     (λ w, w ∈ pred A y r
           ⇒ fapply (ordermap (pred A y r) r) w = fapply (ordermap A r) w)
     hwf _ z (hPsub z hzP) hzP;
@@ -816,7 +816,7 @@ private opaque symbol ordertype_pred_eq (A r x : τ ι) :
   π (ordertype (pred A x r) r = fapply (ordermap A r) x) ≔
 begin
   assume A r x hwo hx;
-  have hwf : π (wf A r) { refine well_ord_is_wf A r hwo };
+  have hwf : π (wf_on A r) { refine well_ord_is_wf A r hwo };
   have h1 : π (ordertype (pred A x r) r
       = RepFun (pred A x r) (λ w, fapply (ordermap (pred A x r) r) w))
     { refine ordertype_unfold (pred A x r) r };
@@ -4063,9 +4063,9 @@ begin
       (CollectD1 (Pair x y) (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z)) h))
 end;
 
-opaque symbol wf_Lt : π (wf_global Lt) ≔
+opaque symbol wf_Lt : π (wf Lt) ≔
 begin
-  refine wf_global_subset (Memrel omega) Lt (wf_Memrel omega) _;
+  refine wf_subset (Memrel omega) Lt (wf_Memrel omega) _;
   assume p hp;
   have hSig : π (p ∈ Sigma omega (λ _, omega))
     { refine CollectD1 p (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z)) hp };
