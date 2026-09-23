@@ -241,8 +241,7 @@ begin
   // hxj' : x ⊆ j' ;  goal : Vfrom A x ⊆ Vfrom B j'
   rewrite (Vfrom_eq A x);
   rewrite (Vfrom_eq B j');
-  refine Un_mono A (Union (RepFun x (λ y, Pow (Vfrom A y)))) B
-    (Union (RepFun j' (λ k, Pow (Vfrom B k)))) hAB _;
+  refine Un_mono A B (Union (RepFun x (λ y, Pow (Vfrom A y)))) (Union (RepFun j' (λ k, Pow (Vfrom B k)))) hAB _;
   refine UN_mono x j' (λ y, Pow (Vfrom A y)) (λ k, Pow (Vfrom B k)) hxj' _;
   assume y hy;
   refine Pow_mono (Vfrom A y) (Vfrom B y) (IH y hy y (subset_refl y))
@@ -292,8 +291,7 @@ begin
   assume x0 IH;
   rewrite (Vfrom_eq A (rank x0));
   rewrite (Vfrom_eq A x0);
-  refine Un_mono A (Union (RepFun (rank x0) (λ k, Pow (Vfrom A k)))) A
-    (Union (RepFun x0 (λ y, Pow (Vfrom A y)))) (subset_refl A) _;
+  refine Un_mono A A (Union (RepFun (rank x0) (λ k, Pow (Vfrom A k)))) (Union (RepFun x0 (λ y, Pow (Vfrom A y)))) (subset_refl A) _;
   refine UN_least (rank x0) (Union (RepFun x0 (λ y, Pow (Vfrom A y))))
     (λ k, Pow (Vfrom A k)) _;
   assume k hk;
@@ -689,8 +687,7 @@ begin
       (λ y, Vfrom A y) _;
     assume y hyX;
     rewrite (Vfrom_eq A y);
-    refine Un_mono A (Union (RepFun y (λ k, Pow (Vfrom A k)))) A
-      (Union (RepFun (Union X) (λ j, Pow (Vfrom A j)))) (subset_refl A) _;
+    refine Un_mono A A (Union (RepFun y (λ k, Pow (Vfrom A k)))) (Union (RepFun (Union X) (λ j, Pow (Vfrom A j)))) (subset_refl A) _;
     refine UN_mono y (Union X) (λ k, Pow (Vfrom A k)) (λ j, Pow (Vfrom A j)) _ _
     { assume c hc; refine UnionI c y X hc hyX }
     { assume k hk; refine subset_refl (Pow (Vfrom A k)) } }

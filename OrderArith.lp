@@ -548,9 +548,9 @@ begin
     refine case_type z A B (λ x, Inl (fapply f x)) (λ y, Inr (fapply g y))
       (λ _, sum C D) hz _ _
     { assume x hxA;
-      refine InlI (fapply f x) C D (apply_type f A C x (bij_is_fun f A C hf) hxA) }
+      refine InlI (fapply f x) C D (apply_funtype f A C x (bij_is_fun f A C hf) hxA) }
     { assume y hyB;
-      refine InrI (fapply g y) C D (apply_type g B D y (bij_is_fun g B D hg) hyB) } }
+      refine InrI (fapply g y) C D (apply_funtype g B D y (bij_is_fun g B D hg) hyB) } }
   { // inverse ∈ domain
     assume w hw;
     refine case_type w C D (λ x, Inl (fapply (converse f) x))
@@ -687,8 +687,8 @@ begin
         have hr1 : π (Pair x xp ∈ r)
           { refine ∧ₑ₂ (∧ₑ₂ (∧ₑ₁ (radd_Inl_iff x xp A r B s) h)) };
         refine ∧ₑ₂ (radd_Inl_iff (fapply f x) (fapply f xp) Ap rp Bp sp)
-          (∧ᵢ (apply_type f A Ap x (bij_is_fun f A Ap hbf) hxA)
-              (∧ᵢ (apply_type f A Ap xp (bij_is_fun f A Ap hbf) hxpA)
+          (∧ᵢ (apply_funtype f A Ap x (bij_is_fun f A Ap hbf) hxA)
+              (∧ᵢ (apply_funtype f A Ap xp (bij_is_fun f A Ap hbf) hxpA)
                   (∧ₑ₁ (hcondf x hxA xp hxpA) hr1))) }
       { assume h;
         have hrp1 : π (Pair (fapply f x) (fapply f xp) ∈ rp)
@@ -702,8 +702,8 @@ begin
       apply ∧ᵢ
       { assume h;
         refine ∧ₑ₂ (radd_Inl_Inr_iff (fapply f x) (fapply g yp) Ap rp Bp sp)
-          (∧ᵢ (apply_type f A Ap x (bij_is_fun f A Ap hbf) hxA)
-              (apply_type g B Bp yp (bij_is_fun g B Bp hbg) hypB)) }
+          (∧ᵢ (apply_funtype f A Ap x (bij_is_fun f A Ap hbf) hxA)
+              (apply_funtype g B Bp yp (bij_is_fun g B Bp hbg) hypB)) }
       { assume h;
         refine ∧ₑ₂ (radd_Inl_Inr_iff x yp A r B s) (∧ᵢ hxA hypB) } } }
   { assume y hyB hze;
@@ -727,8 +727,8 @@ begin
         have hs1 : π (Pair y yp ∈ s)
           { refine ∧ₑ₂ (∧ₑ₂ (∧ₑ₁ (radd_Inr_iff y yp A r B s) h)) };
         refine ∧ₑ₂ (radd_Inr_iff (fapply g y) (fapply g yp) Ap rp Bp sp)
-          (∧ᵢ (apply_type g B Bp y (bij_is_fun g B Bp hbg) hyB)
-              (∧ᵢ (apply_type g B Bp yp (bij_is_fun g B Bp hbg) hypB)
+          (∧ᵢ (apply_funtype g B Bp y (bij_is_fun g B Bp hbg) hyB)
+              (∧ᵢ (apply_funtype g B Bp yp (bij_is_fun g B Bp hbg) hypB)
                   (∧ₑ₁ (hcondg y hyB yp hypB) hs1))) }
       { assume h;
         have hsp1 : π (Pair (fapply g y) (fapply g yp) ∈ sp)
@@ -1503,8 +1503,8 @@ begin
   { // forward ∈ codomain
     assume p hp;
     refine SigmaI (fapply f (fst p)) (fapply g (snd p)) C (λ _, D)
-      (apply_type f A C (fst p) (bij_is_fun f A C hf) (fst_type p A (λ _, B) hp))
-      (apply_type g B D (snd p) (bij_is_fun g B D hg) (snd_type p A (λ _, B) hp)) }
+      (apply_funtype f A C (fst p) (bij_is_fun f A C hf) (fst_type p A (λ _, B) hp))
+      (apply_funtype g B D (snd p) (bij_is_fun g B D hg) (snd_type p A (λ _, B) hp)) }
   { // inverse ∈ domain
     assume q hq;
     refine SigmaI (fapply (converse f) (fst q)) (fapply (converse g) (snd q)) A (λ _, B)
@@ -1590,10 +1590,10 @@ begin
       refine ∧ₑ₂ (rmult_iff (fapply f x) (fapply g y) (fapply f u) (fapply g v)
           Ap rp Bp sp)
         (∨ᵢ₁ (∧ᵢ (∧ₑ₁ (hcondf x hxA u huA) (∧ₑ₁ h1))
-             (∧ᵢ (apply_type f A Ap x (bij_is_fun f A Ap hbf) hxA)
-             (∧ᵢ (apply_type f A Ap u (bij_is_fun f A Ap hbf) huA)
-             (∧ᵢ (apply_type g B Bp y (bij_is_fun g B Bp hbg) hyB)
-                 (apply_type g B Bp v (bij_is_fun g B Bp hbg) hvB)))))) }
+             (∧ᵢ (apply_funtype f A Ap x (bij_is_fun f A Ap hbf) hxA)
+             (∧ᵢ (apply_funtype f A Ap u (bij_is_fun f A Ap hbf) huA)
+             (∧ᵢ (apply_funtype g B Bp y (bij_is_fun g B Bp hbg) hyB)
+                 (apply_funtype g B Bp v (bij_is_fun g B Bp hbg) hvB)))))) }
     { assume h2;
       have hxu : π (x = u) { refine ∧ₑ₁ (∧ₑ₂ h2) };
       have hfeq : π (fapply f x = fapply f u)
@@ -1602,9 +1602,9 @@ begin
           Ap rp Bp sp)
         (∨ᵢ₂ (∧ᵢ (∧ₑ₁ (hcondg y hyB v hvB) (∧ₑ₁ h2))
              (∧ᵢ hfeq
-             (∧ᵢ (apply_type f A Ap u (bij_is_fun f A Ap hbf) huA)
-             (∧ᵢ (apply_type g B Bp y (bij_is_fun g B Bp hbg) hyB)
-                 (apply_type g B Bp v (bij_is_fun g B Bp hbg) hvB)))))) } }
+             (∧ᵢ (apply_funtype f A Ap u (bij_is_fun f A Ap hbf) huA)
+             (∧ᵢ (apply_funtype g B Bp y (bij_is_fun g B Bp hbg) hyB)
+                 (apply_funtype g B Bp v (bij_is_fun g B Bp hbg) hvB)))))) } }
   { assume h;
     have hcases : π ((Pair (fapply f x) (fapply f u) ∈ rp
                       ∧ fapply f x ∈ Ap ∧ fapply f u ∈ Ap

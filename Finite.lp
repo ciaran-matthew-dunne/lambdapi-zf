@@ -911,7 +911,7 @@ begin
 end;
 
 // FiniteFun_apply_type : ⟦h ∈ A -||> B; a ∈ domain(h)⟧ ⟹ h`a ∈ B
-//   [lemmas FiniteFun_apply_type = FiniteFun_is_fun [THEN apply_type]]
+//   [lemmas FiniteFun_apply_type = FiniteFun_is_fun [THEN apply_funtype]]
 opaque symbol FiniteFun_apply_type (A B h a : τ ι) :
   π (h ∈ FiniteFun A B) → π (a ∈ domain h) → π (fapply h a ∈ B) ≔
 begin

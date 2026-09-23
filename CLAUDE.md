@@ -300,7 +300,7 @@ have hik_mem : π (i ∈ k) { refine ltD i k hik };
 Completeness is done: `./check.py` reports every Isabelle fact ported (3105/3105),
 0 admits, trusted base = Isabelle's ZF axioms + choice. The remaining work is
 FIDELITY — see README.md "Known fidelity gaps" (a few non-verbatim
-definitions, duplicate constants in Order/EquivClass/OrderType/OrdLeast,
+definitions, duplicate constants in Order/EquivClass/OrderType,
 a handful of statement shapes, non-forced renames). Fix them with the two
 techniques used throughout: (1) to change a definition X, first prove the old
 body as `X_unfold` and sed old `X_def` uses to it; (2) to change a statement,

@@ -391,17 +391,6 @@ begin
   refine ∃ᵢ y (∧ᵢ huy hyv)
 end;
 
-// Helper: Un subset monotonicity
-opaque symbol Un_mono (A B C D : τ ι) :
-  π (A ⊆ C) → π (B ⊆ D) → π (Un A B ⊆ Un C D) ≔
-begin
-  assume A B C D hAC hBD x hx;
-  have hdisj : π (x ∈ A ∨ x ∈ B) { refine UnD x A B hx };
-  refine ∨ₑ hdisj _ _
-  { assume hA; refine UnI1 x C D (hAC x hA) }
-  { assume hB; refine UnI2 x C D (hBD x hB) }
-end;
-
 // Helper: id_rel(A) ⊆ Sigma(A, λ_. A)
 opaque symbol id_rel_subset (A : τ ι) :
   π (id_rel A ⊆ Sigma A (λ _, A)) ≔
@@ -427,47 +416,6 @@ begin
   assume x y z hpeq hxy hyz;
   rewrite hpeq;
   refine SigmaI x z (domain s) (λ _, range r) (domainI x y s hxy) (rangeI y z r hyz)
-end;
-
-// Helper: domain and range monotonicity
-opaque symbol domain_mono (r s : τ ι) :
-  π (r ⊆ s) → π (domain r ⊆ domain s) ≔
-begin
-  assume r s hrs a ha;
-  have hex : π (`∃ (y : τ ι), Pair a y ∈ r) { refine domainE_ex a r ha };
-  refine ∃ₑ hex _;
-  assume y hy;
-  refine domainI a y s (hrs (Pair a y) hy)
-end;
-
-opaque symbol range_mono (r s : τ ι) :
-  π (r ⊆ s) → π (range r ⊆ range s) ≔
-begin
-  assume r s hrs b hb;
-  have hex : π (`∃ (x : τ ι), Pair x b ∈ r) { refine rangeE_ex b r hb };
-  refine ∃ₑ hex _;
-  assume x hx;
-  refine rangeI x b s (hrs (Pair x b) hx)
-end;
-
-// Helper: Sigma monotonicity (in both components)
-opaque symbol Sigma_mono (A C : τ ι) (B D : τ ι → τ ι) :
-  π (A ⊆ C) → (Π (x : τ ι), π (x ∈ A) → π (B x ⊆ D x)) →
-  π (Sigma A B ⊆ Sigma C D) ≔
-begin
-  assume A C B D hAC hBD p hp;
-  have hbex : π (Bex A (λ x, Bex (B x) (λ y, p = Pair x y)))
-    { refine SigmaD p A B hp };
-  refine ∃ₑ hbex _;
-  assume x hx;
-  have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
-  have hbex2 : π (Bex (B x) (λ y, p = Pair x y)) { refine ∧ₑ₂ hx };
-  refine ∃ₑ hbex2 _;
-  assume y hy;
-  have hyB : π (y ∈ B x) { refine ∧ₑ₁ hy };
-  have hpeq : π (p = Pair x y) { refine ∧ₑ₂ hy };
-  rewrite hpeq;
-  refine SigmaI x y C D (hAC x hxA) (hBD x hxA y hyB)
 end;
 
 // Helper: rcomp monotonicity in second argument (via Perm's comp_mono)
@@ -513,7 +461,7 @@ begin
         (subset_refl (Sigma (field r) (λ _, field r))) p hrc } }
   { // Monotonicity: W ⊆ X → X ⊆ D → h(W) ⊆ h(X)
     assume W X hWX hXD;
-    refine Un_mono (id_rel (field r)) (rcomp r W) (id_rel (field r)) (rcomp r X)
+    refine Un_mono (id_rel (field r)) (id_rel (field r)) (rcomp r W) (rcomp r X)
       (subset_refl (id_rel (field r))) (rcomp_mono_right r W X hWX) }
 end;
 
@@ -1181,7 +1129,7 @@ opaque symbol rtrancl_Un_rtrancl (r s : τ ι) :
 begin
   assume r s hr hs;
   refine rtrancl_subset (Un r s) (Un (rtrancl r) (rtrancl s)) _ _
-  { refine Un_mono r s (rtrancl r) (rtrancl s)
+  { refine Un_mono r (rtrancl r) s (rtrancl s)
       (r_subset_rtrancl r hr) (r_subset_rtrancl s hs) }
   { refine Un_least (rtrancl r) (rtrancl s) (rtrancl (Un r s))
       (rtrancl_mono r (Un r s) (Un_upper1 r s))

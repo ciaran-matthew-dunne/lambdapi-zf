@@ -823,24 +823,16 @@ begin
 end;
 
 // ===========================================================================
-// Local helper lemmas (apply_type, converse-bijection; the identity and
+// Local helper lemmas (apply_funtype, converse-bijection; the identity and
 // composition facts id_conv/id_bij/comp_* live in their home module Perm.lp)
 // ===========================================================================
-
-// apply_type: f ∈ A→B → a ∈ A → f`a ∈ B
-opaque symbol apply_type (f A B a : τ ι) :
-  π (f ∈ Pi A (λ _, B)) → π (a ∈ A) → π (fapply f a ∈ B) ≔
-begin
-  assume f A B a hf ha;
-  refine fapply_type f a A (λ _, B) hf ha
-end;
 
 // bij_apply: f ∈ bij(A,B) → a ∈ A → f`a ∈ B
 opaque symbol bij_apply (f A B a : τ ι) :
   π (f ∈ bij A B) → π (a ∈ A) → π (fapply f a ∈ B) ≔
 begin
   assume f A B a hf ha;
-  refine apply_type f A B a (bij_is_fun f A B hf) ha
+  refine apply_funtype f A B a (bij_is_fun f A B hf) ha
 end;
 
 // converse_function: f ∈ inj(A,B) → function(converse f)
@@ -889,29 +881,6 @@ begin
   have hfa : π (fapply f a = b) { refine ∧ₑ₂ ha };
   have heq : π (fapply (converse f) b = a) { refine converse_apply_eq f A B a b hbij haA hfa };
   rewrite heq; apply haA
-end;
-
-// right_inverse_bij: f ∈ bij(A,B) → b ∈ B → f`((converse f)`b) = b
-opaque symbol right_inverse_bij (f A B b : τ ι) :
-  π (f ∈ bij A B) → π (b ∈ B) → π (fapply f (fapply (converse f) b) = b) ≔
-begin
-  assume f A B b hbij hb;
-  have hsurj : π (f ∈ surj A B) { refine bij_is_surj f A B hbij };
-  have hex : π (Bex A (λ a, fapply f a = b)) { refine surj_memD f A B hsurj b hb };
-  refine ∃ₑ hex _;
-  assume a ha;
-  have haA : π (a ∈ A) { refine ∧ₑ₁ ha };
-  have hfa : π (fapply f a = b) { refine ∧ₑ₂ ha };
-  have heq : π (fapply (converse f) b = a) { refine converse_apply_eq f A B a b hbij haA hfa };
-  rewrite heq; apply hfa
-end;
-
-// left_inverse_bij: f ∈ bij(A,B) → a ∈ A → (converse f)`(f`a) = a
-opaque symbol left_inverse_bij (f A B a : τ ι) :
-  π (f ∈ bij A B) → π (a ∈ A) → π (fapply (converse f) (fapply f a) = a) ≔
-begin
-  assume f A B a hbij ha;
-  refine converse_apply_eq f A B a (fapply f a) hbij ha (eq_refl (fapply f a))
 end;
 
 // converse_subset: f ∈ A→B → converse f ⊆ Sigma B (λ_,A)
@@ -1441,12 +1410,12 @@ begin
   refine linearE A r w x (w = x) hlin hw hx _ _ _
   { assume hwx;
     have hs : π (Pair (fapply f w) (fapply f x) ∈ s) { refine hmono w hw x hx hwx };
-    have hfwB : π (fapply f w ∈ B) { refine apply_type f A B w hfun hw };
+    have hfwB : π (fapply f w ∈ B) { refine apply_funtype f A B w hfun hw };
     refine ⊥ₑ (wf_on_not_refl B s (fapply f w) hwf hfwB (ind_eq heq (λ z, Pair (fapply f w) z ∈ s) hs)) }
   { assume he; apply he }
   { assume hxw;
     have hs : π (Pair (fapply f x) (fapply f w) ∈ s) { refine hmono x hx w hw hxw };
-    have hfxB : π (fapply f x ∈ B) { refine apply_type f A B x hfun hx };
+    have hfxB : π (fapply f x ∈ B) { refine apply_funtype f A B x hfun hx };
     refine ⊥ₑ (wf_on_not_refl B s (fapply f x) hwf hfxB (ind_eq (eq_sym heq) (λ z, Pair (fapply f x) z ∈ s) hs)) }
 end;
 
@@ -1473,8 +1442,8 @@ begin
   rewrite mono_map_def;
   refine CollectI (rcomp f g) (Pi A (λ _, C)) (λ k, Ball A (λ x, Ball A (λ y, Pair x y ∈ r ⇒ Pair (fapply k x) (fapply k y) ∈ t))) hcompfun _;
   assume x hxA y hyA hxy;
-  have hgx : π (fapply g x ∈ B) { refine apply_type g A B x hgfun hxA };
-  have hgy : π (fapply g y ∈ B) { refine apply_type g A B y hgfun hyA };
+  have hgx : π (fapply g x ∈ B) { refine apply_funtype g A B x hgfun hxA };
+  have hgy : π (fapply g y ∈ B) { refine apply_funtype g A B y hgfun hyA };
   have hs : π (Pair (fapply g x) (fapply g y) ∈ s) { refine hgmono x hxA y hyA hxy };
   have ht : π (Pair (fapply f (fapply g x)) (fapply f (fapply g y)) ∈ t) { refine hfmono (fapply g x) hgx (fapply g y) hgy hs };
   have hcx : π (fapply (rcomp f g) x = fapply f (fapply g x)) { refine comp_fun_apply_Pi f g A B C x hgfun hffun hxA };
@@ -1528,8 +1497,8 @@ begin
   have hlinB : π (linear B s) { refine well_ord_is_linear B s hwoB };
   refine fun_extension f g A (λ _, B) (λ _, B) hffun hgfun _;
   assume x hxA;
-  have hfx : π (fapply f x ∈ B) { refine apply_type f A B x hffun hxA };
-  have hgx : π (fapply g x ∈ B) { refine apply_type g A B x hgfun hxA };
+  have hfx : π (fapply f x ∈ B) { refine apply_funtype f A B x hffun hxA };
+  have hgx : π (fapply g x ∈ B) { refine apply_funtype g A B x hgfun hxA };
   have htri : π (Pair (fapply f x) (fapply g x) ∈ s ∨ (fapply f x = fapply g x ∨ Pair (fapply g x) (fapply f x) ∈ s))
     { refine linearD B s (fapply f x) (fapply g x) hlinB hfx hgx };
   refine ∨ₑ htri _ _
@@ -1889,7 +1858,7 @@ begin
       { refine f_imp_injective f A B (λ y, fapply g y) hffun _;
         assume x hx; refine hgfx x hx }
       { refine f_imp_surjective f A B (λ y, fapply g y) hffun _ _
-        { assume y hy; refine apply_type g B A y hgfun hy }
+        { assume y hy; refine apply_funtype g B A y hgfun hy }
         { assume y hy; refine hfgy y hy } } };
   // the monotonicity content of both maps
   have hf' : π (f ∈ Collect (Pi A (λ _, B))
@@ -1907,8 +1876,8 @@ begin
   apply ∧ᵢ
   { assume hxy; refine hfmono x hx y hy hxy }
   { assume hs;
-    have hfxB : π (fapply f x ∈ B) { refine apply_type f A B x hffun hx };
-    have hfyB : π (fapply f y ∈ B) { refine apply_type f A B y hffun hy };
+    have hfxB : π (fapply f x ∈ B) { refine apply_funtype f A B x hffun hx };
+    have hfyB : π (fapply f y ∈ B) { refine apply_funtype f A B y hffun hy };
     have hr : π (Pair (fapply g (fapply f x)) (fapply g (fapply f y)) ∈ r)
       { refine hgmono (fapply f x) hfxB (fapply f y) hfyB hs };
     have hgx : π (fapply g (fapply f x) = x) { refine hgfx x hx };

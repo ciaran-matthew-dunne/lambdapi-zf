@@ -51,37 +51,6 @@ constant symbol bij_def (A B : τ ι) : π (bij A B = Int (inj A B) (surj A B));
 // Port helpers: func.thy / equalities.thy facts used throughout this theory
 // ===========================================================================
 
-// apply_equality (func.thy): ⟦⟨a,b⟩ ∈ f; f ∈ Pi(A,B)⟧ ⟹ f`a = b
-opaque symbol apply_equality (a b f A : τ ι) (B : τ ι → τ ι) :
-  π (Pair a b ∈ f) → π (f ∈ Pi A B) → π (fapply f a = b) ≔
-begin
-  assume a b f A B hmem hfPi;
-  refine function_apply_equality a b f hmem (Pi_function f A B hfPi)
-end;
-
-// domain_type (func.thy): ⟦⟨a,b⟩ ∈ f; f ∈ Pi(A,B)⟧ ⟹ a ∈ A
-opaque symbol domain_type (a b f A : τ ι) (B : τ ι → τ ι) :
-  π (Pair a b ∈ f) → π (f ∈ Pi A B) → π (a ∈ A) ≔
-begin
-  assume a b f A B hmem hfPi;
-  have hsub : π (f ⊆ Sigma A B) { refine Pi_subset_Sigma f A B hfPi };
-  have hSig : π (Pair a b ∈ Sigma A B) { refine subsetD f (Sigma A B) (Pair a b) hsub hmem };
-  refine ind_eq (eq_sym (fst_conv a b)) (λ w, w ∈ A) (fst_type (Pair a b) A B hSig)
-end;
-
-// range_type (func.thy): ⟦⟨a,b⟩ ∈ f; f ∈ Pi(A,B)⟧ ⟹ b ∈ B(a)
-opaque symbol range_type (a b f A : τ ι) (B : τ ι → τ ι) :
-  π (Pair a b ∈ f) → π (f ∈ Pi A B) → π (b ∈ B a) ≔
-begin
-  assume a b f A B hmem hfPi;
-  have hsub : π (f ⊆ Sigma A B) { refine Pi_subset_Sigma f A B hfPi };
-  have hSig : π (Pair a b ∈ Sigma A B) { refine subsetD f (Sigma A B) (Pair a b) hsub hmem };
-  have h2 : π (snd (Pair a b) ∈ B (fst (Pair a b))) { refine snd_type (Pair a b) A B hSig };
-  have h3 : π (b ∈ B (fst (Pair a b)))
-    { refine ind_eq (eq_sym (snd_conv a b)) (λ w, w ∈ B (fst (Pair a b))) h2 };
-  refine ind_eq (eq_sym (fst_conv a b)) (λ w, b ∈ B w) h3
-end;
-
 // converse_converse (equalities.thy): r<=Sigma(A,B) ⟹ converse(converse(r)) = r
 opaque symbol converse_converse (r A : τ ι) (B : τ ι → τ ι) :
   π (r ⊆ Sigma A B) → π (converse (converse r) = r) ≔
@@ -793,7 +762,7 @@ begin
       (inj_converse_surj f A B hinj) }
 end;
 
-// Port helper: bij_converse_bij + apply_type, packaged for downstream use
+// Port helper: bij_converse_bij + apply_funtype, packaged for downstream use
 opaque symbol converse_bij_apply_type (f A B b : τ ι) :
   π (f ∈ bij A B) → π (b ∈ B) → π (fapply (converse f) b ∈ A) ≔
 begin
@@ -1506,99 +1475,6 @@ begin
   refine eq_sym h2
 end;
 
-// fun_disjoint_apply1 (func.thy): a ∉ domain(g) ⟹ (f ∪ g)`a = f`a
-opaque symbol fun_disjoint_apply1 (a g f : τ ι) :
-  π (a ∉ domain g) → π (fapply (Un f g) a = fapply f a) ≔
-begin
-  assume a g f ha;
-  have himg : π (Image (Un f g) (singleton a) = Image f (singleton a))
-    { refine equality_iffI (Image (Un f g) (singleton a)) (Image f (singleton a)) _;
-      assume y;
-      apply ∧ᵢ
-      { assume hy;
-        refine ∧ₑ₂ (image_singleton_iff y a f) _;
-        refine ∨ₑ (UnD (Pair a y) f g (∧ₑ₁ (image_singleton_iff y a (Un f g)) hy)) _ _
-        { assume h; refine h }
-        { assume h; refine ⊥ₑ (ha (domainI a y g h)) } }
-      { assume hy;
-        refine ∧ₑ₂ (image_singleton_iff y a (Un f g)) _;
-        refine UnI1 (Pair a y) f g (∧ₑ₁ (image_singleton_iff y a f) hy) } };
-  rewrite (fapply_def (Un f g) a);
-  rewrite (fapply_def f a);
-  rewrite himg;
-  reflexivity
-end;
-
-// fun_disjoint_apply2 (func.thy): c ∉ domain(f) ⟹ (f ∪ g)`c = g`c
-opaque symbol fun_disjoint_apply2 (c f g : τ ι) :
-  π (c ∉ domain f) → π (fapply (Un f g) c = fapply g c) ≔
-begin
-  assume c f g hc;
-  have himg : π (Image (Un f g) (singleton c) = Image g (singleton c))
-    { refine equality_iffI (Image (Un f g) (singleton c)) (Image g (singleton c)) _;
-      assume y;
-      apply ∧ᵢ
-      { assume hy;
-        refine ∧ₑ₂ (image_singleton_iff y c g) _;
-        refine ∨ₑ (UnD (Pair c y) f g (∧ₑ₁ (image_singleton_iff y c (Un f g)) hy)) _ _
-        { assume h; refine ⊥ₑ (hc (domainI c y f h)) }
-        { assume h; refine h } }
-      { assume hy;
-        refine ∧ₑ₂ (image_singleton_iff y c (Un f g)) _;
-        refine UnI2 (Pair c y) f g (∧ₑ₁ (image_singleton_iff y c g) hy) } };
-  rewrite (fapply_def (Un f g) c);
-  rewrite (fapply_def g c);
-  rewrite himg;
-  reflexivity
-end;
-
-// fun_disjoint_Un (func.thy): ⟦f ∈ A->B; g ∈ C->D; A ∩ C = 0⟧
-//   ⟹ (f ∪ g) ∈ (A ∪ C) -> (B ∪ D)
-opaque symbol fun_disjoint_Un (f g A B C D : τ ι) :
-  π (f ∈ Pi A (λ _, B)) → π (g ∈ Pi C (λ _, D)) → π (Int A C = empty) →
-  π (Un f g ∈ Pi (Un A C) (λ _, Un B D)) ≔
-begin
-  assume f g A B C D hf hg hAC;
-  have hfparts : π (function f ∧ (f ⊆ Sigma A (λ _, B) ∧ A ⊆ domain f))
-    { refine ∧ₑ₁ (Pi_iff f A (λ _, B)) hf };
-  have hgparts : π (function g ∧ (g ⊆ Sigma C (λ _, D) ∧ C ⊆ domain g))
-    { refine ∧ₑ₁ (Pi_iff g C (λ _, D)) hg };
-  refine ∧ₑ₂ (Pi_iff (Un f g) (Un A C) (λ _, Un B D)) _;
-  refine ∧ᵢ (function_Un_disjoint f g A B C D hf hg hAC) (∧ᵢ _ _)
-  { assume p hp;
-    refine ∨ₑ (UnD p f g hp) _ _
-    { assume h1;
-      have hpS : π (p ∈ Sigma A (λ _, B)) { refine ∧ₑ₁ (∧ₑ₂ hfparts) p h1 };
-      refine ∃ₑ (SigmaD p A (λ _, B) hpS) _;
-      assume x hx;
-      refine ∃ₑ (∧ₑ₂ hx) _;
-      assume y hy;
-      have hpeq : π (p = Pair x y) { refine ∧ₑ₂ hy };
-      rewrite hpeq;
-      refine SigmaI x y (Un A C) (λ _, Un B D)
-        (UnI1 x A C (∧ₑ₁ hx)) (UnI1 y B D (∧ₑ₁ hy)) }
-    { assume h1;
-      have hpS : π (p ∈ Sigma C (λ _, D)) { refine ∧ₑ₁ (∧ₑ₂ hgparts) p h1 };
-      refine ∃ₑ (SigmaD p C (λ _, D) hpS) _;
-      assume x hx;
-      refine ∃ₑ (∧ₑ₂ hx) _;
-      assume y hy;
-      have hpeq : π (p = Pair x y) { refine ∧ₑ₂ hy };
-      rewrite hpeq;
-      refine SigmaI x y (Un A C) (λ _, Un B D)
-        (UnI2 x A C (∧ₑ₁ hx)) (UnI2 y B D (∧ₑ₁ hy)) } }
-  { assume x hx;
-    refine ∨ₑ (UnD x A C hx) _ _
-    { assume hxA;
-      refine ∃ₑ (domainE_ex x f (∧ₑ₂ (∧ₑ₂ hfparts) x hxA)) _;
-      assume b hb;
-      refine domainI x b (Un f g) (UnI1 (Pair x b) f g hb) }
-    { assume hxC;
-      refine ∃ₑ (domainE_ex x g (∧ₑ₂ (∧ₑ₂ hgparts) x hxC)) _;
-      assume b hb;
-      refine domainI x b (Un f g) (UnI2 (Pair x b) f g hb) } }
-end;
-
 // Theorem by KG, proof by LCP
 opaque symbol inj_disjoint_Un (f A B g C D : τ ι) :
   π (f ∈ inj A B) → π (g ∈ inj C D) → π (Int B D = empty) →
@@ -1661,7 +1537,7 @@ begin
   rewrite surj_def;
   refine CollectI (Un f g) (Pi (Un A C) (λ _, Un B D))
     (λ h, Ball (Un B D) (λ y, Bex (Un A C) (λ x, fapply h x = y)))
-    (fun_disjoint_Un f g A B C D hffun hgfun hAC) _;
+    (fun_disjoint_Un f A B g C D hffun hgfun hAC) _;
   assume y hy;
   refine ∨ₑ (UnD y B D hy) _ _
   { assume hyB;
@@ -1695,7 +1571,7 @@ begin
   have hUfunc : π (function (Un f g))
     { refine function_Un_disjoint f g A B C D hffun hgfun hAC };
   have hUfun : π (Un f g ∈ Pi (Un A C) (λ _, Un B D))
-    { refine fun_disjoint_Un f g A B C D hffun hgfun hAC };
+    { refine fun_disjoint_Un f A B g C D hffun hgfun hAC };
   have happ1 : Π w : τ ι, π (w ∈ A) → π (fapply (Un f g) w = fapply f w)
     { assume w hw;
       refine fun_disjoint_apply1_dom w f g hUfunc hffunc (ind_eq hdf (λ z, w ∈ z) hw) };

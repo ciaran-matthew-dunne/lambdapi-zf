@@ -43,9 +43,7 @@ Completeness is total; a few definitions and statements are not yet
   `id`); Bool's `not`/`and`/`xor` are still transparent.
 - Duplicate constants: Order.lp redeclares `refl_on`/`irrefl_on`/`trans_on`
   and EquivClass.lp `equiv`/`refl_on` (Isabelle: Trancl's `refl`, `irrefl`,
-  `trans_on`, `equiv`); OrderType.lp has a local `Lt`; the unused
-  `OrdLeast.lp` duplicates Cardinal's `Least`; a few lemmas are declared in
-  two modules.
+  `trans_on`, `equiv`); OrderType.lp has a local `Lt`.
 - Statements: `Fixedpt.bnd_monoI`/`induct`, `EquivClass.quotientE`,
   `Zorn.increasing_trans`, `Transset_doubleton_D` and some Univ doubleton
   lemmas (`Upair` for `{a,b}`), a handful of Order/OrderArith lemmas.

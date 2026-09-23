@@ -52,7 +52,7 @@ ISA = REPO / "isabelle-src"
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 # lp module -> Isabelle theory name (default: identical). A module with no
-# matching .thy (local glue like OrdLeast) is simply skipped for completeness.
+# matching .thy (port-internal glue) is simply skipped for completeness.
 LP_TO_THY = {"Bool_ZF": "Bool", "Nat_ZF": "Nat"}
 
 # Theories represented by Stdlib+ZF_Base: an un-ported theory importing only

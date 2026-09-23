@@ -297,19 +297,6 @@ begin
   refine hsub x hxA z hzBx
 end;
 
-// UN_mono: A ⊆ B → (∀x∈A. C(x) ⊆ D(x)) → ⋃_{x∈A} C(x) ⊆ ⋃_{x∈B} D(x)
-// (Isabelle equalities.thy UN_mono)
-opaque symbol UN_mono (A B : τ ι) (C D : τ ι → τ ι) :
-  π (A ⊆ B) → (Π x : τ ι, π (x ∈ A) → π (C x ⊆ D x)) →
-  π (Union (RepFun A C) ⊆ Union (RepFun B D)) ≔
-begin
-  assume A B C D hAB hCD;
-  refine UN_least A (Union (RepFun B D)) C _;
-  assume x hxA;
-  refine subset_trans (C x) (D x) (Union (RepFun B D))
-    (hCD x hxA) (UN_upper x B D (hAB x hxA))
-end;
-
 // succ is monotone w.r.t. ≤ on ordinals.
 opaque symbol succ_subset_succ (i j : τ ι) :
   π (Ord j) → π (le i j) → π (succ i ⊆ succ j) ≔
