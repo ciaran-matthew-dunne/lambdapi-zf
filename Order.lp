@@ -14,24 +14,6 @@ require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.func
 // Section: Basic Definitions
 // ===========================================================================
 
-// trans_on(A, r): r is transitive on A
-// Isabelle: trans[A](r) ≡ ∀x∈A. ∀y∈A. ∀z∈A. ⟨x,y⟩∈r → ⟨y,z⟩∈r → ⟨x,z⟩∈r
-constant symbol trans_on (A r : τ ι) : Prop;
-constant symbol trans_on_def (A r : τ ι) :
-  π (trans_on A r = Ball A (λ x, Ball A (λ y, Ball A (λ z,
-    Pair x y ∈ r ⇒ Pair y z ∈ r ⇒ Pair x z ∈ r))));
-
-// trans_onD: elimination
-opaque symbol trans_onD (A r x y z : τ ι) :
-  π (trans_on A r) → π (x ∈ A) → π (y ∈ A) → π (z ∈ A) →
-  π (Pair x y ∈ r) → π (Pair y z ∈ r) → π (Pair x z ∈ r) ≔
-begin
-  assume A r x y z h hx hy hz hxy hyz;
-  have h' : π (Ball A (λ x2, Ball A (λ y2, Ball A (λ z2,
-      Pair x2 y2 ∈ r ⇒ Pair y2 z2 ∈ r ⇒ Pair x2 z2 ∈ r))))
-    { refine ind_eq (eq_sym (trans_on_def A r)) (λ p, p) h };
-  refine h' x hx y hy z hz hxy hyz
-end;
 
 // trans_onI: introduction
 opaque symbol trans_onI (A r : τ ι) :
@@ -45,70 +27,20 @@ begin
   refine h x hx y hy z hz hxy hyz
 end;
 
-// irrefl_on(A, r): r is irreflexive on A
-// Isabelle: irrefl(A,r) ≡ ∀x∈A. ⟨x,x⟩ ∉ r
-constant symbol irrefl_on (A r : τ ι) : Prop;
-constant symbol irrefl_on_def (A r : τ ι) :
-  π (irrefl_on A r = Ball A (λ x, Pair x x ∉ r));
-
-// irrefl_onD: elimination
-opaque symbol irrefl_onD (A r x : τ ι) :
-  π (irrefl_on A r) → π (x ∈ A) → π (Pair x x ∉ r) ≔
-begin
-  assume A r x h hx;
-  have h' : π (Ball A (λ y, Pair y y ∉ r))
-    { refine ind_eq (eq_sym (irrefl_on_def A r)) (λ p, p) h };
-  refine h' x hx
-end;
-
-// irrefl_onI: introduction
-opaque symbol irrefl_onI (A r : τ ι) :
-  (Π (x : τ ι), π (x ∈ A) → π (Pair x x ∉ r)) → π (irrefl_on A r) ≔
-begin
-  assume A r h;
-  rewrite irrefl_on_def;
-  assume x hx;
-  refine h x hx
-end;
 
 // asym_on(r ∩ A×A): r is asymmetric when restricted to A
 // We won't define asym_on separately — use inline
 
-// refl_on(A, r): r is reflexive on A
-// Isabelle: refl(A,r) ≡ ∀x∈A. ⟨x,x⟩ ∈ r
-constant symbol refl_on (A r : τ ι) : Prop;
-constant symbol refl_on_def (A r : τ ι) :
-  π (refl_on A r = Ball A (λ x, Pair x x ∈ r));
-
-// refl_onD: elimination
-opaque symbol refl_onD (A r x : τ ι) :
-  π (refl_on A r) → π (x ∈ A) → π (Pair x x ∈ r) ≔
-begin
-  assume A r x h hx;
-  have h' : π (Ball A (λ y, Pair y y ∈ r))
-    { refine ind_eq (eq_sym (refl_on_def A r)) (λ p, p) h };
-  refine h' x hx
-end;
-
-// refl_onI: introduction
-opaque symbol refl_onI (A r : τ ι) :
-  (Π (x : τ ι), π (x ∈ A) → π (Pair x x ∈ r)) → π (refl_on A r) ≔
-begin
-  assume A r h;
-  rewrite refl_on_def;
-  assume x hx;
-  refine h x hx
-end;
 
 // part_ord(A,r): strict partial ordering on A
 // Isabelle: part_ord(A,r) ≡ irrefl(A,r) ∧ trans[A](r)
 constant symbol part_ord (A r : τ ι) : Prop;
 constant symbol part_ord_def (A r : τ ι) :
-  π (part_ord A r = (irrefl_on A r ∧ trans_on A r));
+  π (part_ord A r = (irrefl A r ∧ trans_on A r));
 
 // part_ordD: unfold
 opaque symbol part_ordD (A r : τ ι) :
-  π (part_ord A r) → π (irrefl_on A r ∧ trans_on A r) ≔
+  π (part_ord A r) → π (irrefl A r ∧ trans_on A r) ≔
 begin
   assume A r h;
   refine ind_eq (eq_sym (part_ord_def A r)) (λ p, p) h
@@ -222,7 +154,7 @@ end;
 // preorder_on(A, r): reflexive and transitive on A
 constant symbol preorder_on (A r : τ ι) : Prop;
 constant symbol preorder_on_def (A r : τ ι) :
-  π (preorder_on A r = (refl_on A r ∧ trans_on A r));
+  π (preorder_on A r = (refl A r ∧ trans_on A r));
 
 // partial_order_on(A, r): preorder + antisymmetric
 constant symbol partial_order_on (A r : τ ι) : Prop;
@@ -248,7 +180,7 @@ opaque symbol part_ord_Imp_asym (A r : τ ι) :
     Pair x y ∈ Int r (Sigma A (λ _, A)) ⇒ Pair y x ∉ Int r (Sigma A (λ _, A))) ≔
 begin
   assume A r hpo x y hxy hyx;
-  have hirr : π (irrefl_on A r) { refine ∧ₑ₁ (part_ordD A r hpo) };
+  have hirr : π (irrefl A r) { refine ∧ₑ₁ (part_ordD A r hpo) };
   have htr : π (trans_on A r) { refine ∧ₑ₂ (part_ordD A r hpo) };
   // From hxy: Pair(x,y) ∈ r ∩ A×A, get Pair(x,y) ∈ r and x ∈ A, y ∈ A
   have hxyr : π (Pair x y ∈ r) { refine IntD1 (Pair x y) r (Sigma A (λ _, A)) hxy };
@@ -274,9 +206,9 @@ begin
   have hyA : π (y ∈ A) { refine ind_eq hyb (λ z, z ∈ A) hbA };
   // By trans: Pair(x,y) ∈ r and Pair(y,x) ∈ r gives Pair(x,x) ∈ r
   have hxx : π (Pair x x ∈ r)
-    { refine trans_onD A r x y x htr hxA hyA hxA hxyr hyxr };
+    { refine trans_onD A r x y x htr hxyr hyxr hxA hyA hxA };
   // By irrefl: Pair(x,x) ∉ r — contradiction
-  refine irrefl_onD A r x hirr hxA hxx
+  refine irreflE A r x hirr hxA hxx
 end;
 
 // linearE: linear(A,r) → x ∈ A → y ∈ A → (Pair(x,y) ∈ r → P) → (x = y → P) → (Pair(y,x) ∈ r → P) → P
@@ -383,8 +315,8 @@ begin
     { // part_ord = irrefl ∧ trans_on
       rewrite part_ord_def;
       apply ∧ᵢ
-      { // irrefl_on A r
-        refine irrefl_onI A r _;
+      { // irrefl A r
+        refine irreflI A r _;
         assume x hxA;
         refine wf_on_not_refl A r x hwf hxA }
       { // trans_on A r
@@ -538,7 +470,7 @@ begin
     have hzA : π (z ∈ A) { refine pred_subset A y r z hz };
     have hzy : π (Pair z y ∈ r) { refine ∧ₑ₁ (∧ₑ₁ (pred_iff z A y r) hz) };
     // By trans: Pair(z,y) ∈ r and Pair(y,x) ∈ r gives Pair(z,x) ∈ r
-    have hzx : π (Pair z x ∈ r) { refine trans_onD A r z y x htr hzA hyA hxA hzy hyx };
+    have hzx : π (Pair z x ∈ r) { refine trans_onD A r z y x htr hzy hyx hzA hyA hxA };
     // z ∈ pred(A,x,r)
     have hzPx : π (z ∈ pred A x r) { refine predI z A x r hzx hzA };
     refine predI z (pred A x r) y r hzy hzPx }
@@ -553,18 +485,18 @@ opaque symbol part_ord_subset (A B r : τ ι) :
   π (part_ord A r) → π (B ⊆ A) → π (part_ord B r) ≔
 begin
   assume A B r hpo hBA;
-  have hirr : π (irrefl_on A r) { refine ∧ₑ₁ (part_ordD A r hpo) };
+  have hirr : π (irrefl A r) { refine ∧ₑ₁ (part_ordD A r hpo) };
   have htr : π (trans_on A r) { refine ∧ₑ₂ (part_ordD A r hpo) };
   rewrite part_ord_def;
   apply ∧ᵢ
   { // irrefl on B
-    refine irrefl_onI B r _;
+    refine irreflI B r _;
     assume x hxB;
-    refine irrefl_onD A r x hirr (hBA x hxB) }
+    refine irreflE A r x hirr (hBA x hxB) }
   { // trans on B
     refine trans_onI B r _;
     assume x hxB y hyB z hzB hxy hyz;
-    refine trans_onD A r x y z htr (hBA x hxB) (hBA y hyB) (hBA z hzB) hxy hyz }
+    refine trans_onD A r x y z htr hxy hyz (hBA x hxB) (hBA y hyB) (hBA z hzB) }
 end;
 
 // linear_subset: linear(A,r) → B ⊆ A → linear(B,r)
@@ -603,18 +535,18 @@ end;
 // Section: Empty and Unit Domains
 // ===========================================================================
 
-// irrefl_0: irrefl_on(empty, r)   (Isabelle: irrefl_0)
-opaque symbol irrefl_0 (r : τ ι) : π (irrefl_on empty r) ≔
+// irrefl_0: irrefl(empty, r)   (Isabelle: irrefl_0)
+opaque symbol irrefl_0 (r : τ ι) : π (irrefl empty r) ≔
 begin
   assume r;
-  refine irrefl_onI empty r _;
+  refine irreflI empty r _;
   assume x hx;
   refine ⊥ₑ (not_mem_empty x hx)
 end;
 
 // DEPRECATED alias (pre-rename name; kept so no proved symbol vanishes
 // vs. git HEAD — safe to delete together with a conscious gate override).
-opaque symbol irrefl_on_0 (r : τ ι) : π (irrefl_on empty r) ≔
+opaque symbol irrefl_on_0 (r : τ ι) : π (irrefl empty r) ≔
 begin
   assume r;
   refine irrefl_0 r
@@ -697,7 +629,7 @@ begin
     rewrite part_ord_def;
     apply ∧ᵢ
     { // irrefl
-      refine irrefl_onI (cons a empty) empty _;
+      refine irreflI (cons a empty) empty _;
       assume x hx hxx;
       refine not_mem_empty (Pair x x) hxx }
     { // trans
@@ -1075,17 +1007,17 @@ opaque symbol part_ord_ord_iso (A r B s f : τ ι) :
 begin
   assume A r B s f hpo hf;
   have hbij : π (f ∈ bij A B) { refine ord_iso_is_bij f A r B s hf };
-  have hirrB : π (irrefl_on B s) { refine ∧ₑ₁ (part_ordD B s hpo) };
+  have hirrB : π (irrefl B s) { refine ∧ₑ₁ (part_ordD B s hpo) };
   have htrB : π (trans_on B s) { refine ∧ₑ₂ (part_ordD B s hpo) };
   have hcond : π (Ball A (λ u, Ball A (λ v, (Pair u v ∈ r) ⇔ (Pair (fapply f u) (fapply f v) ∈ s))))
     { refine ord_iso_memD f A r B s hf };
   rewrite part_ord_def;
   apply ∧ᵢ
-  { refine irrefl_onI A r _;
+  { refine irreflI A r _;
     assume x hxA hxx;
     have hfx : π (fapply f x ∈ B) { refine bij_apply f A B x hbij hxA };
     have hsxx : π (Pair (fapply f x) (fapply f x) ∈ s) { refine ord_iso_apply f A r B s x x hf hxx hxA hxA };
-    refine irrefl_onD B s (fapply f x) hirrB hfx hsxx }
+    refine irreflE B s (fapply f x) hirrB hfx hsxx }
   { refine trans_onI A r _;
     assume x hxA y hyA z hzA hxy hyz;
     have hfx : π (fapply f x ∈ B) { refine bij_apply f A B x hbij hxA };
@@ -1094,7 +1026,7 @@ begin
     have hsxy : π (Pair (fapply f x) (fapply f y) ∈ s) { refine ord_iso_apply f A r B s x y hf hxy hxA hyA };
     have hsyz : π (Pair (fapply f y) (fapply f z) ∈ s) { refine ord_iso_apply f A r B s y z hf hyz hyA hzA };
     have hsxz : π (Pair (fapply f x) (fapply f z) ∈ s)
-      { refine trans_onD B s (fapply f x) (fapply f y) (fapply f z) htrB hfx hfy hfz hsxy hsyz };
+      { refine trans_onD B s (fapply f x) (fapply f y) (fapply f z) htrB hsxy hsyz hfx hfy hfz };
     refine ∧ₑ₂ (hcond x hxA z hzA) hsxz }
 end;
 
@@ -1254,16 +1186,16 @@ end;
 // Section: Properties of converse(r) (by Grabczewski)
 // ===========================================================================
 
-// irrefl_converse: irrefl_on(A,r) → irrefl_on(A,converse(r))
+// irrefl_converse: irrefl(A,r) → irrefl(A,converse(r))
 opaque symbol irrefl_converse (A r : τ ι) :
-  π (irrefl_on A r) → π (irrefl_on A (converse r)) ≔
+  π (irrefl A r) → π (irrefl A (converse r)) ≔
 begin
   assume A r hirr;
-  refine irrefl_onI A (converse r) _;
+  refine irreflI A (converse r) _;
   assume x hxA hxx;
   // Pair(x,x) ∈ converse(r) → Pair(x,x) ∈ r
   have h : π (Pair x x ∈ r) { refine converseD x x r hxx };
-  refine irrefl_onD A r x hirr hxA h
+  refine irreflE A r x hirr hxA h
 end;
 
 // trans_on_converse: trans_on(A,r) → trans_on(A,converse(r))
@@ -1278,7 +1210,7 @@ begin
   // Pair(y,z) ∈ converse(r) → Pair(z,y) ∈ r
   have hzy : π (Pair z y ∈ r) { refine converseD y z r hyz };
   // By trans: Pair(z,y) ∈ r and Pair(y,x) ∈ r → Pair(z,x) ∈ r
-  have hzx : π (Pair z x ∈ r) { refine trans_onD A r z y x htr hzA hyA hxA hzy hyx };
+  have hzx : π (Pair z x ∈ r) { refine trans_onD A r z y x htr hzy hyx hzA hyA hxA };
   // Pair(z,x) ∈ r → Pair(x,z) ∈ converse(r)
   refine converseI z x r hzx
 end;
@@ -1512,24 +1444,24 @@ end;
 // Section: Restricting orderings to intersections (by Grabczewski)
 // ===========================================================================
 
-// irrefl_Int_iff: irrefl_on(A, Int r (Sigma A (λ _, A))) ↔ irrefl_on(A, r)
+// irrefl_Int_iff: irrefl(A, Int r (Sigma A (λ _, A))) ↔ irrefl(A, r)
 opaque symbol irrefl_Int_iff (A r : τ ι) :
-  π (irrefl_on A (Int r (Sigma A (λ _, A))) ⇔ irrefl_on A r) ≔
+  π (irrefl A (Int r (Sigma A (λ _, A))) ⇔ irrefl A r) ≔
 begin
   assume A r;
   apply ∧ᵢ
   { assume hirr;
-    refine irrefl_onI A r _;
+    refine irreflI A r _;
     assume x hxA hxx;
     have h : π (Pair x x ∈ Int r (Sigma A (λ _, A))) {
       refine IntI (Pair x x) r (Sigma A (λ _, A)) hxx (SigmaI x x A (λ _, A) hxA hxA)
     };
-    refine irrefl_onD A (Int r (Sigma A (λ _, A))) x hirr hxA h }
+    refine irreflE A (Int r (Sigma A (λ _, A))) x hirr hxA h }
   { assume hirr;
-    refine irrefl_onI A (Int r (Sigma A (λ _, A))) _;
+    refine irreflI A (Int r (Sigma A (λ _, A))) _;
     assume x hxA hxx;
     have hxxr : π (Pair x x ∈ r) { refine IntD1 (Pair x x) r (Sigma A (λ _, A)) hxx };
-    refine irrefl_onD A r x hirr hxA hxxr }
+    refine irreflE A r x hirr hxA hxxr }
 end;
 
 // trans_on_Int_iff: trans_on(A, Int r (Sigma A (λ _, A))) ↔ trans_on(A, r)
@@ -1546,14 +1478,14 @@ begin
     have hyz2 : π (Pair y z ∈ Int r (Sigma A (λ _, A))) {
       refine IntI (Pair y z) r (Sigma A (λ _, A)) hyz (SigmaI y z A (λ _, A) hyA hzA) };
     have h : π (Pair x z ∈ Int r (Sigma A (λ _, A)))
-      { refine trans_onD A (Int r (Sigma A (λ _, A))) x y z htr hxA hyA hzA hxy2 hyz2 };
+      { refine trans_onD A (Int r (Sigma A (λ _, A))) x y z htr hxy2 hyz2 hxA hyA hzA };
     refine IntD1 (Pair x z) r (Sigma A (λ _, A)) h }
   { assume htr;
     refine trans_onI A (Int r (Sigma A (λ _, A))) _;
     assume x hxA y hyA z hzA hxy hyz;
     have hxyr : π (Pair x y ∈ r) { refine IntD1 (Pair x y) r (Sigma A (λ _, A)) hxy };
     have hyzr : π (Pair y z ∈ r) { refine IntD1 (Pair y z) r (Sigma A (λ _, A)) hyz };
-    have hxzr : π (Pair x z ∈ r) { refine trans_onD A r x y z htr hxA hyA hzA hxyr hyzr };
+    have hxzr : π (Pair x z ∈ r) { refine trans_onD A r x y z htr hxyr hyzr hxA hyA hzA };
     refine IntI (Pair x z) r (Sigma A (λ _, A)) hxzr (SigmaI x z A (λ _, A) hxA hzA) }
 end;
 
@@ -2683,14 +2615,14 @@ opaque symbol subset_vimage_vimage_iff (r A B : τ ι) :
      ⇔ Ball A (λ a, Bex B (λ b, Pair a b ∈ r))) ≔
 begin
   assume r A B hpre hAf hBf;
-  have hprop : π (refl_on (field r) r ∧ trans_on (field r) r)
+  have hprop : π (refl (field r) r ∧ trans_on (field r) r)
     { refine ind_eq (eq_sym (preorder_on_def (field r) r)) (λ p, p) hpre };
-  have hrefl : π (refl_on (field r) r) { refine ∧ₑ₁ hprop };
+  have hrefl : π (refl (field r) r) { refine ∧ₑ₁ hprop };
   have htrans : π (trans_on (field r) r) { refine ∧ₑ₂ hprop };
   apply ∧ᵢ
   { assume hsub a haA;
     have haf : π (a ∈ field r) { refine hAf a haA };
-    have haa : π (Pair a a ∈ r) { refine refl_onD (field r) r a hrefl haf };
+    have haa : π (Pair a a ∈ r) { refine reflD (field r) r a hrefl haf };
     have havA : π (a ∈ rel_vimage r A) { refine rel_vimageI a a r A haa haA };
     refine rel_vimageD a r B (hsub a havA) }
   { assume hball x hx;
@@ -2705,7 +2637,7 @@ begin
     have hxd : π (x ∈ domain r) { refine domainI x a r hxa };
     have hxf : π (x ∈ field r) { rewrite field_def; refine UnI1 x (domain r) (range r) hxd };
     have hxb : π (Pair x b ∈ r)
-      { refine trans_onD (field r) r x a b htrans hxf (hAf a haA) (hBf b hbB) hxa hab };
+      { refine trans_onD (field r) r x a b htrans hxa hab hxf (hAf a haA) (hBf b hbB) };
     refine rel_vimageI x b r B hxb hbB }
 end;
 
@@ -2716,33 +2648,33 @@ opaque symbol subset_vimage1_vimage1_iff (r a b : τ ι) :
   π ((vimage_singleton r a ⊆ vimage_singleton r b) ⇔ (Pair a b ∈ r)) ≔
 begin
   assume r a b hpre haf hbf;
-  have hprop : π (refl_on (field r) r ∧ trans_on (field r) r)
+  have hprop : π (refl (field r) r ∧ trans_on (field r) r)
     { refine ind_eq (eq_sym (preorder_on_def (field r) r)) (λ p, p) hpre };
-  have hrefl : π (refl_on (field r) r) { refine ∧ₑ₁ hprop };
+  have hrefl : π (refl (field r) r) { refine ∧ₑ₁ hprop };
   have htrans : π (trans_on (field r) r) { refine ∧ₑ₂ hprop };
   apply ∧ᵢ
   { assume hsub;
-    have haa : π (Pair a a ∈ r) { refine refl_onD (field r) r a hrefl haf };
+    have haa : π (Pair a a ∈ r) { refine reflD (field r) r a hrefl haf };
     have hava : π (a ∈ vimage_singleton r a) { refine vimage_singletonI a a r haa };
     refine vimage_singletonD a b r (hsub a hava) }
   { assume hab x hx;
     have hxa : π (Pair x a ∈ r) { refine vimage_singletonD x a r hx };
     have hxd : π (x ∈ domain r) { refine domainI x a r hxa };
     have hxf : π (x ∈ field r) { rewrite field_def; refine UnI1 x (domain r) (range r) hxd };
-    have hxb : π (Pair x b ∈ r) { refine trans_onD (field r) r x a b htrans hxf haf hbf hxa hab };
+    have hxb : π (Pair x b ∈ r) { refine trans_onD (field r) r x a b htrans hxa hab hxf haf hbf };
     refine vimage_singletonI x b r hxb }
 end;
 
 // Refl_antisym_eq_Image1_Image1_iff: refl + antisym → r``{a} = r``{b} ⟷ a = b
 opaque symbol Refl_antisym_eq_Image1_Image1_iff (r a b : τ ι) :
-  π (refl_on (field r) r) → π (antisym r) → π (a ∈ field r) → π (b ∈ field r) →
+  π (refl (field r) r) → π (antisym r) → π (a ∈ field r) → π (b ∈ field r) →
   π ((rel_image_sing r a = rel_image_sing r b) ⇔ (a = b)) ≔
 begin
   assume r a b hrefl hanti haf hbf;
   apply ∧ᵢ
   { assume heq;
-    have haa : π (Pair a a ∈ r) { refine refl_onD (field r) r a hrefl haf };
-    have hbb : π (Pair b b ∈ r) { refine refl_onD (field r) r b hrefl hbf };
+    have haa : π (Pair a a ∈ r) { refine reflD (field r) r a hrefl haf };
+    have hbb : π (Pair b b ∈ r) { refine reflD (field r) r b hrefl hbf };
     have hara : π (a ∈ rel_image_sing r a) { refine rel_image_singI a a r haa };
     have harb : π (a ∈ rel_image_sing r b) { refine ind_eq (eq_sym heq) (λ w, a ∈ w) hara };
     have hba : π (Pair b a ∈ r) { refine rel_image_singD b a r harb };
@@ -2763,21 +2695,21 @@ begin
   assume r a b hpo haf hbf;
   have hprop : π (preorder_on (field r) r ∧ antisym r)
     { refine ind_eq (eq_sym (partial_order_on_def (field r) r)) (λ p, p) hpo };
-  have hpre2 : π (refl_on (field r) r ∧ trans_on (field r) r)
+  have hpre2 : π (refl (field r) r ∧ trans_on (field r) r)
     { refine ind_eq (eq_sym (preorder_on_def (field r) r)) (λ p, p) (∧ₑ₁ hprop) };
   refine Refl_antisym_eq_Image1_Image1_iff r a b (∧ₑ₁ hpre2) (∧ₑ₂ hprop) haf hbf
 end;
 
 // Refl_antisym_eq_vimage1_vimage1_iff: refl + antisym → r-``{a} = r-``{b} ⟷ a = b
 opaque symbol Refl_antisym_eq_vimage1_vimage1_iff (r a b : τ ι) :
-  π (refl_on (field r) r) → π (antisym r) → π (a ∈ field r) → π (b ∈ field r) →
+  π (refl (field r) r) → π (antisym r) → π (a ∈ field r) → π (b ∈ field r) →
   π ((vimage_singleton r a = vimage_singleton r b) ⇔ (a = b)) ≔
 begin
   assume r a b hrefl hanti haf hbf;
   apply ∧ᵢ
   { assume heq;
-    have haa : π (Pair a a ∈ r) { refine refl_onD (field r) r a hrefl haf };
-    have hbb : π (Pair b b ∈ r) { refine refl_onD (field r) r b hrefl hbf };
+    have haa : π (Pair a a ∈ r) { refine reflD (field r) r a hrefl haf };
+    have hbb : π (Pair b b ∈ r) { refine reflD (field r) r b hrefl hbf };
     have hava : π (a ∈ vimage_singleton r a) { refine vimage_singletonI a a r haa };
     have havb : π (a ∈ vimage_singleton r b) { refine ind_eq (eq_sym heq) (λ w, a ∈ w) hava };
     have hab : π (Pair a b ∈ r) { refine vimage_singletonD a b r havb };
@@ -2810,7 +2742,7 @@ begin
   assume r a b hpo haf hbf;
   have hprop : π (preorder_on (field r) r ∧ antisym r)
     { refine ind_eq (eq_sym (partial_order_on_def (field r) r)) (λ p, p) hpo };
-  have hpre2 : π (refl_on (field r) r ∧ trans_on (field r) r)
+  have hpre2 : π (refl (field r) r ∧ trans_on (field r) r)
     { refine ind_eq (eq_sym (preorder_on_def (field r) r)) (λ p, p) (∧ₑ₁ hprop) };
   refine Refl_antisym_eq_vimage1_vimage1_iff r a b (∧ₑ₁ hpre2) (∧ₑ₂ hprop) haf hbf
 end;

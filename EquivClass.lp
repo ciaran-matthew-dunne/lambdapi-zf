@@ -1,7 +1,7 @@
 // EquivClass: Equivalence Relations and Quotient Constructions
 //
 // Isabelle source: EquivClass.thy
-// Defines: refl_on, equiv, quotient, congruent, congruent2
+// Defines: refl, equiv, quotient, congruent, congruent2
 // Proves: equivalence class lemmas, quotient properties
 
 require open ZF.ZF_Base ZF.upair ZF.pair ZF.Trancl ZF.Perm;
@@ -13,42 +13,16 @@ require open ZF.ZF_Base ZF.upair ZF.pair ZF.Trancl ZF.Perm;
 // Reflexive relation — refl(A,r) ≡ ∀x∈A. Pair(x,x) ∈ r
 // ===========================================================================
 
-constant symbol refl_on (A r : τ ι) : Prop;
-constant symbol refl_on_def (A r : τ ι) :
-  π (refl_on A r = Ball A (λ x, Pair x x ∈ r));
-
-// refl_onD: elimination
-opaque symbol refl_onD (A r x : τ ι) :
-  π (refl_on A r) → π (x ∈ A) → π (Pair x x ∈ r) ≔
-begin
-  assume A r x h hx;
-  have h' : π (Ball A (λ y, Pair y y ∈ r))
-    { refine ind_eq (eq_sym (refl_on_def A r)) (λ p, p) h };
-  refine h' x hx
-end;
-
-// refl_onI: introduction
-opaque symbol refl_onI (A r : τ ι) :
-  (Π (x : τ ι), π (x ∈ A) → π (Pair x x ∈ r)) → π (refl_on A r) ≔
-begin
-  assume A r h;
-  rewrite refl_on_def;
-  assume x hx;
-  refine h x hx
-end;
 
 // ===========================================================================
 // Equivalence relation — equiv(A,r) ≡ r ⊆ A×A ∧ refl(A,r) ∧ sym(r) ∧ trans(r)
 // ===========================================================================
 
-constant symbol equiv (A r : τ ι) : Prop;
-constant symbol equiv_def (A r : τ ι) :
-  π (equiv A r = (r ⊆ Sigma A (λ _, A) ∧ refl_on A r ∧ sym r ∧ trans r));
 
 // equivD: unfold equiv into its four conjuncts
 opaque symbol equivD (A r : τ ι) :
   π (equiv A r) →
-  π (r ⊆ Sigma A (λ _, A) ∧ refl_on A r ∧ sym r ∧ trans r) ≔
+  π (r ⊆ Sigma A (λ _, A) ∧ refl A r ∧ sym r ∧ trans r) ≔
 begin
   assume A r h;
   refine ind_eq (eq_sym (equiv_def A r)) (λ p, p) h
@@ -63,7 +37,7 @@ begin
 end;
 
 opaque symbol equiv_refl (A r : τ ι) :
-  π (equiv A r) → π (refl_on A r) ≔
+  π (equiv A r) → π (refl A r) ≔
 begin
   assume A r h;
   refine ∧ₑ₁ (∧ₑ₂ (equivD A r h))
@@ -206,7 +180,7 @@ end;
 
 // refl_comp_subset: refl(A,r) → r ⊆ A×A → r ⊆ converse(r) O r
 opaque symbol refl_comp_subset (A r : τ ι) :
-  π (refl_on A r) → π (r ⊆ Sigma A (λ _, A)) → π (r ⊆ rcomp (converse r) r) ≔
+  π (refl A r) → π (r ⊆ Sigma A (λ _, A)) → π (r ⊆ rcomp (converse r) r) ≔
 begin
   assume A r hrefl hsub p hp;
   // p ∈ r, and r ⊆ A×A, so p = Pair(x,y) for some x ∈ A, y ∈ A
@@ -224,7 +198,7 @@ begin
   // Pair(x,y) ∈ r
   have hxy : π (Pair x y ∈ r) { refine ind_eq (eq_sym hpeq) (λ q, q ∈ r) hp };
   // refl(A,r) → Pair(x,x) ∈ r
-  have hxx : π (Pair x x ∈ r) { refine refl_onD A r x hrefl hxA };
+  have hxx : π (Pair x x ∈ r) { refine reflD A r x hrefl hxA };
   // converse(r): Pair(x,x) ∈ r → Pair(x,x) ∈ converse(r)
   have hxx_conv : π (Pair x x ∈ converse r) { refine converseI x x r hxx };
   // rcomp(converse(r), r): Pair(x,y) ∈ r ∧ Pair(x,x) ∈ converse(r) → Pair(x,y) ∈ rcomp
@@ -235,7 +209,7 @@ begin
   // Wait: we need Pair(x,y) ∈ converse(r), i.e., Pair(y,x) ∈ r
   // Actually let's use m = y: Pair(x,y) ∈ r ✓ and Pair(y,y) ∈ converse(r)
   // Pair(y,y) ∈ r since y ∈ A and refl
-  have hyy : π (Pair y y ∈ r) { refine refl_onD A r y hrefl hyA };
+  have hyy : π (Pair y y ∈ r) { refine reflD A r y hrefl hyA };
   have hyy_conv : π (Pair y y ∈ converse r) { refine converseI y y r hyy };
   // rcompI a b c r s: Pair(a,b) ∈ s → Pair(b,c) ∈ r → Pair(a,c) ∈ rcomp(r,s)
   // rcomp(converse(r), r): s=r, r=converse(r)
@@ -281,8 +255,8 @@ begin
     refine ind_eq (eq_sym hcomp) (λ w, Pair a c ∈ w)
       (rcompI a b c (converse r) r hab hbc_conv) };
   // Reflexivity on A = domain(r): each x has some ⟨x,y⟩∈r, so ⟨x,x⟩∈r by sym+trans.
-  have hrefl : π (refl_on A r) {
-    refine refl_onI A r _;
+  have hrefl : π (refl A r) {
+    refine reflI A r _;
     assume x hxA;
     have hxdom : π (x ∈ domain r) { refine ind_eq hdom (λ w, x ∈ w) hxA };
     refine ∃ₑ (domainE_ex x r hxdom) _; assume y hxy;
@@ -344,8 +318,8 @@ opaque symbol equiv_class_self (A a r : τ ι) :
   π (equiv A r) → π (a ∈ A) → π (a ∈ rel_image_sing r a) ≔
 begin
   assume A a r heq haA;
-  have hrefl0 : π (refl_on A r) { refine equiv_refl A r heq };
-  have haa : π (Pair a a ∈ r) { refine refl_onD A r a hrefl0 haA };
+  have hrefl0 : π (refl A r) { refine equiv_refl A r heq };
+  have haa : π (Pair a a ∈ r) { refine reflD A r a hrefl0 haA };
   refine rel_image_singI a a r haa
 end;
 
@@ -606,7 +580,7 @@ begin
   assume y z hyz;
   // congruent2: ∀y1 z1 y2 z2. Pair(y1,z1)∈r1 → Pair(y2,z2)∈r2 → b(y1,y2) = b(z1,z2)
   // Take y1=z1=a, y2=y, z2=z: need Pair(a,a) ∈ r1
-  have haa : π (Pair a a ∈ r1) { refine refl_onD A r1 a (equiv_refl A r1 heq) haA };
+  have haa : π (Pair a a ∈ r1) { refine reflD A r1 a (equiv_refl A r1 heq) haA };
   refine congruent2D r1 r2 b a a y z hcong2 haa hyz
 end;
 
@@ -639,7 +613,7 @@ begin
   // b(y,a) = b(z,a) by congruent2 with ⟨a,a⟩∈r2 (reflexivity).
   have hbeq : π (b y a = b z a)
     { refine congruent2D r1 r2 b y z a a hcong2 hyz
-        (refl_onD A2 r2 a (equiv_refl A2 r2 heq2) haA2) };
+        (reflD A2 r2 a (equiv_refl A2 r2 heq2) haA2) };
   rewrite hfy; rewrite hfz; refine hbeq
 end;
 

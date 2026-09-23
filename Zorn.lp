@@ -1195,7 +1195,7 @@ begin
     assume w hw;
     have hwx : π (Pair w x ∈ r) { refine vimage_singletonD w x r hw };
     refine vimage_singletonI w u r
-      (trans_onD (field r) r w x u htrans (fieldI1 w x r hwx) hxf huf hwx hxu) };
+      (trans_onD (field r) r w x u htrans hwx hxu (fieldI1 w x r hwx) hxf huf) };
   // Zorn2 gives a ⊆-maximal vimage r-``{m}; its m is r-maximal
   refine ∃ₑ (Zorn2 (RepFun (field r) (λ x, vimage_singleton r x)) hZ2hyp) _;
   assume B hB;
@@ -1212,7 +1212,7 @@ begin
       assume w hw;
       have hwm : π (Pair w m ∈ r) { refine vimage_singletonD w m r hw };
       refine vimage_singletonI w a r
-        (trans_onD (field r) r w m a htrans (fieldI1 w m r hwm) hmf haf hwm hma) };
+        (trans_onD (field r) r w m a htrans hwm hma (fieldI1 w m r hwm) hmf haf) };
   have heqv : π (vimage_singleton r m = vimage_singleton r a)
     { refine ind_eq (eq_sym hBeq) (λ w, w = vimage_singleton r a)
         (hBmax (vimage_singleton r a)

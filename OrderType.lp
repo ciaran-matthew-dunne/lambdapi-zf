@@ -385,7 +385,7 @@ begin
     have hwp : π (w ∈ pred A y r) { refine ∧ₑ₁ hw };
     have hwA : π (w ∈ A) { refine pred_subset A y r w hwp };
     have hwy : π (Pair w y ∈ r) { refine ∧ₑ₁ (∧ₑ₁ (pred_iff w A y r) hwp) };
-    have hwx : π (Pair w x2 ∈ r) { refine trans_onD A r w y x2 htrans hwA hyA hx2 hwy hyr };
+    have hwx : π (Pair w x2 ∈ r) { refine trans_onD A r w y x2 htrans hwy hyr hwA hyA hx2 };
     have hmw : π (fapply (ordermap A r) w
         ∈ RepFun (pred A x2 r) (λ z, fapply (ordermap A r) z))
       { refine RepFunI w (pred A x2 r) (λ z, fapply (ordermap A r) z)
@@ -753,7 +753,7 @@ begin
         have hwz2 : π (Pair w z2 ∈ r)
           { refine ∧ₑ₁ (∧ₑ₁ (pred_iff w A z2 r) hw) };
         have hwy : π (Pair w y ∈ r)
-          { refine trans_onD A r w z2 y htrans hwA hz2A hyA hwz2 hz2y };
+          { refine trans_onD A r w z2 y htrans hwz2 hz2y hwA hz2A hyA };
         refine predI w (pred A y r) z2 r hwz2 (predI w A y r hwy hwA) } };
   have hu2 : π (fapply (ordermap (pred A y r) r) z2
       = RepFun (pred A z2 r) (λ w, fapply (ordermap (pred A y r) r) w))
@@ -768,7 +768,7 @@ begin
       have hwz2 : π (Pair w z2 ∈ r)
         { refine ∧ₑ₁ (∧ₑ₁ (pred_iff w A z2 r) hw) };
       have hwy : π (Pair w y ∈ r)
-        { refine trans_onD A r w z2 y htrans hwA hz2A hyA hwz2 hz2y };
+        { refine trans_onD A r w z2 y htrans hwz2 hz2y hwA hz2A hyA };
       refine ih w hwA hwz2 (predI w A y r hwy hwA) };
   have hu3 : π (fapply (ordermap A r) z2
       = RepFun (pred A z2 r) (λ w, fapply (ordermap A r) w))
@@ -907,7 +907,7 @@ begin
   have hwv : π (Pair w v ∈ Memrel i) { refine MemrelI w v i hw hwi hvi };
   have hvu : π (Pair v u ∈ Memrel i) { refine MemrelI v u i hv hvi hui };
   have hwu : π (Pair w u ∈ Memrel i)
-    { refine trans_onD i (Memrel i) w v u htrans hwi hvi hui hwv hvu };
+    { refine trans_onD i (Memrel i) w v u htrans hwv hvu hwi hvi hui };
   refine ∧ₑ₂ (∧ₑ₂ (MemrelD_conj w u i hwu))
 end;
 
@@ -4084,10 +4084,10 @@ begin
     (MemrelI a b omega (ltD a b (LtD_lt a b hab)) (∧ₑ₁ ha) (∧ₑ₁ hb))
 end;
 
-opaque symbol irrefl_Lt (A : τ ι) : π (irrefl_on A Lt) ≔
+opaque symbol irrefl_Lt (A : τ ι) : π (irrefl A Lt) ≔
 begin
   assume A;
-  refine irrefl_onI A Lt _;
+  refine irreflI A Lt _;
   assume x hx hmem;
   refine lt_irrefl_neg x (LtD_lt x x hmem)
 end;

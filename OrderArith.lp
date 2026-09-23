@@ -2508,16 +2508,16 @@ end;
 
 // irrefl_rvimage
 opaque symbol irrefl_rvimage (f A B r : τ ι) :
-  π (f ∈ inj A B) → π (irrefl_on B r) → π (irrefl_on A (rvimage A f r)) ≔
+  π (f ∈ inj A B) → π (irrefl B r) → π (irrefl A (rvimage A f r)) ≔
 begin
   assume f A B r hinj hirr;
-  refine irrefl_onI A (rvimage A f r) _;
+  refine irreflI A (rvimage A f r) _;
   assume x hxA hmem;
   have hr : π (Pair (fapply f x) (fapply f x) ∈ r)
     { refine ∧ₑ₁ (∧ₑ₁ (rvimage_iff x x A f r) hmem) };
   have hfx : π (fapply f x ∈ B)
     { refine fapply_type f x A (λ _, B) (inj_is_fun f A B hinj) hxA };
-  refine irrefl_onD B r (fapply f x) hirr hfx hr
+  refine irreflE B r (fapply f x) hirr hfx hr
 end;
 
 // trans_on_rvimage
@@ -2536,7 +2536,7 @@ begin
   have hyz_r : π (Pair (fapply f y) (fapply f z) ∈ r)
     { refine ∧ₑ₁ (∧ₑ₁ (rvimage_iff y z A f r) hyz) };
   have hxz_r : π (Pair (fapply f x) (fapply f z) ∈ r)
-    { refine trans_onD B r (fapply f x) (fapply f y) (fapply f z) htr hfx hfy hfz hxy_r hyz_r };
+    { refine trans_onD B r (fapply f x) (fapply f y) (fapply f z) htr hxy_r hyz_r hfx hfy hfz };
   refine ∧ₑ₂ (rvimage_iff x z A f r) (∧ᵢ hxz_r (∧ᵢ hxA hzA))
 end;
 

@@ -55,6 +55,20 @@ constant symbol refl (A r : τ ι) : Prop;
 constant symbol refl_def (A r : τ ι) :
   π (refl A r = Ball A (λ x, Pair x x ∈ r));
 
+// reflI / reflD: introduction and use of refl(A,r) (port helpers)
+opaque symbol reflI (A r : τ ι) :
+  (Π (x : τ ι), π (x ∈ A) → π (Pair x x ∈ r)) → π (refl A r) ≔
+begin
+  assume A r h; rewrite refl_def; assume x hx; refine h x hx
+end;
+
+opaque symbol reflD (A r x : τ ι) :
+  π (refl A r) → π (x ∈ A) → π (Pair x x ∈ r) ≔
+begin
+  assume A r x h hx;
+  refine (ind_eq (eq_sym (refl_def A r)) (λ p, p) h) x hx
+end;
+
 // trans(r): r is transitive
 constant symbol trans (r : τ ι) : Prop;
 constant symbol trans_def (r : τ ι) :

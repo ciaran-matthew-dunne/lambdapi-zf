@@ -400,8 +400,8 @@ begin
   { // intrel ⊆ (nat*nat)*(nat*nat)
     assume p hp;
     refine CollectD1 _ _ _ (ind_eq (eq_sym intrel_def) (λ w, p ∈ w) hp) }
-  { // refl_on
-    refine refl_onI _ _ _;
+  { // refl
+    refine reflI _ _ _;
     assume x hx;
     refine ∃ₑ (SigmaD x omega (λ _, omega) hx) _; assume a ha;
     refine ∃ₑ (∧ₑ₂ ha) _; assume b hb;

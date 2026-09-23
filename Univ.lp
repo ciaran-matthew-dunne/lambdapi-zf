@@ -8,7 +8,7 @@
 // Isabelle: `theory Univ imports Epsilon Cardinal`.  Sum, Finite and Cardinal
 // are required WITHOUT `open` (their symbols are used qualified): an `open`
 // here would re-export Order/OrderType/... names to every module downstream of
-// Univ and change how they resolve shared names (e.g. `refl_on` in Int.lp).
+// Univ and change how they resolve shared names (e.g. `refl` in Int.lp).
 // (No cycle: none of Sum/Finite/Cardinal depends on Univ.)
 require ZF.Sum as Su;
 require ZF.Finite as Fi;
