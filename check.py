@@ -336,7 +336,8 @@ FACT_CMD = re.compile(
     r"codatatype|inductive|coinductive|fun|function)\b(.*)")
 SPAN_END = re.compile(
     r"^(\s*(apply|by|done|proof|qed|using|unfolding|supply|next|oops|sorry)\b"
-    r"|\s*\.\.?\s*$|(lemma|lemmas|theorem|corollary|proposition|definition|"
+    r"|\s*\.\.?\s*$|(lemma|lemmas|theorem|corollary|proposition|"
+    r"schematic_goal|definition|"
     r"abbreviation|section|subsection|subsubsection|text|declare|end|context|"
     r"consts|primrec|syntax|syntax_consts|translations|notation|ML|setup|"
     r"simproc_setup|method_setup|inductive|coinductive|inductive_cases|"
@@ -371,6 +372,17 @@ def thy_facts(path):
         kw, j = m.group(1), i + 1
         while j < n and not SPAN_END.match(lines[j]):
             j += 1
+        # proof text up to the next command: a goal abandoned with `oops`
+        # (Isabelle's unfinished examples, often false) is not a fact.
+        k = j
+        while k < n and not FACT_CMD.match(lines[k]) and not re.match(
+                r"^(section|subsection|subsubsection|text|end)\b", lines[k]):
+            k += 1
+        if kw in ("lemma", "theorem", "corollary", "proposition",
+                  "schematic_goal") and re.search(
+                r"\boops\b", _mask_quotes("\n".join(lines[i:k]))):
+            i = max(j, i + 1)
+            continue
         span = " ".join([m.group(2)] + lines[i + 1:j])
         outer = _strip_brackets(_mask_quotes(span))
         ln = i + 1
@@ -415,6 +427,8 @@ def thy_facts(path):
             t = re.match(r"\s*(" + NAME + r")", outer)
             if t and t.group(1) != "where":
                 out.append((t.group(1), kw, ln))
+            out += [(r.group(1), kw + "-eqn", ln) for r in
+                    re.finditer(r"(" + NAME + r")\s*:(?!:)", outer)]
         else:  # datatype / codatatype / inductive / coinductive
             t = re.match(r"\s*(" + NAME + r")", outer)
             if t:
