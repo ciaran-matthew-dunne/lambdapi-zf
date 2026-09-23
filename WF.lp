@@ -233,7 +233,7 @@ begin
   assume p r hp;
   rewrite trancl_def;
   have hunfold : π (rtrancl r = Un (id_rel (field r)) (rcomp r (rtrancl r)))
-    { refine rtrancl_unfold r };
+    { refine rtrancl_unfold_diag r };
   // Transport p ∈ rtrancl(r) to p ∈ Un(id_rel(field(r)), rcomp(r, rtrancl(r)))
   have hp2 : π (p ∈ Un (id_rel (field r)) (rcomp r (rtrancl r)))
     { refine ind_eq (eq_sym hunfold) (λ z, p ∈ z) hp };
