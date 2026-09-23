@@ -1148,13 +1148,13 @@ begin
   rewrite adjust_def;
   refine ∨ₑ (em (zle Int0 (zdiff (snd qr) b))) _ _
   { assume h;
-    rewrite (If_P (zle Int0 (zdiff (snd qr) b)) _ _ h);
+    rewrite (if_P (zle Int0 (zdiff (snd qr) b)) _ _ h);
     refine SigmaI (zadd (zmult Int2 (fst qr)) Int1) (zdiff (snd qr) b) int (λ _, int)
       (zadd_type (zmult Int2 (fst qr)) Int1) (zdiff_type (snd qr) b) }
   { assume h;
-    rewrite (If_not_P (zle Int0 (zdiff (snd qr) b)) _ _ h);
+    rewrite (if_not_P (zle Int0 (zdiff (snd qr) b)) _ _ h);
     refine SigmaI (zmult Int2 (fst qr)) (snd qr) int (λ _, int)
-      (zmult_type Int2 (fst qr)) (SigmaD2 qr int (λ _, int) hqr) }
+      (zmult_type Int2 (fst qr)) (snd_type qr int (λ _, int) hqr) }
 end;
 
 opaque symbol posDivAlg_termination (a b : τ ι) :
@@ -1262,16 +1262,16 @@ begin
   repeat orelse rewrite fst_conv rewrite snd_conv;
   refine ∨ₑ (em (zless a b)) _ _
   { assume h1;
-    rewrite (If_P (zless a b ∨ zle b Int0) _ _ (∨ᵢ₁ h1));
-    rewrite (If_P (zless a b) _ _ h1);
+    rewrite (if_P (zless a b ∨ zle b Int0) _ _ (∨ᵢ₁ h1));
+    rewrite (if_P (zless a b) _ _ h1);
     reflexivity }
   { assume h2;
     have hncond : π (¬ (zless a b ∨ zle b Int0))
       { assume hd; refine ∨ₑ hd _ _
         { assume hh; refine h2 hh }
         { assume hh; refine (∧ₑ₂ (not_zle_iff_zless b Int0) hb) hh } };
-    rewrite (If_not_P (zless a b ∨ zle b Int0) _ _ hncond);
-    rewrite (If_not_P (zless a b) _ _ h2);
+    rewrite (if_not_P (zless a b ∨ zle b Int0) _ _ hncond);
+    rewrite (if_not_P (zless a b) _ _ h2);
     have hmem : π (Pair a (zmult Int2 b) ∈
         vimage_singleton
           (measure (Sigma int (λ _, int)) (λ p, nat_of (zadd (zdiff (fst p) (snd p)) Int1)))
@@ -1316,9 +1316,9 @@ begin
     _
     huv;
   assume x hpred hxA;
-  have hfx : π (fst x ∈ int) { refine SigmaD1 x int (λ _, int) hxA };
-  have hsx : π (snd x ∈ int) { refine SigmaD2 x int (λ _, int) hxA };
-  have hxeq : π (Pair (fst x) (snd x) = x) { refine Pair_fst_snd x int (λ _, int) hxA };
+  have hfx : π (fst x ∈ int) { refine fst_type x int (λ _, int) hxA };
+  have hsx : π (snd x ∈ int) { refine snd_type x int (λ _, int) hxA };
+  have hxeq : π (Pair (fst x) (snd x) = x) { refine Pair_fst_snd_eq x int (λ _, int) hxA };
   refine ind_eq (eq_sym hxeq) (λ w, P w) _;
   refine prem (fst x) (snd x) hfx hsx _;
   assume hcond;
@@ -1686,10 +1686,10 @@ begin
     rewrite (posDivAlg_eqn a2 b2 hpos ha2 hb2);
     refine ∨ₑ (em (zless a2 b2)) _ _
     { assume hlt;
-      rewrite (If_P (zless a2 b2) _ _ hlt);
+      rewrite (if_P (zless a2 b2) _ _ hlt);
       refine SigmaI Int0 a2 int (λ _, int) Int0_in_int ha2 }
     { assume hnlt;
-      rewrite (If_not_P (zless a2 b2) _ _ hnlt);
+      rewrite (if_not_P (zless a2 b2) _ _ hnlt);
       have hncond : π (¬ (zless a2 b2 ∨ zle b2 Int0))
         { assume hd; refine ∨ₑ hd _ _
           { assume h; refine hnlt h }
@@ -1699,7 +1699,7 @@ begin
     have hble : π (zle b2 Int0) { refine ∧ₑ₁ (not_zless_iff_zle Int0 b2) hnpos };
     rewrite posDivAlg_unfold;
     repeat orelse rewrite fst_conv rewrite snd_conv;
-    rewrite (If_P (zless a2 b2 ∨ zle b2 Int0) _ _ (∨ᵢ₂ hble));
+    rewrite (if_P (zless a2 b2 ∨ zle b2 Int0) _ _ (∨ᵢ₂ hble));
     refine SigmaI Int0 a2 int (λ _, int) Int0_in_int ha2 }
 end;
 
@@ -1824,13 +1824,13 @@ begin
   rewrite (posDivAlg_eqn a2 b2 hlt2 ha2 hb2);
   refine ∨ₑ (em (zless a2 b2)) _ _
   { assume hlt_ab;
-    rewrite (If_P (zless a2 b2) _ _ hlt_ab);
+    rewrite (if_P (zless a2 b2) _ _ hlt_ab);
     refine quorem_posI a2 b2 Int0 a2 _ hlt2 hle2 hlt_ab;
     rewrite (zmult_0_right b2);
     rewrite (zadd_0_intify a2);
     refine eq_sym (intify_ident a2 ha2) }
   { assume hnlt_ab;
-    rewrite (If_not_P (zless a2 b2) _ _ hnlt_ab);
+    rewrite (if_not_P (zless a2 b2) _ _ hnlt_ab);
     have hncond : π (¬ (zless a2 b2 ∨ zle b2 Int0))
       { assume hd; refine ∨ₑ hd _ _
         { assume h; refine hnlt_ab h }
@@ -1842,7 +1842,7 @@ begin
     have htype : π (posDivAlg (Pair a2 (zmult Int2 b2)) ∈ Sigma int (λ _, int))
       { refine posDivAlg_type a2 (zmult Int2 b2) ha2 (zmult_type Int2 b2) };
     have hsnd : π (snd (posDivAlg (Pair a2 (zmult Int2 b2))) ∈ int)
-      { refine SigmaD2 (posDivAlg (Pair a2 (zmult Int2 b2))) int (λ _, int) htype };
+      { refine snd_type (posDivAlg (Pair a2 (zmult Int2 b2))) int (λ _, int) htype };
     have hqrE : π (a2 = zadd (zmult (zmult Int2 b2)
           (fst (posDivAlg (Pair a2 (zmult Int2 b2)))))
           (snd (posDivAlg (Pair a2 (zmult Int2 b2))))
@@ -1858,7 +1858,7 @@ begin
     rewrite (adjust_def b2 (posDivAlg (Pair a2 (zmult Int2 b2))));
     refine ∨ₑ (em (zle Int0 (zdiff (snd (posDivAlg (Pair a2 (zmult Int2 b2)))) b2))) _ _
     { assume hle_rb;
-      rewrite (If_P (zle Int0 (zdiff (snd (posDivAlg (Pair a2 (zmult Int2 b2)))) b2)) _ _ hle_rb);
+      rewrite (if_P (zle Int0 (zdiff (snd (posDivAlg (Pair a2 (zmult Int2 b2)))) b2)) _ _ hle_rb);
       refine quorem_posI a2 b2
         (zadd (zmult Int2 (fst (posDivAlg (Pair a2 (zmult Int2 b2))))) Int1)
         (zdiff (snd (posDivAlg (Pair a2 (zmult Int2 b2)))) b2) _ hlt2 hle_rb _
@@ -1875,7 +1875,7 @@ begin
           (ind_eq (eq_sym (two_b_eq b2 hb2))
             (λ w, zless (snd (posDivAlg (Pair a2 (zmult Int2 b2)))) w) hrb2) } }
     { assume hnle_rb;
-      rewrite (If_not_P (zle Int0 (zdiff (snd (posDivAlg (Pair a2 (zmult Int2 b2)))) b2)) _ _ hnle_rb);
+      rewrite (if_not_P (zle Int0 (zdiff (snd (posDivAlg (Pair a2 (zmult Int2 b2)))) b2)) _ _ hnle_rb);
       refine quorem_posI a2 b2
         (zmult Int2 (fst (posDivAlg (Pair a2 (zmult Int2 b2)))))
         (snd (posDivAlg (Pair a2 (zmult Int2 b2)))) _ hlt2 hr0 _
@@ -2001,16 +2001,16 @@ begin
   repeat orelse rewrite fst_conv rewrite snd_conv;
   refine ∨ₑ (em (zle Int0 (zadd a b))) _ _
   { assume h1;
-    rewrite (If_P (zle Int0 (zadd a b) ∨ zle b Int0) _ _ (∨ᵢ₁ h1));
-    rewrite (If_P (zle Int0 (zadd a b)) _ _ h1);
+    rewrite (if_P (zle Int0 (zadd a b) ∨ zle b Int0) _ _ (∨ᵢ₁ h1));
+    rewrite (if_P (zle Int0 (zadd a b)) _ _ h1);
     reflexivity }
   { assume h2;
     have hncond : π (¬ (zle Int0 (zadd a b) ∨ zle b Int0))
       { assume hd; refine ∨ₑ hd _ _
         { assume hh; refine h2 hh }
         { assume hh; refine (∧ₑ₂ (not_zle_iff_zless b Int0) hb) hh } };
-    rewrite (If_not_P (zle Int0 (zadd a b) ∨ zle b Int0) _ _ hncond);
-    rewrite (If_not_P (zle Int0 (zadd a b)) _ _ h2);
+    rewrite (if_not_P (zle Int0 (zadd a b) ∨ zle b Int0) _ _ hncond);
+    rewrite (if_not_P (zle Int0 (zadd a b)) _ _ h2);
     have hmem : π (Pair a (zmult Int2 b) ∈
         vimage_singleton
           (measure (Sigma int (λ _, int)) (λ p, nat_of (zdiff (zminus (fst p)) (snd p))))
@@ -2056,9 +2056,9 @@ begin
     _
     huv;
   assume x hpred hxA;
-  have hfx : π (fst x ∈ int) { refine SigmaD1 x int (λ _, int) hxA };
-  have hsx : π (snd x ∈ int) { refine SigmaD2 x int (λ _, int) hxA };
-  have hxeq : π (Pair (fst x) (snd x) = x) { refine Pair_fst_snd x int (λ _, int) hxA };
+  have hfx : π (fst x ∈ int) { refine fst_type x int (λ _, int) hxA };
+  have hsx : π (snd x ∈ int) { refine snd_type x int (λ _, int) hxA };
+  have hxeq : π (Pair (fst x) (snd x) = x) { refine Pair_fst_snd_eq x int (λ _, int) hxA };
   refine ind_eq (eq_sym hxeq) (λ w, P w) _;
   refine prem (fst x) (snd x) hfx hsx _;
   assume hcond;
@@ -2123,10 +2123,10 @@ begin
     rewrite (negDivAlg_eqn a2 b2 hpos ha2 hb2);
     refine ∨ₑ (em (zle Int0 (zadd a2 b2))) _ _
     { assume hle;
-      rewrite (If_P (zle Int0 (zadd a2 b2)) _ _ hle);
+      rewrite (if_P (zle Int0 (zadd a2 b2)) _ _ hle);
       refine SigmaI NegInt1 (zadd a2 b2) int (λ _, int) NegInt1_in_int (zadd_type a2 b2) }
     { assume hnle;
-      rewrite (If_not_P (zle Int0 (zadd a2 b2)) _ _ hnle);
+      rewrite (if_not_P (zle Int0 (zadd a2 b2)) _ _ hnle);
       have hncond : π (¬ (zle Int0 (zadd a2 b2) ∨ zle b2 Int0))
         { assume hd; refine ∨ₑ hd _ _
           { assume h; refine hnle h }
@@ -2136,7 +2136,7 @@ begin
     have hble : π (zle b2 Int0) { refine ∧ₑ₁ (not_zless_iff_zle Int0 b2) hnpos };
     rewrite negDivAlg_unfold;
     repeat orelse rewrite fst_conv rewrite snd_conv;
-    rewrite (If_P (zle Int0 (zadd a2 b2) ∨ zle b2 Int0) _ _ (∨ᵢ₂ hble));
+    rewrite (if_P (zle Int0 (zadd a2 b2) ∨ zle b2 Int0) _ _ (∨ᵢ₂ hble));
     refine SigmaI NegInt1 (zadd a2 b2) int (λ _, int) NegInt1_in_int (zadd_type a2 b2) }
 end;
 
@@ -2154,7 +2154,7 @@ begin
   rewrite (negDivAlg_eqn a2 b2 hlt2 ha2 hb2);
   refine ∨ₑ (em (zle Int0 (zadd a2 b2))) _ _
   { assume hle_ab;
-    rewrite (If_P (zle Int0 (zadd a2 b2)) _ _ hle_ab);
+    rewrite (if_P (zle Int0 (zadd a2 b2)) _ _ hle_ab);
     refine quorem_posI a2 b2 NegInt1 (zadd a2 b2) _ hlt2 hle_ab _
     { rewrite (zmult_minus1_right b2);
       rewrite (neg_then_arith a2 b2);
@@ -2164,7 +2164,7 @@ begin
       refine ∧ₑ₁ (zless_intify2 (zadd a2 b2) b2)
         (ind_eq (eq_sym (zadd_0_intify b2)) (λ w, zless (zadd a2 b2) w) hstep) } }
   { assume hnle_ab;
-    rewrite (If_not_P (zle Int0 (zadd a2 b2)) _ _ hnle_ab);
+    rewrite (if_not_P (zle Int0 (zadd a2 b2)) _ _ hnle_ab);
     have hncond : π (¬ (zle Int0 (zadd a2 b2) ∨ zle b2 Int0))
       { assume hd; refine ∨ₑ hd _ _
         { assume h; refine hnle_ab h }
@@ -2176,7 +2176,7 @@ begin
     have htype : π (negDivAlg (Pair a2 (zmult Int2 b2)) ∈ Sigma int (λ _, int))
       { refine negDivAlg_type a2 (zmult Int2 b2) ha2 (zmult_type Int2 b2) };
     have hsnd : π (snd (negDivAlg (Pair a2 (zmult Int2 b2))) ∈ int)
-      { refine SigmaD2 (negDivAlg (Pair a2 (zmult Int2 b2))) int (λ _, int) htype };
+      { refine snd_type (negDivAlg (Pair a2 (zmult Int2 b2))) int (λ _, int) htype };
     have hqrE : π (a2 = zadd (zmult (zmult Int2 b2)
           (fst (negDivAlg (Pair a2 (zmult Int2 b2)))))
           (snd (negDivAlg (Pair a2 (zmult Int2 b2))))
@@ -2192,7 +2192,7 @@ begin
     rewrite (adjust_def b2 (negDivAlg (Pair a2 (zmult Int2 b2))));
     refine ∨ₑ (em (zle Int0 (zdiff (snd (negDivAlg (Pair a2 (zmult Int2 b2)))) b2))) _ _
     { assume hle_rb;
-      rewrite (If_P (zle Int0 (zdiff (snd (negDivAlg (Pair a2 (zmult Int2 b2)))) b2)) _ _ hle_rb);
+      rewrite (if_P (zle Int0 (zdiff (snd (negDivAlg (Pair a2 (zmult Int2 b2)))) b2)) _ _ hle_rb);
       refine quorem_posI a2 b2
         (zadd (zmult Int2 (fst (negDivAlg (Pair a2 (zmult Int2 b2))))) Int1)
         (zdiff (snd (negDivAlg (Pair a2 (zmult Int2 b2)))) b2) _ hlt2 hle_rb _
@@ -2209,7 +2209,7 @@ begin
           (ind_eq (eq_sym (two_b_eq b2 hb2))
             (λ w, zless (snd (negDivAlg (Pair a2 (zmult Int2 b2)))) w) hrb2) } }
     { assume hnle_rb;
-      rewrite (If_not_P (zle Int0 (zdiff (snd (negDivAlg (Pair a2 (zmult Int2 b2)))) b2)) _ _ hnle_rb);
+      rewrite (if_not_P (zle Int0 (zdiff (snd (negDivAlg (Pair a2 (zmult Int2 b2)))) b2)) _ _ hnle_rb);
       refine quorem_posI a2 b2
         (zmult Int2 (fst (negDivAlg (Pair a2 (zmult Int2 b2)))))
         (snd (negDivAlg (Pair a2 (zmult Int2 b2)))) _ hlt2 hr0 _
@@ -2253,7 +2253,7 @@ begin
   assume a;
   rewrite posDivAlg_unfold;
   repeat orelse rewrite fst_conv rewrite snd_conv;
-  rewrite (If_P (zless a Int0 ∨ zle Int0 Int0) _ _ (∨ᵢ₂ (zle_refl Int0)));
+  rewrite (if_P (zless a Int0 ∨ zle Int0 Int0) _ _ (∨ᵢ₂ (zle_refl Int0)));
   reflexivity
 end;
 
@@ -2270,7 +2270,7 @@ begin
         refine ∨ₑ h _ _
         { assume heq; refine ∨ᵢ₂ (ind_eq (zle_def b Int0) (λ p, p) (∨ᵢ₂ (eq_sym heq))) }
         { assume hlt; refine ∨ᵢ₂ (zless_imp_zle b Int0 hlt) } } };
-  rewrite (If_P (zless Int0 b ∨ zle b Int0) _ _ hcond);
+  rewrite (if_P (zless Int0 b ∨ zle b Int0) _ _ hcond);
   reflexivity
 end;
 
@@ -2302,7 +2302,7 @@ begin
     { refine ∨ₑ (em (zle Int0 (zadd NegInt1 b))) _ _
       { assume h; refine ∨ᵢ₁ h }
       { assume h; refine ∨ᵢ₂ (linear_arith_lemma b h) } };
-  rewrite (If_P (zle Int0 (zadd NegInt1 b) ∨ zle b Int0) _ _ hcond);
+  rewrite (if_P (zle Int0 (zadd NegInt1 b) ∨ zle b Int0) _ _ hcond);
   have heq : π (zadd NegInt1 b = zdiff b Int1)
     { rewrite NegInt1_eq_zminus_Int1;
       rewrite (zdiff_def b Int1);
@@ -2327,7 +2327,7 @@ begin
   assume qr hqr;
   rewrite negateSnd_def;
   refine SigmaI (fst qr) (zminus (snd qr)) int (λ _, int)
-    (SigmaD1 qr int (λ _, int) hqr)
+    (fst_type qr int (λ _, int) hqr)
     (zminus_type (snd qr))
 end;
 
@@ -2409,21 +2409,21 @@ begin
   repeat orelse rewrite fst_conv rewrite snd_conv;
   refine ∨ₑ (em (zle Int0 a)) _ _
   { assume h1;
-    rewrite (If_P (zle Int0 a) _ _ h1);
+    rewrite (if_P (zle Int0 a) _ _ h1);
     refine ∨ₑ (em (zle Int0 b)) _ _
     { assume h2;
-      rewrite (If_P (zle Int0 b) _ _ h2);
+      rewrite (if_P (zle Int0 b) _ _ h2);
       refine posDivAlg_correct a b ha hb h1 (pos_of_zle_neq b hb hb0 h2) }
     { assume h2;
-      rewrite (If_not_P (zle Int0 b) _ _ h2);
+      rewrite (if_not_P (zle Int0 b) _ _ h2);
       have hnegb : π (zless b Int0) { refine ∧ₑ₁ (not_zle_iff_zless Int0 b) h2 };
       refine ∨ₑ (em (a = Int0)) _ _
       { assume h3;
-        rewrite (If_P (a = Int0) _ _ h3);
+        rewrite (if_P (a = Int0) _ _ h3);
         rewrite h3;
         refine quorem_0 b hb0 hb }
       { assume h3;
-        rewrite (If_not_P (a = Int0) _ _ h3);
+        rewrite (if_not_P (a = Int0) _ _ h3);
         have hposa : π (zless Int0 a) { refine pos_of_zle_neq a ha h3 h1 };
         have hma : π (zless (zminus a) Int0)
           { refine ∧ₑ₂ (zminus_zless a Int0)
@@ -2436,14 +2436,14 @@ begin
           ha hb
           (negDivAlg_type (zminus a) (zminus b) (zminus_type a) (zminus_type b)) } } }
   { assume h1;
-    rewrite (If_not_P (zle Int0 a) _ _ h1);
+    rewrite (if_not_P (zle Int0 a) _ _ h1);
     have hlta : π (zless a Int0) { refine ∧ₑ₁ (not_zle_iff_zless Int0 a) h1 };
     refine ∨ₑ (em (zless Int0 b)) _ _
     { assume h2;
-      rewrite (If_P (zless Int0 b) _ _ h2);
+      rewrite (if_P (zless Int0 b) _ _ h2);
       refine negDivAlg_correct a b ha hb hlta h2 }
     { assume h2;
-      rewrite (If_not_P (zless Int0 b) _ _ h2);
+      rewrite (if_not_P (zless Int0 b) _ _ h2);
       have hnegb : π (zless b Int0)
         { refine ∨ₑ (∧ₑ₁ (neq_iff_zless b Int0 hb Int0_in_int) hb0) (λ x, x)
             (λ h, ⊥ₑ (h2 h)) };
@@ -2467,29 +2467,29 @@ begin
   repeat orelse rewrite fst_conv rewrite snd_conv;
   refine ∨ₑ (em (zle Int0 a)) _ _
   { assume h1;
-    rewrite (If_P (zle Int0 a) _ _ h1);
+    rewrite (if_P (zle Int0 a) _ _ h1);
     refine ∨ₑ (em (zle Int0 b)) _ _
     { assume h2;
-      rewrite (If_P (zle Int0 b) _ _ h2);
+      rewrite (if_P (zle Int0 b) _ _ h2);
       refine posDivAlg_type a b ha hb }
     { assume h2;
-      rewrite (If_not_P (zle Int0 b) _ _ h2);
+      rewrite (if_not_P (zle Int0 b) _ _ h2);
       refine ∨ₑ (em (a = Int0)) _ _
       { assume h3;
-        rewrite (If_P (a = Int0) _ _ h3);
+        rewrite (if_P (a = Int0) _ _ h3);
         refine SigmaI Int0 Int0 int (λ _, int) Int0_in_int Int0_in_int }
       { assume h3;
-        rewrite (If_not_P (a = Int0) _ _ h3);
+        rewrite (if_not_P (a = Int0) _ _ h3);
         refine negateSnd_type (negDivAlg (Pair (zminus a) (zminus b)))
           (negDivAlg_type (zminus a) (zminus b) (zminus_type a) (zminus_type b)) } } }
   { assume h1;
-    rewrite (If_not_P (zle Int0 a) _ _ h1);
+    rewrite (if_not_P (zle Int0 a) _ _ h1);
     refine ∨ₑ (em (zless Int0 b)) _ _
     { assume h2;
-      rewrite (If_P (zless Int0 b) _ _ h2);
+      rewrite (if_P (zless Int0 b) _ _ h2);
       refine negDivAlg_type a b ha hb }
     { assume h2;
-      rewrite (If_not_P (zless Int0 b) _ _ h2);
+      rewrite (if_not_P (zless Int0 b) _ _ h2);
       refine negateSnd_type (posDivAlg (Pair (zminus a) (zminus b)))
         (posDivAlg_type (zminus a) (zminus b) (zminus_type a) (zminus_type b)) } }
 end;
@@ -2512,7 +2512,7 @@ opaque symbol zdiv_type (z w : τ ι) : π (zdiv z w ∈ int) ≔
 begin
   assume z w;
   rewrite zdiv_def;
-  refine SigmaD1 (divAlg (Pair (intify z) (intify w))) int (λ _, int)
+  refine fst_type (divAlg (Pair (intify z) (intify w))) int (λ _, int)
     (divAlg_type (intify z) (intify w) (intify_in_int z) (intify_in_int w))
 end;
 
@@ -2532,7 +2532,7 @@ opaque symbol zmod_type (z w : τ ι) : π (zmod z w ∈ int) ≔
 begin
   assume z w;
   rewrite zmod_def;
-  refine SigmaD2 (divAlg (Pair (intify z) (intify w))) int (λ _, int)
+  refine snd_type (divAlg (Pair (intify z) (intify w))) int (λ _, int)
     (divAlg_type (intify z) (intify w) (intify_in_int z) (intify_in_int w))
 end;
 
@@ -2568,14 +2568,14 @@ begin
   repeat orelse rewrite fst_conv rewrite snd_conv;
   refine ∨ₑ (em (zle Int0 (intify a))) _ _
   { assume h;
-    rewrite (If_P (zle Int0 (intify a)) _ _ h);
-    rewrite (If_P (zle Int0 Int0) _ _ (zle_refl Int0));
+    rewrite (if_P (zle Int0 (intify a)) _ _ h);
+    rewrite (if_P (zle Int0 Int0) _ _ (zle_refl Int0));
     rewrite (posDivAlg_zero_divisor (intify a));
     rewrite fst_conv;
     reflexivity }
   { assume h;
-    rewrite (If_not_P (zle Int0 (intify a)) _ _ h);
-    rewrite (If_not_P (zless Int0 Int0) _ _ hnn);
+    rewrite (if_not_P (zle Int0 (intify a)) _ _ h);
+    rewrite (if_not_P (zless Int0 Int0) _ _ hnn);
     rewrite zminus_0;
     rewrite (posDivAlg_zero_divisor (zminus (intify a)));
     rewrite (negateSnd_eq Int0 (zminus (intify a)));
@@ -2593,14 +2593,14 @@ begin
   repeat orelse rewrite fst_conv rewrite snd_conv;
   refine ∨ₑ (em (zle Int0 (intify a))) _ _
   { assume h;
-    rewrite (If_P (zle Int0 (intify a)) _ _ h);
-    rewrite (If_P (zle Int0 Int0) _ _ (zle_refl Int0));
+    rewrite (if_P (zle Int0 (intify a)) _ _ h);
+    rewrite (if_P (zle Int0 Int0) _ _ (zle_refl Int0));
     rewrite (posDivAlg_zero_divisor (intify a));
     rewrite snd_conv;
     reflexivity }
   { assume h;
-    rewrite (If_not_P (zle Int0 (intify a)) _ _ h);
-    rewrite (If_not_P (zless Int0 Int0) _ _ hnn);
+    rewrite (if_not_P (zle Int0 (intify a)) _ _ h);
+    rewrite (if_not_P (zless Int0 Int0) _ _ hnn);
     rewrite zminus_0;
     rewrite (posDivAlg_zero_divisor (zminus (intify a)));
     rewrite (negateSnd_eq Int0 (zminus (intify a)));
@@ -3187,16 +3187,16 @@ begin
   rewrite (intify_ident Int0 Int0_in_int);
   rewrite divAlg_def;
   repeat orelse rewrite fst_conv rewrite snd_conv;
-  rewrite (If_P (zle Int0 Int0) _ _ (zle_refl Int0));
+  rewrite (if_P (zle Int0 Int0) _ _ (zle_refl Int0));
   refine ∨ₑ (em (zle Int0 (intify b))) _ _
   { assume hle;
-    rewrite (If_P (zle Int0 (intify b)) _ _ hle);
+    rewrite (if_P (zle Int0 (intify b)) _ _ hle);
     rewrite (posDivAlg_0 (intify b));
     rewrite fst_conv;
     reflexivity }
   { assume hnle;
-    rewrite (If_not_P (zle Int0 (intify b)) _ _ hnle);
-    rewrite (If_P (Int0 = Int0) _ _ (eq_refl Int0));
+    rewrite (if_not_P (zle Int0 (intify b)) _ _ hnle);
+    rewrite (if_P (Int0 = Int0) _ _ (eq_refl Int0));
     rewrite fst_conv;
     reflexivity }
 end;
@@ -3211,9 +3211,9 @@ begin
   have hnle : π (¬ zle Int0 (intify NegInt1))
     { refine ∧ₑ₂ (not_zle_iff_zless Int0 (intify NegInt1))
         (∧ₑ₂ (zless_intify1 NegInt1 Int0) zless_NegInt1_Int0) };
-  rewrite (If_not_P (zle Int0 (intify NegInt1)) _ _ hnle);
+  rewrite (if_not_P (zle Int0 (intify NegInt1)) _ _ hnle);
   have hposb : π (zless Int0 (intify b)) { refine ∧ₑ₂ (zless_intify2 Int0 b) hb };
-  rewrite (If_P (zless Int0 (intify b)) _ _ hposb);
+  rewrite (if_P (zless Int0 (intify b)) _ _ hposb);
   rewrite (intify_ident NegInt1 NegInt1_in_int);
   rewrite (negDivAlg_minus1 (intify b));
   rewrite fst_conv;
@@ -3227,16 +3227,16 @@ begin
   rewrite (intify_ident Int0 Int0_in_int);
   rewrite divAlg_def;
   repeat orelse rewrite fst_conv rewrite snd_conv;
-  rewrite (If_P (zle Int0 Int0) _ _ (zle_refl Int0));
+  rewrite (if_P (zle Int0 Int0) _ _ (zle_refl Int0));
   refine ∨ₑ (em (zle Int0 (intify b))) _ _
   { assume hle;
-    rewrite (If_P (zle Int0 (intify b)) _ _ hle);
+    rewrite (if_P (zle Int0 (intify b)) _ _ hle);
     rewrite (posDivAlg_0 (intify b));
     rewrite snd_conv;
     reflexivity }
   { assume hnle;
-    rewrite (If_not_P (zle Int0 (intify b)) _ _ hnle);
-    rewrite (If_P (Int0 = Int0) _ _ (eq_refl Int0));
+    rewrite (if_not_P (zle Int0 (intify b)) _ _ hnle);
+    rewrite (if_P (Int0 = Int0) _ _ (eq_refl Int0));
     rewrite snd_conv;
     reflexivity }
 end;
@@ -3251,9 +3251,9 @@ begin
   have hnle : π (¬ zle Int0 (intify NegInt1))
     { refine ∧ₑ₂ (not_zle_iff_zless Int0 (intify NegInt1))
         (∧ₑ₂ (zless_intify1 NegInt1 Int0) zless_NegInt1_Int0) };
-  rewrite (If_not_P (zle Int0 (intify NegInt1)) _ _ hnle);
+  rewrite (if_not_P (zle Int0 (intify NegInt1)) _ _ hnle);
   have hposb : π (zless Int0 (intify b)) { refine ∧ₑ₂ (zless_intify2 Int0 b) hb };
-  rewrite (If_P (zless Int0 (intify b)) _ _ hposb);
+  rewrite (if_P (zless Int0 (intify b)) _ _ hposb);
   rewrite (intify_ident NegInt1 NegInt1_in_int);
   rewrite (negDivAlg_minus1 (intify b));
   rewrite fst_conv;
@@ -3270,9 +3270,9 @@ begin
   have hnle : π (¬ zle Int0 (intify NegInt1))
     { refine ∧ₑ₂ (not_zle_iff_zless Int0 (intify NegInt1))
         (∧ₑ₂ (zless_intify1 NegInt1 Int0) zless_NegInt1_Int0) };
-  rewrite (If_not_P (zle Int0 (intify NegInt1)) _ _ hnle);
+  rewrite (if_not_P (zle Int0 (intify NegInt1)) _ _ hnle);
   have hposb : π (zless Int0 (intify b)) { refine ∧ₑ₂ (zless_intify2 Int0 b) hb };
-  rewrite (If_P (zless Int0 (intify b)) _ _ hposb);
+  rewrite (if_P (zless Int0 (intify b)) _ _ hposb);
   rewrite (intify_ident NegInt1 NegInt1_in_int);
   rewrite (negDivAlg_minus1 (intify b));
   rewrite snd_conv;
@@ -3289,8 +3289,8 @@ begin
   rewrite zdiv_def;
   rewrite divAlg_def;
   repeat orelse rewrite fst_conv rewrite snd_conv;
-  rewrite (If_P (zle Int0 (intify a)) _ _ (∧ₑ₂ (zle_intify2 Int0 a) (zless_imp_zle Int0 a h1)));
-  rewrite (If_P (zle Int0 (intify b)) _ _ (∧ₑ₂ (zle_intify2 Int0 b) h2));
+  rewrite (if_P (zle Int0 (intify a)) _ _ (∧ₑ₂ (zle_intify2 Int0 a) (zless_imp_zle Int0 a h1)));
+  rewrite (if_P (zle Int0 (intify b)) _ _ (∧ₑ₂ (zle_intify2 Int0 b) h2));
   reflexivity
 end;
 
@@ -3302,8 +3302,8 @@ begin
   rewrite zmod_def;
   rewrite divAlg_def;
   repeat orelse rewrite fst_conv rewrite snd_conv;
-  rewrite (If_P (zle Int0 (intify a)) _ _ (∧ₑ₂ (zle_intify2 Int0 a) (zless_imp_zle Int0 a h1)));
-  rewrite (If_P (zle Int0 (intify b)) _ _ (∧ₑ₂ (zle_intify2 Int0 b) h2));
+  rewrite (if_P (zle Int0 (intify a)) _ _ (∧ₑ₂ (zle_intify2 Int0 a) (zless_imp_zle Int0 a h1)));
+  rewrite (if_P (zle Int0 (intify b)) _ _ (∧ₑ₂ (zle_intify2 Int0 b) h2));
   reflexivity
 end;
 
@@ -3317,9 +3317,9 @@ begin
   rewrite zdiv_def;
   rewrite divAlg_def;
   repeat orelse rewrite fst_conv rewrite snd_conv;
-  rewrite (If_not_P (zle Int0 (intify a)) _ _
+  rewrite (if_not_P (zle Int0 (intify a)) _ _
     (∧ₑ₂ (not_zle_iff_zless Int0 (intify a)) (∧ₑ₂ (zless_intify1 a Int0) h1)));
-  rewrite (If_P (zless Int0 (intify b)) _ _ (∧ₑ₂ (zless_intify2 Int0 b) h2));
+  rewrite (if_P (zless Int0 (intify b)) _ _ (∧ₑ₂ (zless_intify2 Int0 b) h2));
   reflexivity
 end;
 
@@ -3331,9 +3331,9 @@ begin
   rewrite zmod_def;
   rewrite divAlg_def;
   repeat orelse rewrite fst_conv rewrite snd_conv;
-  rewrite (If_not_P (zle Int0 (intify a)) _ _
+  rewrite (if_not_P (zle Int0 (intify a)) _ _
     (∧ₑ₂ (not_zle_iff_zless Int0 (intify a)) (∧ₑ₂ (zless_intify1 a Int0) h1)));
-  rewrite (If_P (zless Int0 (intify b)) _ _ (∧ₑ₂ (zless_intify2 Int0 b) h2));
+  rewrite (if_P (zless Int0 (intify b)) _ _ (∧ₑ₂ (zless_intify2 Int0 b) h2));
   reflexivity
 end;
 
@@ -3347,15 +3347,15 @@ begin
   rewrite zdiv_def;
   rewrite divAlg_def;
   repeat orelse rewrite fst_conv rewrite snd_conv;
-  rewrite (If_P (zle Int0 (intify a)) _ _ (∧ₑ₂ (zle_intify2 Int0 a) (zless_imp_zle Int0 a h1)));
-  rewrite (If_not_P (zle Int0 (intify b)) _ _
+  rewrite (if_P (zle Int0 (intify a)) _ _ (∧ₑ₂ (zle_intify2 Int0 a) (zless_imp_zle Int0 a h1)));
+  rewrite (if_not_P (zle Int0 (intify b)) _ _
     (∧ₑ₂ (not_zle_iff_zless Int0 (intify b)) (∧ₑ₂ (zless_intify1 b Int0) h2)));
   have hna : π (¬ (intify a = Int0))
     { assume heq;
       have hlt : π (zless Int0 (intify a)) { refine ∧ₑ₂ (zless_intify2 Int0 a) h1 };
       have hlt0 : π (zless Int0 Int0) { refine ind_eq (eq_sym heq) (λ v, zless Int0 v) hlt };
       refine zless_not_sym Int0 Int0 hlt0 hlt0 };
-  rewrite (If_not_P (intify a = Int0) _ _ hna);
+  rewrite (if_not_P (intify a = Int0) _ _ hna);
   rewrite (zminus_intify a);
   rewrite (zminus_intify b);
   reflexivity
@@ -3369,15 +3369,15 @@ begin
   rewrite zmod_def;
   rewrite divAlg_def;
   repeat orelse rewrite fst_conv rewrite snd_conv;
-  rewrite (If_P (zle Int0 (intify a)) _ _ (∧ₑ₂ (zle_intify2 Int0 a) (zless_imp_zle Int0 a h1)));
-  rewrite (If_not_P (zle Int0 (intify b)) _ _
+  rewrite (if_P (zle Int0 (intify a)) _ _ (∧ₑ₂ (zle_intify2 Int0 a) (zless_imp_zle Int0 a h1)));
+  rewrite (if_not_P (zle Int0 (intify b)) _ _
     (∧ₑ₂ (not_zle_iff_zless Int0 (intify b)) (∧ₑ₂ (zless_intify1 b Int0) h2)));
   have hna : π (¬ (intify a = Int0))
     { assume heq;
       have hlt : π (zless Int0 (intify a)) { refine ∧ₑ₂ (zless_intify2 Int0 a) h1 };
       have hlt0 : π (zless Int0 Int0) { refine ind_eq (eq_sym heq) (λ v, zless Int0 v) hlt };
       refine zless_not_sym Int0 Int0 hlt0 hlt0 };
-  rewrite (If_not_P (intify a = Int0) _ _ hna);
+  rewrite (if_not_P (intify a = Int0) _ _ hna);
   rewrite (zminus_intify a);
   rewrite (zminus_intify b);
   reflexivity
@@ -3393,9 +3393,9 @@ begin
   rewrite zdiv_def;
   rewrite divAlg_def;
   repeat orelse rewrite fst_conv rewrite snd_conv;
-  rewrite (If_not_P (zle Int0 (intify a)) _ _
+  rewrite (if_not_P (zle Int0 (intify a)) _ _
     (∧ₑ₂ (not_zle_iff_zless Int0 (intify a)) (∧ₑ₂ (zless_intify1 a Int0) h1)));
-  rewrite (If_not_P (zless Int0 (intify b)) _ _
+  rewrite (if_not_P (zless Int0 (intify b)) _ _
     (∧ₑ₂ (not_zless_iff_zle Int0 (intify b)) (∧ₑ₂ (zle_intify1 b Int0) h2)));
   rewrite (zminus_intify a);
   rewrite (zminus_intify b);
@@ -3410,9 +3410,9 @@ begin
   rewrite zmod_def;
   rewrite divAlg_def;
   repeat orelse rewrite fst_conv rewrite snd_conv;
-  rewrite (If_not_P (zle Int0 (intify a)) _ _
+  rewrite (if_not_P (zle Int0 (intify a)) _ _
     (∧ₑ₂ (not_zle_iff_zless Int0 (intify a)) (∧ₑ₂ (zless_intify1 a Int0) h1)));
-  rewrite (If_not_P (zless Int0 (intify b)) _ _
+  rewrite (if_not_P (zless Int0 (intify b)) _ _
     (∧ₑ₂ (not_zless_iff_zle Int0 (intify b)) (∧ₑ₂ (zle_intify1 b Int0) h2)));
   rewrite (zminus_intify a);
   rewrite (zminus_intify b);

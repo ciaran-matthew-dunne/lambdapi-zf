@@ -240,7 +240,7 @@ begin
     { assume hYB;
       refine UnI2 z a (Union B) (UnionI z Y B (∧ₑ₂ hY) hYB) } }
   { assume hz;
-    refine ∨ₑ (UnE z a (Union B) hz) _ _
+    refine ∨ₑ (UnD z a (Union B) hz) _ _
     { assume hza; refine UnionI z a (cons a B) hza (consI1 a B) }
     { assume hzU;
       refine ∃ₑ (UnionE z B hzU) _;
@@ -311,7 +311,7 @@ begin
   assume f B hf;
   refine equals0I f _;
   assume p hp;
-  refine ∃ₑ (SigmaE p empty B (Pi_subset_Sigma f empty B hf p hp)) _;
+  refine ∃ₑ (SigmaD p empty B (Pi_subset_Sigma f empty B hf p hp)) _;
   assume u hu;
   refine emptyE u (∧ₑ₁ hu)
 end;
@@ -343,7 +343,7 @@ begin
   have hmemD : π (`∀ (u : τ ι), `∀ (v : τ ι), Pair u v ∈ f ⇒ u ∈ A)
     { assume u v huv;
       have hfst : π (fst (Pair u v) ∈ A)
-        { refine SigmaD1 (Pair u v) A (λ _, B) (hsubS (Pair u v) huv) };
+        { refine fst_type (Pair u v) A (λ _, B) (hsubS (Pair u v) huv) };
       refine ind_eq (eq_sym (fst_conv u v)) (λ w, w ∈ A) hfst };
   rewrite Pi_def;
   refine CollectI (cons (Pair c b) f) (Pow (Sigma (cons c A) (λ _, B)))
@@ -355,7 +355,7 @@ begin
       refine ind_eq hpeq (λ w, w ∈ Sigma (cons c A) (λ _, B))
         (SigmaI c b (cons c A) (λ _, B) (consI1 c A) hbB) }
     { assume hpf;
-      refine ∃ₑ (SigmaE p A (λ _, B) (hsubS p hpf)) _;
+      refine ∃ₑ (SigmaD p A (λ _, B) (hsubS p hpf)) _;
       assume u hu;
       refine ∃ₑ (∧ₑ₂ hu) _;
       assume v hv;
@@ -409,7 +409,7 @@ begin
     assume u hu;
     refine ∃ₑ (∧ₑ₂ hu) _;
     assume v hv;
-    have hsnd : π (snd p ∈ B) { refine SigmaD2 p C (λ _, B) (hsubS p hpf) };
+    have hsnd : π (snd p ∈ B) { refine snd_type p C (λ _, B) (hsubS p hpf) };
     have hsnd2 : π (snd (Pair u v) ∈ B) { refine ind_eq (eq_sym hv) (λ w, snd w ∈ B) hsnd };
     have hvB : π (v ∈ B) { refine ind_eq (eq_sym (snd_conv u v)) (λ w, w ∈ B) hsnd2 };
     refine ind_eq hv (λ w, w ∈ Sigma A (λ _, B)) (SigmaI u v A (λ _, B) (∧ₑ₁ hu) hvB) }
@@ -435,7 +435,7 @@ begin
   assume p;
   apply ∧ᵢ
   { assume hp;
-    refine ∃ₑ (SigmaE p (cons x y) (λ _, B) (hsubS p hp)) _;
+    refine ∃ₑ (SigmaD p (cons x y) (λ _, B) (hsubS p hp)) _;
     assume u hu;
     refine ∃ₑ (∧ₑ₂ hu) _;
     assume v hv;
@@ -1004,7 +1004,7 @@ begin
     // f is also a function into {y ∈ B | P(y)}: every value satisfies P.
     have hsubS2 : π (f ⊆ Sigma (domain f) (λ _, Collect B (λ y, P y)))
       { assume p hp;
-        refine ∃ₑ (SigmaE p (domain f) (λ _, B) (hsubS p hp)) _;
+        refine ∃ₑ (SigmaD p (domain f) (λ _, B) (hsubS p hp)) _;
         assume u hu;
         refine ∃ₑ (∧ₑ₂ hu) _;
         assume v hv;

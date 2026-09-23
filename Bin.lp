@@ -189,7 +189,7 @@ begin
       refine Inl_in_univ_h u bool_set hu_univ }
     { assume p hp heq;
       rewrite heq;
-      refine ∃ₑ (SigmaE p (univ bool_set) (λ _, bool_set) hp) _;
+      refine ∃ₑ (SigmaD p (univ bool_set) (λ _, bool_set) hp) _;
       assume w hw;
       refine ∃ₑ (∧ₑ₂ hw) _;
       assume c hc;
@@ -210,7 +210,7 @@ begin
         (Sigma X (λ _, bool_set)) hu }
     { assume p hp heq;
       rewrite heq;
-      refine ∃ₑ (SigmaE p W (λ _, bool_set) hp) _;
+      refine ∃ₑ (SigmaD p W (λ _, bool_set) hp) _;
       assume w hw;
       refine ∃ₑ (∧ₑ₂ hw) _;
       assume c hc;
@@ -279,7 +279,7 @@ begin
       rewrite (∧ₑ₁ (singleton_iff v empty) hv);
       refine hMin } }
   { assume p hp heq;
-    refine ∃ₑ (SigmaE p (Collect bin P) (λ _, bool_set) hp) _;
+    refine ∃ₑ (SigmaD p (Collect bin P) (λ _, bool_set) hp) _;
     assume w hw;
     refine ∃ₑ (∧ₑ₂ hw) _;
     assume c hc;
@@ -1646,7 +1646,7 @@ begin
     { refine ∧ₑ₁ (int_of_eq (succ q) empty) h };
   have h3 : π (succ (natify q) = empty)
     { refine eq_trans (eq_sym (natify_succ q)) (eq_trans h2 natify_0) };
-  refine succ_neq_0 (natify q) h3
+  refine succ_not_0 (natify q) h3
 end;
 
 // port-internal helper: $-$#(succ q) ≠ $#0
@@ -1749,7 +1749,7 @@ begin
               have hc : π (succ (add m n) = empty)
                 { refine eq_trans (eq_sym (add_succ m n))
                     (ind_eq (eq_sym hsm) (λ u, add u n = empty) hadd) };
-              refine ⊥ₑ (succ_neq_0 (add m n) hc) } };
+              refine ⊥ₑ (succ_not_0 (add m n) hc) } };
         have hsecond : π (int_of n = int_of empty)
           { rewrite hn0; reflexivity };
         refine ∧ᵢ (eq_refl empty) hsecond }
@@ -1770,7 +1770,7 @@ begin
         have h2 : π (int_of (succ (add empty (add n n))) = int_of empty)
           { refine eq_trans (eq_sym (feq int_of (add_succ empty (add n n)))) h };
         refine ⊥ₑ (int_of_succ_neq_0 (add empty (add n n)) h2) }
-      { assume h; refine ⊥ₑ (succ_neq_0 empty (∧ₑ₁ h)) } } }
+      { assume h; refine ⊥ₑ (succ_not_0 empty (∧ₑ₁ h)) } } }
   { assume hneg; rewrite hneg;
     have hns : π (zadd (zminus (int_of (succ n))) (zminus (int_of (succ n)))
                   = zminus (int_of (succ (succ (add n n)))))
@@ -1788,7 +1788,7 @@ begin
       rewrite (one_plus_zminus_succ (succ (add n n)));
       refine ∧ᵢ _ _
       { assume h; refine ⊥ₑ (zminus_int_of_succ_neq_0 (add n n) h) }
-      { assume h; refine ⊥ₑ (succ_neq_0 empty (∧ₑ₁ h)) } } }
+      { assume h; refine ⊥ₑ (succ_not_0 empty (∧ₑ₁ h)) } } }
 end;
 
 opaque symbol iszero_integ_of_0 (w : τ ι) :
@@ -1806,7 +1806,7 @@ opaque symbol iszero_integ_of_1 (w : τ ι) :
   π (w ∈ bin) → π (¬ iszero (integ_of (Bit w one))) ≔
 begin
   assume w hw h;
-  refine succ_neq_0 empty
+  refine succ_not_0 empty
     (∧ₑ₁ (∧ₑ₁ (iszero_integ_of_BIT w one hw one_in_bool) h))
 end;
 
@@ -2097,10 +2097,10 @@ begin
   assume z;
   refine ∨ₑ (em (zle Int0 z)) _ _
   { assume hle;
-    rewrite (If_P (zle Int0 z) (intify z) Int0 hle);
+    rewrite (if_P (zle Int0 z) (intify z) Int0 hle);
     refine int_of_nat_of z hle }
   { assume hnle;
-    rewrite (If_not_P (zle Int0 z) (intify z) Int0 hnle);
+    rewrite (if_not_P (zle Int0 z) (intify z) Int0 hnle);
     have hlt : π (zless z Int0) { refine ∧ₑ₁ (not_zle_iff_zless Int0 z) hnle };
     have hzneg : π (znegative (intify z))
       { refine ∧ₑ₂ (znegative_iff_zless_0 (intify z) (intify_in_int z))

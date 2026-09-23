@@ -148,13 +148,13 @@ begin
     { refine ind_eq (eq_sym (sum_def A B)) (λ w, u ∈ w) hu };
   have hdisj : π (u ∈ Sigma (singleton empty) (λ _, A) ∨
                    u ∈ Sigma (singleton one) (λ _, B))
-    { refine UnE u (Sigma (singleton empty) (λ _, A))
+    { refine UnD u (Sigma (singleton empty) (λ _, A))
                    (Sigma (singleton one) (λ _, B)) hu' };
   refine ∨ₑ hdisj _ _
   { // u ∈ Sigma(singleton(0), λ_.A)
     assume hleftσ;
     have hbex : π (Bex (singleton empty) (λ x, Bex A (λ y, u = Pair x y)))
-      { refine SigmaE u (singleton empty) (λ _, A) hleftσ };
+      { refine SigmaD u (singleton empty) (λ _, A) hleftσ };
     refine ∃ₑ hbex _;
     assume x hx;
     have hxsing : π (x ∈ singleton empty) { refine ∧ₑ₁ hx };
@@ -171,7 +171,7 @@ begin
   { // u ∈ Sigma(singleton(1), λ_.B)
     assume hrightσ;
     have hbex : π (Bex (singleton one) (λ x, Bex B (λ y, u = Pair x y)))
-      { refine SigmaE u (singleton one) (λ _, B) hrightσ };
+      { refine SigmaD u (singleton one) (λ _, B) hrightσ };
     refine ∃ₑ hbex _;
     assume x hx;
     have hxsing : π (x ∈ singleton one) { refine ∧ₑ₁ hx };
@@ -196,7 +196,7 @@ begin
   assume x;
   apply ∧ᵢ
   { assume hx;
-    refine ∃ₑ (SigmaE x bool C hx) _;
+    refine ∃ₑ (SigmaD x bool C hx) _;
     assume a ha;
     refine ∃ₑ (∧ₑ₂ ha) _;
     assume b hb;
@@ -460,7 +460,7 @@ begin
     { assume y hy hxy; rewrite hxy; rewrite Inr_def;
       refine SigmaI one y two (λ _, A) (succI1 one) hy } }
   { assume hx;
-    refine ∃ₑ (SigmaE x two (λ _, A) hx) _;
+    refine ∃ₑ (SigmaD x two (λ _, A) hx) _;
     assume a ha;
     refine ∃ₑ (∧ₑ₂ ha) _;
     assume b hb;
@@ -713,7 +713,7 @@ begin
   apply ∧ᵢ
   { assume hx;
     have hdisj : π (x ∈ Part C Inl ∨ x ∈ Part C Inr)
-      { refine UnE x (Part C Inl) (Part C Inr) hx };
+      { refine UnD x (Part C Inl) (Part C Inr) hx };
     refine ∨ₑ hdisj _ _
     { assume h; refine PartD1 x C Inl h }
     { assume h; refine PartD1 x C Inr h } }

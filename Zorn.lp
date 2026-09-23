@@ -505,13 +505,13 @@ begin
       assume X hX;
       refine ∨ₑ (em (X ∈ Diff (chain S) (maxchain S))) _ _
       { assume hd;
-        rewrite If_P (X ∈ Diff (chain S) (maxchain S)) (fapply ch (super S X)) X hd;
+        rewrite if_P (X ∈ Diff (chain S) (maxchain S)) (fapply ch (super S X)) X hd;
         refine chain_subset_Pow S (fapply ch (super S X))
           (super_subset_chain S X (fapply ch (super S X))
             (choice_super ch S X hch (DiffD1 X (chain S) (maxchain S) hd)
               (DiffD2 X (chain S) (maxchain S) hd))) }
       { assume hnd;
-        rewrite If_not_P (X ∈ Diff (chain S) (maxchain S)) (fapply ch (super S X)) X hnd;
+        rewrite if_not_P (X ∈ Diff (chain S) (maxchain S)) (fapply ch (super S X)) X hnd;
         refine hX } }
     { // it increases
       assume x hxS;
@@ -520,14 +520,14 @@ begin
       simplify rule off;
       refine ∨ₑ (em (x ∈ Diff (chain S) (maxchain S))) _ _
       { assume hd;
-        rewrite If_P (x ∈ Diff (chain S) (maxchain S)) (fapply ch (super S x)) x hd;
+        rewrite if_P (x ∈ Diff (chain S) (maxchain S)) (fapply ch (super S x)) x hd;
         have hsup : π (fapply ch (super S x) ∈ super S x)
           { refine choice_super ch S x hch (DiffD1 x (chain S) (maxchain S) hd)
               (DiffD2 x (chain S) (maxchain S) hd) };
         refine ∧ₑ₁ (CollectD2 (fapply ch (super S x)) (chain S) (λ d, x ⊆ d ∧ x ≠ d)
           (ind_eq (eq_sym (super_def S x)) (λ w, fapply ch (super S x) ∈ w) hsup)) }
       { assume hnd;
-        rewrite If_not_P (x ∈ Diff (chain S) (maxchain S)) (fapply ch (super S x)) x hnd;
+        rewrite if_not_P (x ∈ Diff (chain S) (maxchain S)) (fapply ch (super S x)) x hnd;
         refine subset_refl x } } }
   { // the defining equation, by β-reduction
     assume X hX;
@@ -551,12 +551,12 @@ begin
     rewrite hball x (PowI x S (TFin_is_subset x S next hx));
     refine ∨ₑ (em (x ∈ Diff (chain S) (maxchain S))) _ _
     { assume hd;
-      rewrite If_P (x ∈ Diff (chain S) (maxchain S)) (fapply ch (super S x)) x hd;
+      rewrite if_P (x ∈ Diff (chain S) (maxchain S)) (fapply ch (super S x)) x hd;
       refine super_subset_chain S x (fapply ch (super S x))
         (choice_super ch S x hch (DiffD1 x (chain S) (maxchain S) hd)
           (DiffD2 x (chain S) (maxchain S) hd)) }
     { assume hnd;
-      rewrite If_not_P (x ∈ Diff (chain S) (maxchain S)) (fapply ch (super S x)) x hnd;
+      rewrite if_not_P (x ∈ Diff (chain S) (maxchain S)) (fapply ch (super S x)) x hnd;
       refine hIH } }
   { // step: the union of a set of chains that is ⊆-linear is a chain
     assume Y hY hIH;
@@ -618,7 +618,7 @@ begin
         (hball (Union (TFin S next))
           (PowI (Union (TFin S next)) S (TFin_is_subset (Union (TFin S next)) S next hUT)))
         (λ v, v = fapply ch (super S (Union (TFin S next))))
-        (If_P (Union (TFin S next) ∈ Diff (chain S) (maxchain S))
+        (if_P (Union (TFin S next) ∈ Diff (chain S) (maxchain S))
           (fapply ch (super S (Union (TFin S next)))) (Union (TFin S next)) hd) };
   have heq3 : π (fapply ch (super S (Union (TFin S next))) = Union (TFin S next))
     { refine eq_sym (ind_eq hfix
@@ -923,10 +923,10 @@ begin
       assume X hX;
       refine ∨ₑ (em (X = S)) _ _
       { assume heq;
-        rewrite If_P (X = S) S (cons (fapply ch (Diff S X)) X) heq;
+        rewrite if_P (X = S) S (cons (fapply ch (Diff S X)) X) heq;
         refine PowI S S (subset_refl S) }
       { assume hne;
-        rewrite If_not_P (X = S) S (cons (fapply ch (Diff S X)) X) hne;
+        rewrite if_not_P (X = S) S (cons (fapply ch (Diff S X)) X) hne;
         refine PowI (cons (fapply ch (Diff S X)) X) S _;
         assume w hw;
         refine ∨ₑ (∧ₑ₁ (cons_iff w (fapply ch (Diff S X)) X) hw) _ _
@@ -941,10 +941,10 @@ begin
       simplify rule off;
       refine ∨ₑ (em (x = S)) _ _
       { assume heq;
-        rewrite If_P (x = S) S (cons (fapply ch (Diff S x)) x) heq;
+        rewrite if_P (x = S) S (cons (fapply ch (Diff S x)) x) heq;
         refine hxS }
       { assume hne;
-        rewrite If_not_P (x = S) S (cons (fapply ch (Diff S x)) x) hne;
+        rewrite if_not_P (x = S) S (cons (fapply ch (Diff S x)) x) hne;
         assume w hw;
         refine consI2 w (fapply ch (Diff S x)) x hw } } }
   { assume X hX;
@@ -1003,7 +1003,7 @@ begin
             (PowI (Union (Collect (TFin S next) (λ y, x ∉ y))) S hUS))
           (λ v, v = cons (fapply ch (Diff S (Union (Collect (TFin S next) (λ y, x ∉ y)))))
                          (Union (Collect (TFin S next) (λ y, x ∉ y))))
-          (If_not_P (Union (Collect (TFin S next) (λ y, x ∉ y)) = S) S
+          (if_not_P (Union (Collect (TFin S next) (λ y, x ∉ y)) = S) S
             (cons (fapply ch (Diff S (Union (Collect (TFin S next) (λ y, x ∉ y)))))
                   (Union (Collect (TFin S next) (λ y, x ∉ y)))) hUneS) };
     have hchoice_nU : π (fapply ch (Diff S (Union (Collect (TFin S next) (λ y, x ∉ y))))
@@ -1084,7 +1084,7 @@ begin
     { refine ind_eq (eq_sym (Chain_def r)) (λ w, A ∈ w) hA };
   have hfield : π (field r ⊆ field s)
   { assume w hw;
-    refine ∨ₑ (UnE w (domain r) (range r)
+    refine ∨ₑ (UnD w (domain r) (range r)
       (ind_eq (eq_sym (field_def r)) (λ v, w ∈ v) hw)) _ _
     { assume hd;
       refine ∃ₑ (domainE w r hd) _;

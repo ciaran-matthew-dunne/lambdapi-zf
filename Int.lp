@@ -197,18 +197,18 @@ begin
       { refine CollectD1 _ _ _ h };
     have h1S : π (Pair x1 y1 ∈ Sigma omega (λ _, omega))
       { refine ind_eq (eq_sym (fst_conv (Pair x1 y1) (Pair x2 y2)))
-          (λ t, t ∈ Sigma omega (λ _, omega)) (SigmaD1 _ _ _ hSig) };
+          (λ t, t ∈ Sigma omega (λ _, omega)) (fst_type _ _ _ hSig) };
     have h2S : π (Pair x2 y2 ∈ Sigma omega (λ _, omega))
       { refine ind_eq (eq_sym (snd_conv (Pair x1 y1) (Pair x2 y2)))
-          (λ t, t ∈ Sigma omega (λ _, omega)) (SigmaD2 _ _ _ hSig) };
+          (λ t, t ∈ Sigma omega (λ _, omega)) (snd_type _ _ _ hSig) };
     have hx1 : π (x1 ∈ omega)
-      { refine ind_eq (eq_sym (fst_conv x1 y1)) (λ t, t ∈ omega) (SigmaD1 _ _ _ h1S) };
+      { refine ind_eq (eq_sym (fst_conv x1 y1)) (λ t, t ∈ omega) (fst_type _ _ _ h1S) };
     have hy1 : π (y1 ∈ omega)
-      { refine ind_eq (eq_sym (snd_conv x1 y1)) (λ t, t ∈ omega) (SigmaD2 _ _ _ h1S) };
+      { refine ind_eq (eq_sym (snd_conv x1 y1)) (λ t, t ∈ omega) (snd_type _ _ _ h1S) };
     have hx2 : π (x2 ∈ omega)
-      { refine ind_eq (eq_sym (fst_conv x2 y2)) (λ t, t ∈ omega) (SigmaD1 _ _ _ h2S) };
+      { refine ind_eq (eq_sym (fst_conv x2 y2)) (λ t, t ∈ omega) (fst_type _ _ _ h2S) };
     have hy2 : π (y2 ∈ omega)
-      { refine ind_eq (eq_sym (snd_conv x2 y2)) (λ t, t ∈ omega) (SigmaD2 _ _ _ h2S) };
+      { refine ind_eq (eq_sym (snd_conv x2 y2)) (λ t, t ∈ omega) (snd_type _ _ _ h2S) };
     have hP : π (`∃ (a1 : τ ι), `∃ (b1 : τ ι), `∃ (a2 : τ ι), `∃ (b2 : τ ι),
                  Pair (Pair x1 y1) (Pair x2 y2) = Pair (Pair a1 b1) (Pair a2 b2) ∧
                  add a1 b2 = add a2 b1)
@@ -314,7 +314,7 @@ begin
   { // refl_on
     refine refl_onI _ _ _;
     assume x hx;
-    refine ∃ₑ (SigmaE x omega (λ _, omega) hx) _; assume a ha;
+    refine ∃ₑ (SigmaD x omega (λ _, omega) hx) _; assume a ha;
     refine ∃ₑ (∧ₑ₂ ha) _; assume b hb;
     have hxeq : π (x = Pair a b) { refine ∧ₑ₂ hb };
     rewrite hxeq;
@@ -418,8 +418,8 @@ begin
   assume x;
   rewrite intify_def;
   refine ∨ₑ (em (x ∈ int)) _ _
-  { assume h; rewrite (If_P (x ∈ int) x (int_of empty) h); refine h }
-  { assume h; rewrite (If_not_P (x ∈ int) x (int_of empty) h);
+  { assume h; rewrite (if_P (x ∈ int) x (int_of empty) h); refine h }
+  { assume h; rewrite (if_not_P (x ∈ int) x (int_of empty) h);
     refine int_of_type empty }
 end;
 
@@ -427,7 +427,7 @@ opaque symbol intify_ident (n : τ ι) : π (n ∈ int) → π (intify n = n) �
 begin
   assume n h;
   rewrite intify_def;
-  refine If_P (n ∈ int) n (int_of empty) h
+  refine if_P (n ∈ int) n (int_of empty) h
 end;
 
 // ===========================================================================
@@ -580,7 +580,7 @@ begin
   assume x hx;
   refine quotientI (Pair (snd x) (fst x)) (Sigma omega (λ _, omega)) intrel
     (SigmaI (snd x) (fst x) omega (λ _, omega)
-      (SigmaD2 x omega (λ _, omega) hx) (SigmaD1 x omega (λ _, omega) hx))
+      (snd_type x omega (λ _, omega) hx) (fst_type x omega (λ _, omega) hx))
 end;
 
 opaque symbol zminus_type (z : τ ι) : π (zminus z ∈ int) ≔
@@ -605,10 +605,10 @@ begin
     (λ p, rel_image_sing intrel (Pair (snd p) (fst p))) z w
     equiv_intrel zminus_congruent hU hzq hwq _;
   assume x y hxS hyS hbeq;
-  have hfx : π (fst x ∈ omega) { refine SigmaD1 x omega (λ _, omega) hxS };
-  have hsx : π (snd x ∈ omega) { refine SigmaD2 x omega (λ _, omega) hxS };
-  have hfy : π (fst y ∈ omega) { refine SigmaD1 y omega (λ _, omega) hyS };
-  have hsy : π (snd y ∈ omega) { refine SigmaD2 y omega (λ _, omega) hyS };
+  have hfx : π (fst x ∈ omega) { refine fst_type x omega (λ _, omega) hxS };
+  have hsx : π (snd x ∈ omega) { refine snd_type x omega (λ _, omega) hxS };
+  have hfy : π (fst y ∈ omega) { refine fst_type y omega (λ _, omega) hyS };
+  have hsy : π (snd y ∈ omega) { refine snd_type y omega (λ _, omega) hyS };
   have hmem : π (Pair (Pair (snd x) (fst x)) (Pair (snd y) (fst y)) ∈ intrel)
     { refine eq_intrelD (Pair (snd x) (fst x)) (Pair (snd y) (fst y)) hbeq
         (SigmaI (snd y) (fst y) omega (λ _, omega) hsy hfy) };
@@ -616,9 +616,9 @@ begin
     { refine ∧ₑ₂ (∧ₑ₂ (∧ₑ₂ (∧ₑ₂
         (∧ₑ₁ (intrel_iff (snd x) (fst x) (snd y) (fst y)) hmem)))) };
   have hxpair : π (Pair (fst x) (snd x) = x)
-    { refine Pair_fst_snd x omega (λ _, omega) hxS };
+    { refine Pair_fst_snd_eq x omega (λ _, omega) hxS };
   have hypair : π (Pair (fst y) (snd y) = y)
-    { refine Pair_fst_snd y omega (λ _, omega) hyS };
+    { refine Pair_fst_snd_eq y omega (λ _, omega) hyS };
   rewrite left hxpair; rewrite left hypair;
   refine intrelI (fst x) (snd x) (fst y) (snd y) _ hfx hsx hfy hsy;
   rewrite (add_commute (fst x) (snd y)); rewrite (add_commute (fst y) (snd x));
@@ -679,10 +679,10 @@ begin
   refine ∃ₑ (quotientE z (Sigma omega (λ _, omega)) intrel hzq) _; assume x hxz;
   have hxS : π (x ∈ Sigma omega (λ _, omega)) { refine ∧ₑ₁ hxz };
   have hzeq : π (z = rel_image_sing intrel x) { refine ∧ₑ₂ hxz };
-  have hfst : π (fst x ∈ omega) { refine SigmaD1 x omega (λ _, omega) hxS };
-  have hsnd : π (snd x ∈ omega) { refine SigmaD2 x omega (λ _, omega) hxS };
+  have hfst : π (fst x ∈ omega) { refine fst_type x omega (λ _, omega) hxS };
+  have hsnd : π (snd x ∈ omega) { refine snd_type x omega (λ _, omega) hxS };
   have hxpair : π (Pair (fst x) (snd x) = x)
-    { refine Pair_fst_snd x omega (λ _, omega) hxS };
+    { refine Pair_fst_snd_eq x omega (λ _, omega) hxS };
   rewrite hzeq;
   rewrite left hxpair;
   rewrite (raw_zminus_eq (fst x) (snd x) hfst hsnd);
@@ -780,7 +780,7 @@ begin
   refine ∧ₑ₂ (znegative_eq empty (succ (natify n)) zero_in_omega hsn) _;
   refine Ord_0_lt (succ (natify n))
     (Ord_succ (natify n) (nat_into_Ord (natify n) (natify_in_nat n)))
-    (succ_neq_0 (natify n))
+    (succ_not_0 (natify n))
 end;
 
 opaque symbol not_znegative_imp_zero (n : τ ι) :
@@ -984,10 +984,10 @@ begin
   refine ∃ₑ (quotientE z (Sigma omega (λ _, omega)) intrel hzq) _; assume p hp;
   have hpS : π (p ∈ Sigma omega (λ _, omega)) { refine ∧ₑ₁ hp };
   have hzeq : π (z = rel_image_sing intrel p) { refine ∧ₑ₂ hp };
-  have hx : π (fst p ∈ omega) { refine SigmaD1 p omega (λ _, omega) hpS };
-  have hy : π (snd p ∈ omega) { refine SigmaD2 p omega (λ _, omega) hpS };
+  have hx : π (fst p ∈ omega) { refine fst_type p omega (λ _, omega) hpS };
+  have hy : π (snd p ∈ omega) { refine snd_type p omega (λ _, omega) hpS };
   have hppair : π (Pair (fst p) (snd p) = p)
-    { refine Pair_fst_snd p omega (λ _, omega) hpS };
+    { refine Pair_fst_snd_eq p omega (λ _, omega) hpS };
   have hzeq2 : π (z = rel_image_sing intrel (Pair (fst p) (snd p)))
     { rewrite hzeq; rewrite hppair; reflexivity };
   have hnlt : π (¬ lt (fst p) (snd p))
@@ -1029,10 +1029,10 @@ begin
   refine ∃ₑ (quotientE z (Sigma omega (λ _, omega)) intrel hzq) _; assume p hp;
   have hpS : π (p ∈ Sigma omega (λ _, omega)) { refine ∧ₑ₁ hp };
   have hzeq : π (z = rel_image_sing intrel p) { refine ∧ₑ₂ hp };
-  have hx : π (fst p ∈ omega) { refine SigmaD1 p omega (λ _, omega) hpS };
-  have hy : π (snd p ∈ omega) { refine SigmaD2 p omega (λ _, omega) hpS };
+  have hx : π (fst p ∈ omega) { refine fst_type p omega (λ _, omega) hpS };
+  have hy : π (snd p ∈ omega) { refine snd_type p omega (λ _, omega) hpS };
   have hppair : π (Pair (fst p) (snd p) = p)
-    { refine Pair_fst_snd p omega (λ _, omega) hpS };
+    { refine Pair_fst_snd_eq p omega (λ _, omega) hpS };
   have hzeq2 : π (z = rel_image_sing intrel (Pair (fst p) (snd p)))
     { rewrite hzeq; rewrite hppair; reflexivity };
   have hltxy : π (lt (fst p) (snd p))
@@ -1120,10 +1120,10 @@ begin
   assume p hp;
   have hpS : π (p ∈ Sigma omega (λ _, omega)) { refine ∧ₑ₁ hp };
   have hzeq : π (intify z = rel_image_sing intrel p) { refine ∧ₑ₂ hp };
-  have hx : π (fst p ∈ omega) { refine SigmaD1 p omega (λ _, omega) hpS };
-  have hy : π (snd p ∈ omega) { refine SigmaD2 p omega (λ _, omega) hpS };
+  have hx : π (fst p ∈ omega) { refine fst_type p omega (λ _, omega) hpS };
+  have hy : π (snd p ∈ omega) { refine snd_type p omega (λ _, omega) hpS };
   have hppair : π (Pair (fst p) (snd p) = p)
-    { refine Pair_fst_snd p omega (λ _, omega) hpS };
+    { refine Pair_fst_snd_eq p omega (λ _, omega) hpS };
   have hzeq2 : π (intify z = rel_image_sing intrel (Pair (fst p) (snd p)))
     { rewrite hzeq; rewrite hppair; reflexivity };
   have hlt : π (lt (fst p) (snd p))
@@ -1152,9 +1152,9 @@ begin
   refine ∃ₑ (quotientE z (Sigma omega (λ _, omega)) intrel hzq) _; assume p hp;
   have hpS : π (p ∈ Sigma omega (λ _, omega)) { refine ∧ₑ₁ hp };
   have hppair : π (Pair (fst p) (snd p) = p)
-    { refine Pair_fst_snd p omega (λ _, omega) hpS };
-  refine hcont (fst p) (snd p) (SigmaD1 p omega (λ _, omega) hpS)
-    (SigmaD2 p omega (λ _, omega) hpS) _;
+    { refine Pair_fst_snd_eq p omega (λ _, omega) hpS };
+  refine hcont (fst p) (snd p) (fst_type p omega (λ _, omega) hpS)
+    (snd_type p omega (λ _, omega) hpS) _;
   rewrite (∧ₑ₂ hp); rewrite hppair; reflexivity
 end;
 

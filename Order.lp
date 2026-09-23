@@ -248,11 +248,11 @@ begin
   have hxyr : π (Pair x y ∈ r) { refine IntD1 (Pair x y) r (Sigma A (λ _, A)) hxy };
   have hxyS : π (Pair x y ∈ Sigma A (λ _, A)) { refine IntD2 (Pair x y) r (Sigma A (λ _, A)) hxy };
   have hxA_bex : π (Bex A (λ a, Bex A (λ b, Pair x y = Pair a b)))
-    { refine SigmaE (Pair x y) A (λ _, A) hxyS };
+    { refine SigmaD (Pair x y) A (λ _, A) hxyS };
   // Extract x ∈ A
   have hyxr : π (Pair y x ∈ r) { refine IntD1 (Pair y x) r (Sigma A (λ _, A)) hyx };
   have hyxS : π (Pair y x ∈ Sigma A (λ _, A)) { refine IntD2 (Pair y x) r (Sigma A (λ _, A)) hyx };
-  // From SigmaE extract membership
+  // From SigmaD extract membership
   refine ∃ₑ hxA_bex _;
   assume a ha;
   have haA : π (a ∈ A) { refine ∧ₑ₁ ha };
@@ -1034,7 +1034,7 @@ begin
   // hxy : q = Pair y x ∧ Pair x y ∈ f
   have hpS : π (Pair x y ∈ Sigma A (λ _, B))
     { refine Pi_subset_Sigma f A (λ _, B) hf (Pair x y) (∧ₑ₂ hxy) };
-  refine ∃ₑ (SigmaE (Pair x y) A (λ _, B) hpS) _;
+  refine ∃ₑ (SigmaD (Pair x y) A (λ _, B) hpS) _;
   assume u hu;
   refine ∃ₑ (∧ₑ₂ hu) _;
   assume v hv;
@@ -1142,7 +1142,7 @@ begin
     have hpS : π (p ∈ Sigma (domain g) (λ _, range f))
       { refine rcomp_subset f g p hp };
     have hbex : π (Bex (domain g) (λ u, Bex (range f) (λ v, p = Pair u v)))
-      { refine SigmaE p (domain g) (λ _, range f) hpS };
+      { refine SigmaD p (domain g) (λ _, range f) hpS };
     refine ∃ₑ hbex _; assume u hu;
     have hudg : π (u ∈ domain g) { refine ∧ₑ₁ hu };
     refine ∃ₑ (∧ₑ₂ hu) _; assume v hv;
@@ -2463,7 +2463,7 @@ begin
   refine ∃ₑ (domainE a (ord_iso_map A r B s) ha) _;
   assume b hb;
   have hS : π (Pair a b ∈ Sigma A (λ _, B)) { refine ord_iso_map_subset A r B s (Pair a b) hb };
-  refine ind_eq (eq_sym (fst_conv a b)) (λ w, w ∈ A) (SigmaD1 (Pair a b) A (λ _, B) hS)
+  refine ind_eq (eq_sym (fst_conv a b)) (λ w, w ∈ A) (fst_type (Pair a b) A (λ _, B) hS)
 end;
 
 // range_ord_iso_map: range(ord_iso_map(A,r,B,s)) ⊆ B
@@ -2474,7 +2474,7 @@ begin
   refine ∃ₑ (rangeE b (ord_iso_map A r B s) hb) _;
   assume a ha;
   have hS : π (Pair a b ∈ Sigma A (λ _, B)) { refine ord_iso_map_subset A r B s (Pair a b) ha };
-  refine ind_eq (eq_sym (snd_conv a b)) (λ w, w ∈ B) (SigmaD2 (Pair a b) A (λ _, B) hS)
+  refine ind_eq (eq_sym (snd_conv a b)) (λ w, w ∈ B) (snd_type (Pair a b) A (λ _, B) hS)
 end;
 
 // converse_ord_iso_map: converse(ord_iso_map(A,r,B,s)) = ord_iso_map(B,s,A,r)

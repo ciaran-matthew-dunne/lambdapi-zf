@@ -98,10 +98,10 @@ begin
               ∨ (`∃ (yp : τ ι), `∃ (y : τ ι), z = Pair (Inr yp) (Inr y) ∧ Pair yp y ∈ s)) h };
     have hInl : π (Inl a ∈ sum A B)
       { refine ind_eq (eq_sym (fst_conv (Inl a) (Inr b))) (λ w, w ∈ sum A B)
-          (SigmaD1 (Pair (Inl a) (Inr b)) (sum A B) (λ _, sum A B) hSig) };
+          (fst_type (Pair (Inl a) (Inr b)) (sum A B) (λ _, sum A B) hSig) };
     have hInr : π (Inr b ∈ sum A B)
       { refine ind_eq (eq_sym (snd_conv (Inl a) (Inr b))) (λ w, w ∈ sum A B)
-          (SigmaD2 (Pair (Inl a) (Inr b)) (sum A B) (λ _, sum A B) hSig) };
+          (snd_type (Pair (Inl a) (Inr b)) (sum A B) (λ _, sum A B) hSig) };
     refine ∧ᵢ (InlD a A B hInl) (InrD b A B hInr) }
   { assume h;
     refine CollectI (Pair (Inl a) (Inr b)) (Sigma (sum A B) (λ _, sum A B))
@@ -128,10 +128,10 @@ begin
               ∨ (`∃ (yp : τ ι), `∃ (y : τ ι), z = Pair (Inr yp) (Inr y) ∧ Pair yp y ∈ s)) h };
     have hapA : π (ap ∈ A)
       { refine InlD ap A B (ind_eq (eq_sym (fst_conv (Inl ap) (Inl a))) (λ w, w ∈ sum A B)
-          (SigmaD1 (Pair (Inl ap) (Inl a)) (sum A B) (λ _, sum A B) hSig)) };
+          (fst_type (Pair (Inl ap) (Inl a)) (sum A B) (λ _, sum A B) hSig)) };
     have haA : π (a ∈ A)
       { refine InlD a A B (ind_eq (eq_sym (snd_conv (Inl ap) (Inl a))) (λ w, w ∈ sum A B)
-          (SigmaD2 (Pair (Inl ap) (Inl a)) (sum A B) (λ _, sum A B) hSig)) };
+          (snd_type (Pair (Inl ap) (Inl a)) (sum A B) (λ _, sum A B) hSig)) };
     have hpred : π ((`∃ (x : τ ι), `∃ (y : τ ι), Pair (Inl ap) (Inl a) = Pair (Inl x) (Inr y))
                   ∨ (`∃ (xp : τ ι), `∃ (x : τ ι),
                        Pair (Inl ap) (Inl a) = Pair (Inl xp) (Inl x) ∧ Pair xp x ∈ r)
@@ -188,10 +188,10 @@ begin
               ∨ (`∃ (yp : τ ι), `∃ (y : τ ι), z = Pair (Inr yp) (Inr y) ∧ Pair yp y ∈ s)) h };
     have hbpB : π (bp ∈ B)
       { refine InrD bp A B (ind_eq (eq_sym (fst_conv (Inr bp) (Inr b))) (λ w, w ∈ sum A B)
-          (SigmaD1 (Pair (Inr bp) (Inr b)) (sum A B) (λ _, sum A B) hSig)) };
+          (fst_type (Pair (Inr bp) (Inr b)) (sum A B) (λ _, sum A B) hSig)) };
     have hbB : π (b ∈ B)
       { refine InrD b A B (ind_eq (eq_sym (snd_conv (Inr bp) (Inr b))) (λ w, w ∈ sum A B)
-          (SigmaD2 (Pair (Inr bp) (Inr b)) (sum A B) (λ _, sum A B) hSig)) };
+          (snd_type (Pair (Inr bp) (Inr b)) (sum A B) (λ _, sum A B) hSig)) };
     have hpred : π ((`∃ (x : τ ι), `∃ (y : τ ι), Pair (Inr bp) (Inr b) = Pair (Inl x) (Inr y))
                   ∨ (`∃ (xp : τ ι), `∃ (x : τ ι),
                        Pair (Inr bp) (Inr b) = Pair (Inl xp) (Inl x) ∧ Pair xp x ∈ r)
@@ -290,10 +290,10 @@ begin
             ∨ (`∃ (yp : τ ι), `∃ (y : τ ι), z = Pair (Inr yp) (Inr y) ∧ Pair yp y ∈ s)) h };
   have hppS : π (pp ∈ sum A B)
     { refine ind_eq (eq_sym (fst_conv pp p)) (λ w, w ∈ sum A B)
-        (SigmaD1 (Pair pp p) (sum A B) (λ _, sum A B) hSig) };
+        (fst_type (Pair pp p) (sum A B) (λ _, sum A B) hSig) };
   have hpS : π (p ∈ sum A B)
     { refine ind_eq (eq_sym (snd_conv pp p)) (λ w, w ∈ sum A B)
-        (SigmaD2 (Pair pp p) (sum A B) (λ _, sum A B) hSig) };
+        (snd_type (Pair pp p) (sum A B) (λ _, sum A B) hSig) };
   have hpred : π ((`∃ (x : τ ι), `∃ (y : τ ι), Pair pp p = Pair (Inl x) (Inr y))
                 ∨ (`∃ (xp : τ ι), `∃ (x : τ ι),
                      Pair pp p = Pair (Inl xp) (Inl x) ∧ Pair xp x ∈ r)
@@ -741,12 +741,12 @@ begin
     assume w hw;
     refine ∨ₑ (em (w ∈ A)) _ _
     { assume hwA;
-      rewrite (If_P (w ∈ A) (Inl w) (Inr w) hwA);
+      rewrite (if_P (w ∈ A) (Inl w) (Inr w) hwA);
       refine InlI w A B hwA }
     { assume hwnA;
-      rewrite (If_not_P (w ∈ A) (Inl w) (Inr w) hwnA);
+      rewrite (if_not_P (w ∈ A) (Inl w) (Inr w) hwnA);
       have hwB : π (w ∈ B)
-        { refine ∨ₑ (UnE w A B hw) _ _
+        { refine ∨ₑ (UnD w A B hw) _ _
           { assume hwA2; refine ⊥ₑ (hwnA hwA2) }
           { assume hwB2; refine hwB2 } };
       refine InrI w A B hwB } }
@@ -758,7 +758,7 @@ begin
       have h1 : π (case_sum (λ x2, x2) (λ y2, y2) (Inl x) = x)
         { refine case_Inl (λ x2, x2) (λ y2, y2) x };
       rewrite h1;
-      rewrite (If_P (x ∈ A) (Inl x) (Inr x) hxA);
+      rewrite (if_P (x ∈ A) (Inl x) (Inr x) hxA);
       reflexivity }
     { assume y hyB hze;
       rewrite hze;
@@ -768,19 +768,19 @@ begin
       have hynA : π (¬ (y ∈ A))
         { assume hyA;
           refine emptyE y (ind_eq (eq_sym hdisj) (λ t, y ∈ t) (IntI y A B hyA hyB)) };
-      rewrite (If_not_P (y ∈ A) (Inl y) (Inr y) hynA);
+      rewrite (if_not_P (y ∈ A) (Inl y) (Inr y) hynA);
       reflexivity } }
   { // c (d w) = w on A∪B
     assume w hw;
     refine ∨ₑ (em (w ∈ A)) _ _
     { assume hwA;
-      rewrite (If_P (w ∈ A) (Inl w) (Inr w) hwA);
+      rewrite (if_P (w ∈ A) (Inl w) (Inr w) hwA);
       have h1 : π (case_sum (λ x2, x2) (λ y2, y2) (Inl w) = w)
         { refine case_Inl (λ x2, x2) (λ y2, y2) w };
       rewrite h1;
       reflexivity }
     { assume hwnA;
-      rewrite (If_not_P (w ∈ A) (Inl w) (Inr w) hwnA);
+      rewrite (if_not_P (w ∈ A) (Inl w) (Inr w) hwnA);
       have h1 : π (case_sum (λ x2, x2) (λ y2, y2) (Inr w) = w)
         { refine case_Inr (λ x2, x2) (λ y2, y2) w };
       rewrite h1;
@@ -1193,25 +1193,25 @@ begin
     have hL : π (Pair ap bp ∈ Sigma A (λ _, B))
       { refine ind_eq (eq_sym (fst_conv (Pair ap bp) (Pair a b)))
           (λ w, w ∈ Sigma A (λ _, B))
-          (SigmaD1 (Pair (Pair ap bp) (Pair a b)) (Sigma A (λ _, B))
+          (fst_type (Pair (Pair ap bp) (Pair a b)) (Sigma A (λ _, B))
              (λ _, Sigma A (λ _, B)) hWS) };
     have hR : π (Pair a b ∈ Sigma A (λ _, B))
       { refine ind_eq (eq_sym (snd_conv (Pair ap bp) (Pair a b)))
           (λ w, w ∈ Sigma A (λ _, B))
-          (SigmaD2 (Pair (Pair ap bp) (Pair a b)) (Sigma A (λ _, B))
+          (snd_type (Pair (Pair ap bp) (Pair a b)) (Sigma A (λ _, B))
              (λ _, Sigma A (λ _, B)) hWS) };
     have hapA : π (ap ∈ A)
       { refine ind_eq (eq_sym (fst_conv ap bp)) (λ w, w ∈ A)
-          (SigmaD1 (Pair ap bp) A (λ _, B) hL) };
+          (fst_type (Pair ap bp) A (λ _, B) hL) };
     have hbpB : π (bp ∈ B)
       { refine ind_eq (eq_sym (snd_conv ap bp)) (λ w, w ∈ B)
-          (SigmaD2 (Pair ap bp) A (λ _, B) hL) };
+          (snd_type (Pair ap bp) A (λ _, B) hL) };
     have haA : π (a ∈ A)
       { refine ind_eq (eq_sym (fst_conv a b)) (λ w, w ∈ A)
-          (SigmaD1 (Pair a b) A (λ _, B) hR) };
+          (fst_type (Pair a b) A (λ _, B) hR) };
     have hbB : π (b ∈ B)
       { refine ind_eq (eq_sym (snd_conv a b)) (λ w, w ∈ B)
-          (SigmaD2 (Pair a b) A (λ _, B) hR) };
+          (snd_type (Pair a b) A (λ _, B) hR) };
     have hpred : π (`∃ (xp : τ ι), `∃ (yp : τ ι), `∃ (x : τ ι), `∃ (y : τ ι),
                     Pair (Pair ap bp) (Pair a b) = Pair (Pair xp yp) (Pair x y)
                     ∧ (Pair xp x ∈ r ∨ (xp = x ∧ Pair yp y ∈ s)))
@@ -1331,12 +1331,12 @@ begin
   assume A r B s hlinA hlinB;
   refine linearI (Sigma A (λ _, B)) (rmult A r B s) _;
   assume p hp q hq;
-  refine ∃ₑ (SigmaE p A (λ _, B) hp) _; assume px hpx;
+  refine ∃ₑ (SigmaD p A (λ _, B) hp) _; assume px hpx;
   have hpxA : π (px ∈ A) { refine ∧ₑ₁ hpx };
   refine ∃ₑ (∧ₑ₂ hpx) _; assume py hpy;
   have hpyB : π (py ∈ B) { refine ∧ₑ₁ hpy };
   have hpe : π (p = Pair px py) { refine ∧ₑ₂ hpy };
-  refine ∃ₑ (SigmaE q A (λ _, B) hq) _; assume qx hqx;
+  refine ∃ₑ (SigmaD q A (λ _, B) hq) _; assume qx hqx;
   have hqxA : π (qx ∈ A) { refine ∧ₑ₁ hqx };
   refine ∃ₑ (∧ₑ₂ hqx) _; assume qy hqy;
   have hqyB : π (qy ∈ B) { refine ∧ₑ₁ hqy };
@@ -1388,7 +1388,7 @@ begin
     { assume heq;
       refine not_emptyE Z _ hZne _;
       assume z0 hz0;
-      refine ∃ₑ (SigmaE z0 A (λ _, B) (hZsub z0 hz0)) _; assume u hu;
+      refine ∃ₑ (SigmaD z0 A (λ _, B) (hZsub z0 hz0)) _; assume u hu;
       refine ∃ₑ (∧ₑ₂ hu) _; assume v hv;
       have hz0e : π (z0 = Pair u v) { refine ∧ₑ₂ hv };
       have hPZ : π (Pair u v ∈ Z)
@@ -1425,7 +1425,7 @@ begin
     { refine ∧ₑ₂ hy0 };
   refine ∃ᵢ (Pair x0 y0) (∧ᵢ hy0Z _);
   assume w hwZ hmem;
-  refine ∃ₑ (SigmaE w A (λ _, B) (hZsub w hwZ)) _; assume u hu;
+  refine ∃ₑ (SigmaD w A (λ _, B) (hZsub w hwZ)) _; assume u hu;
   refine ∃ₑ (∧ₑ₂ hu) _; assume v hv;
   have hwe : π (w = Pair u v) { refine ∧ₑ₂ hv };
   have huA : π (u ∈ A) { refine ∧ₑ₁ hu };
@@ -1487,27 +1487,27 @@ begin
   { // forward ∈ codomain
     assume p hp;
     refine SigmaI (fapply f (fst p)) (fapply g (snd p)) C (λ _, D)
-      (apply_type f A C (fst p) (bij_is_fun f A C hf) (SigmaD1 p A (λ _, B) hp))
-      (apply_type g B D (snd p) (bij_is_fun g B D hg) (SigmaD2 p A (λ _, B) hp)) }
+      (apply_type f A C (fst p) (bij_is_fun f A C hf) (fst_type p A (λ _, B) hp))
+      (apply_type g B D (snd p) (bij_is_fun g B D hg) (snd_type p A (λ _, B) hp)) }
   { // inverse ∈ domain
     assume q hq;
     refine SigmaI (fapply (converse f) (fst q)) (fapply (converse g) (snd q)) A (λ _, B)
-      (converse_bij_apply_type f A C (fst q) hf (SigmaD1 q C (λ _, D) hq))
-      (converse_bij_apply_type g B D (snd q) hg (SigmaD2 q C (λ _, D) hq)) }
+      (converse_bij_apply_type f A C (fst q) hf (fst_type q C (λ _, D) hq))
+      (converse_bij_apply_type g B D (snd q) hg (snd_type q C (λ _, D) hq)) }
   { // d (c p) = p
     assume p hp;
     rewrite (fst_conv (fapply f (fst p)) (fapply g (snd p)));
     rewrite (snd_conv (fapply f (fst p)) (fapply g (snd p)));
-    rewrite (left_inverse_bij f A C (fst p) hf (SigmaD1 p A (λ _, B) hp));
-    rewrite (left_inverse_bij g B D (snd p) hg (SigmaD2 p A (λ _, B) hp));
-    refine Pair_fst_snd p A (λ _, B) hp }
+    rewrite (left_inverse_bij f A C (fst p) hf (fst_type p A (λ _, B) hp));
+    rewrite (left_inverse_bij g B D (snd p) hg (snd_type p A (λ _, B) hp));
+    refine Pair_fst_snd_eq p A (λ _, B) hp }
   { // c (d q) = q
     assume q hq;
     rewrite (fst_conv (fapply (converse f) (fst q)) (fapply (converse g) (snd q)));
     rewrite (snd_conv (fapply (converse f) (fst q)) (fapply (converse g) (snd q)));
-    rewrite (right_inverse_bij f A C (fst q) hf (SigmaD1 q C (λ _, D) hq));
-    rewrite (right_inverse_bij g B D (snd q) hg (SigmaD2 q C (λ _, D) hq));
-    refine Pair_fst_snd q C (λ _, D) hq }
+    rewrite (right_inverse_bij f A C (fst q) hf (fst_type q C (λ _, D) hq));
+    rewrite (right_inverse_bij g B D (snd q) hg (snd_type q C (λ _, D) hq));
+    refine Pair_fst_snd_eq q C (λ _, D) hq }
 end;
 
 // Computation helper: the prod_bij Lambda applied to a pair, β-normal.
@@ -1551,12 +1551,12 @@ begin
     (Sigma A (λ _, B)) (rmult A r B s) (Sigma Ap (λ _, Bp)) (rmult Ap rp Bp sp)
     (prod_bij f g A B Ap Bp hbf hbg) _;
   assume p hp q hq;
-  refine ∃ₑ (SigmaE p A (λ _, B) hp) _; assume x hx;
+  refine ∃ₑ (SigmaD p A (λ _, B) hp) _; assume x hx;
   refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
   have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
   have hyB : π (y ∈ B) { refine ∧ₑ₁ hy };
   have hpe : π (p = Pair x y) { refine ∧ₑ₂ hy };
-  refine ∃ₑ (SigmaE q A (λ _, B) hq) _; assume u hu;
+  refine ∃ₑ (SigmaD q A (λ _, B) hq) _; assume u hu;
   refine ∃ₑ (∧ₑ₂ hu) _; assume v hv;
   have huA : π (u ∈ A) { refine ∧ₑ₁ hu };
   have hvB : π (v ∈ B) { refine ∧ₑ₁ hv };
@@ -1622,11 +1622,11 @@ begin
   { assume z hz;
     refine SigmaI x z (singleton x) (λ _, A) (singletonI x) hz }
   { assume w hw;
-    refine SigmaD2 w (singleton x) (λ _, A) hw }
+    refine snd_type w (singleton x) (λ _, A) hw }
   { assume z hz;
     refine snd_conv x z }
   { assume w hw;
-    refine ∃ₑ (SigmaE w (singleton x) (λ _, A) hw) _; assume a ha;
+    refine ∃ₑ (SigmaD w (singleton x) (λ _, A) hw) _; assume a ha;
     have haS : π (a ∈ singleton x) { refine ∧ₑ₁ ha };
     refine ∃ₑ (∧ₑ₂ ha) _; assume bb hbb;
     have hweq : π (w = Pair a bb) { refine ∧ₑ₂ hbb };
@@ -1705,22 +1705,22 @@ begin
         (SigmaI a w (singleton a) (λ _, D) (singletonI a) hw) } }
   { // inverse ∈ domain
     assume z hz;
-    refine ∨ₑ (UnE z (Sigma C (λ _, B)) (Sigma (singleton a) (λ _, D)) hz) _ _
+    refine ∨ₑ (UnD z (Sigma C (λ _, B)) (Sigma (singleton a) (λ _, D)) hz) _ _
     { assume hz1;
       have hd : π (If (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)) = Inl z)
-        { refine If_P (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)) hz1 };
+        { refine if_P (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)) hz1 };
       rewrite hd;
       refine InlI z (Sigma C (λ _, B)) D hz1 }
     { assume hz2;
       have hfza : π (fst z = a)
-        { refine ∧ₑ₁ (singleton_iff (fst z) a) (SigmaD1 z (singleton a) (λ _, D) hz2) };
+        { refine ∧ₑ₁ (singleton_iff (fst z) a) (fst_type z (singleton a) (λ _, D) hz2) };
       have hnot : π (¬ (z ∈ Sigma C (λ _, B)))
         { assume hzc;
-          refine hnaC (ind_eq (eq_sym hfza) (λ w, w ∈ C) (SigmaD1 z C (λ _, B) hzc)) };
+          refine hnaC (ind_eq (eq_sym hfza) (λ w, w ∈ C) (fst_type z C (λ _, B) hzc)) };
       have hd : π (If (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)) = Inr (snd z))
-        { refine If_not_P (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)) hnot };
+        { refine if_not_P (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)) hnot };
       rewrite hd;
-      refine InrI (snd z) (Sigma C (λ _, B)) D (SigmaD2 z (singleton a) (λ _, D) hz2) } }
+      refine InrI (snd z) (Sigma C (λ _, B)) D (snd_type z (singleton a) (λ _, D) hz2) } }
   { // inv ∘ fwd = id
     assume x hx;
     refine sumE x (Sigma C (λ _, B)) D _ hx _ _
@@ -1729,7 +1729,7 @@ begin
       have hcase : π (case_sum (λ x2, x2) (λ y, Pair a y) (Inl u) = u)
         { refine case_Inl (λ x2, x2) (λ y, Pair a y) u };
       rewrite hcase;
-      refine If_P (u ∈ Sigma C (λ _, B)) (Inl u) (Inr (snd u)) hu }
+      refine if_P (u ∈ Sigma C (λ _, B)) (Inl u) (Inr (snd u)) hu }
     { assume w hw he;
       rewrite he;
       have hcase : π (case_sum (λ x2, x2) (λ y, Pair a y) (Inr w) = Pair a w)
@@ -1738,37 +1738,37 @@ begin
       have hnot : π (¬ (Pair a w ∈ Sigma C (λ _, B)))
         { assume hin;
           refine hnaC (ind_eq (eq_sym (fst_conv a w)) (λ v, v ∈ C)
-            (SigmaD1 (Pair a w) C (λ _, B) hin)) };
+            (fst_type (Pair a w) C (λ _, B) hin)) };
       have hd : π (If (Pair a w ∈ Sigma C (λ _, B)) (Inl (Pair a w)) (Inr (snd (Pair a w)))
                    = Inr (snd (Pair a w)))
-        { refine If_not_P (Pair a w ∈ Sigma C (λ _, B)) (Inl (Pair a w)) (Inr (snd (Pair a w))) hnot };
+        { refine if_not_P (Pair a w ∈ Sigma C (λ _, B)) (Inl (Pair a w)) (Inr (snd (Pair a w))) hnot };
       rewrite hd;
       rewrite (snd_conv a w);
       reflexivity } }
   { // fwd ∘ inv = id
     assume z hz;
-    refine ∨ₑ (UnE z (Sigma C (λ _, B)) (Sigma (singleton a) (λ _, D)) hz) _ _
+    refine ∨ₑ (UnD z (Sigma C (λ _, B)) (Sigma (singleton a) (λ _, D)) hz) _ _
     { assume hz1;
       have hd : π (If (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)) = Inl z)
-        { refine If_P (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)) hz1 };
+        { refine if_P (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)) hz1 };
       rewrite hd;
       have hcase : π (case_sum (λ x2, x2) (λ y, Pair a y) (Inl z) = z)
         { refine case_Inl (λ x2, x2) (λ y, Pair a y) z };
       refine hcase }
     { assume hz2;
       have hfza : π (fst z = a)
-        { refine ∧ₑ₁ (singleton_iff (fst z) a) (SigmaD1 z (singleton a) (λ _, D) hz2) };
+        { refine ∧ₑ₁ (singleton_iff (fst z) a) (fst_type z (singleton a) (λ _, D) hz2) };
       have hnot : π (¬ (z ∈ Sigma C (λ _, B)))
         { assume hzc;
-          refine hnaC (ind_eq (eq_sym hfza) (λ w, w ∈ C) (SigmaD1 z C (λ _, B) hzc)) };
+          refine hnaC (ind_eq (eq_sym hfza) (λ w, w ∈ C) (fst_type z C (λ _, B) hzc)) };
       have hd : π (If (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)) = Inr (snd z))
-        { refine If_not_P (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)) hnot };
+        { refine if_not_P (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)) hnot };
       rewrite hd;
       have hcase : π (case_sum (λ x2, x2) (λ y, Pair a y) (Inr (snd z)) = Pair a (snd z))
         { refine case_Inr (λ x2, x2) (λ y, Pair a y) (snd z) };
       rewrite hcase;
       rewrite (eq_sym hfza);
-      refine Pair_fst_snd z (singleton a) (λ _, D) hz2 } }
+      refine Pair_fst_snd_eq z (singleton a) (λ _, D) hz2 } }
 end;
 
 // Beta-computation helpers for the prod_sum_singleton map.
@@ -1823,7 +1823,7 @@ begin
   { assume u1 hu1 he1;
     rewrite he1;
     rewrite (prod_sum_singleton_lam_Inl a (Sigma (pred A a r) (λ _, B)) (pred B b s) u1 hu1);
-    refine ∃ₑ (SigmaE u1 (pred A a r) (λ _, B) hu1) _; assume z1 hz1;
+    refine ∃ₑ (SigmaD u1 (pred A a r) (λ _, B) hu1) _; assume z1 hz1;
     refine ∃ₑ (∧ₑ₂ hz1) _; assume y1 hy1;
     rewrite (∧ₑ₂ hy1);
     have hz1r : π (Pair z1 a ∈ r) { refine ∧ₑ₁ (∧ₑ₁ (pred_iff z1 A a r) (∧ₑ₁ hz1)) };
@@ -1835,7 +1835,7 @@ begin
       assume u2 hu2 he2;
       rewrite he2;
       rewrite (prod_sum_singleton_lam_Inl a (Sigma (pred A a r) (λ _, B)) (pred B b s) u2 hu2);
-      refine ∃ₑ (SigmaE u2 (pred A a r) (λ _, B) hu2) _; assume z2 hz2;
+      refine ∃ₑ (SigmaD u2 (pred A a r) (λ _, B) hu2) _; assume z2 hz2;
       refine ∃ₑ (∧ₑ₂ hz2) _; assume y2 hy2;
       rewrite (∧ₑ₂ hy2);
       have hz2A : π (z2 ∈ A) { refine ∧ₑ₂ (∧ₑ₁ (pred_iff z2 A a r) (∧ₑ₁ hz2)) };
@@ -1869,7 +1869,7 @@ begin
       assume u2 hu2 he2;
       rewrite he2;
       rewrite (prod_sum_singleton_lam_Inl a (Sigma (pred A a r) (λ _, B)) (pred B b s) u2 hu2);
-      refine ∃ₑ (SigmaE u2 (pred A a r) (λ _, B) hu2) _; assume z2 hz2;
+      refine ∃ₑ (SigmaD u2 (pred A a r) (λ _, B) hu2) _; assume z2 hz2;
       refine ∃ₑ (∧ₑ₂ hz2) _; assume y2 hy2;
       rewrite (∧ₑ₂ hy2);
       have hz2r : π (Pair z2 a ∈ r) { refine ∧ₑ₁ (∧ₑ₁ (pred_iff z2 A a r) (∧ₑ₁ hz2)) };
@@ -1923,8 +1923,8 @@ begin
     _ _ _ _
   { // forward ∈ codomain
     assume p hp;
-    have hu : π (fst p ∈ sum A B) { refine SigmaD1 p (sum A B) (λ _, C) hp };
-    have hc : π (snd p ∈ C) { refine SigmaD2 p (sum A B) (λ _, C) hp };
+    have hu : π (fst p ∈ sum A B) { refine fst_type p (sum A B) (λ _, C) hp };
+    have hc : π (snd p ∈ C) { refine snd_type p (sum A B) (λ _, C) hp };
     refine sumE (fst p) A B _ hu _ _
     { assume x hx he;
       rewrite he;
@@ -1943,15 +1943,15 @@ begin
       rewrite he;
       rewrite (case_Inl (λ u2, Pair (Inl (fst u2)) (snd u2)) (λ u2, Pair (Inr (fst u2)) (snd u2)) u);
       refine SigmaI (Inl (fst u)) (snd u) (sum A B) (λ _, C)
-        (InlI (fst u) A B (SigmaD1 u A (λ _, C) hu)) (SigmaD2 u A (λ _, C) hu) }
+        (InlI (fst u) A B (fst_type u A (λ _, C) hu)) (snd_type u A (λ _, C) hu) }
     { assume u hu he;
       rewrite he;
       rewrite (case_Inr (λ u2, Pair (Inl (fst u2)) (snd u2)) (λ u2, Pair (Inr (fst u2)) (snd u2)) u);
       refine SigmaI (Inr (fst u)) (snd u) (sum A B) (λ _, C)
-        (InrI (fst u) A B (SigmaD1 u B (λ _, C) hu)) (SigmaD2 u B (λ _, C) hu) } }
+        (InrI (fst u) A B (fst_type u B (λ _, C) hu)) (snd_type u B (λ _, C) hu) } }
   { // inv ∘ fwd = id
     assume p hp;
-    have hu : π (fst p ∈ sum A B) { refine SigmaD1 p (sum A B) (λ _, C) hp };
+    have hu : π (fst p ∈ sum A B) { refine fst_type p (sum A B) (λ _, C) hp };
     refine sumE (fst p) A B _ hu _ _
     { assume x hx he;
       rewrite he;
@@ -1968,7 +1968,7 @@ begin
       rewrite (fst_conv x (snd p));
       rewrite (snd_conv x (snd p));
       rewrite (eq_sym he);
-      refine Pair_fst_snd p (sum A B) (λ _, C) hp }
+      refine Pair_fst_snd_eq p (sum A B) (λ _, C) hp }
     { assume y hy he;
       rewrite he;
       have hc1 : π (case_sum (λ y2, Inl (Pair y2 (snd p))) (λ y2, Inr (Pair y2 (snd p))) (Inr y)
@@ -1984,7 +1984,7 @@ begin
       rewrite (fst_conv y (snd p));
       rewrite (snd_conv y (snd p));
       rewrite (eq_sym he);
-      refine Pair_fst_snd p (sum A B) (λ _, C) hp } }
+      refine Pair_fst_snd_eq p (sum A B) (λ _, C) hp } }
   { // fwd ∘ inv = id
     assume q hq;
     refine sumE q (Sigma A (λ _, C)) (Sigma B (λ _, C)) _ hq _ _
@@ -2000,7 +2000,7 @@ begin
                    = Inl (Pair (fst u) (snd u)))
         { refine case_Inl (λ y, Inl (Pair y (snd u))) (λ y, Inr (Pair y (snd u))) (fst u) };
       rewrite hc;
-      rewrite (Pair_fst_snd u A (λ _, C) hu);
+      rewrite (Pair_fst_snd_eq u A (λ _, C) hu);
       reflexivity }
     { assume u hu he;
       rewrite he;
@@ -2014,7 +2014,7 @@ begin
                    = Inr (Pair (fst u) (snd u)))
         { refine case_Inr (λ y, Inl (Pair y (snd u))) (λ y, Inr (Pair y (snd u))) (fst u) };
       rewrite hc;
-      rewrite (Pair_fst_snd u B (λ _, C) hu);
+      rewrite (Pair_fst_snd_eq u B (λ _, C) hu);
       reflexivity } }
 end;
 
@@ -2078,9 +2078,9 @@ begin
     (radd (Sigma A (λ _, C)) (rmult A r C t) (Sigma B (λ _, C)) (rmult B s C t))
     (sum_prod_distrib_bij A B C) _;
   assume p hp q hq;
-  refine ∃ₑ (SigmaE p (sum A B) (λ _, C) hp) _; assume u1 hu1;
+  refine ∃ₑ (SigmaD p (sum A B) (λ _, C) hp) _; assume u1 hu1;
   refine ∃ₑ (∧ₑ₂ hu1) _; assume c1 hc1;
-  refine ∃ₑ (SigmaE q (sum A B) (λ _, C) hq) _; assume u2 hu2;
+  refine ∃ₑ (SigmaD q (sum A B) (λ _, C) hq) _; assume u2 hu2;
   refine ∃ₑ (∧ₑ₂ hu2) _; assume c2 hc2;
   have hc1C : π (c1 ∈ C) { refine ∧ₑ₁ hc1 };
   have hc2C : π (c2 ∈ C) { refine ∧ₑ₁ hc2 };
@@ -2220,18 +2220,18 @@ begin
     _ _ _ _
   { // forward ∈ codomain
     assume p hp;
-    have hfstp : π (fst p ∈ Sigma A (λ _, B)) { refine SigmaD1 p (Sigma A (λ _, B)) (λ _, C) hp };
-    have hsndp : π (snd p ∈ C) { refine SigmaD2 p (Sigma A (λ _, B)) (λ _, C) hp };
-    have hffp : π (fst (fst p) ∈ A) { refine SigmaD1 (fst p) A (λ _, B) hfstp };
-    have hsfp : π (snd (fst p) ∈ B) { refine SigmaD2 (fst p) A (λ _, B) hfstp };
+    have hfstp : π (fst p ∈ Sigma A (λ _, B)) { refine fst_type p (Sigma A (λ _, B)) (λ _, C) hp };
+    have hsndp : π (snd p ∈ C) { refine snd_type p (Sigma A (λ _, B)) (λ _, C) hp };
+    have hffp : π (fst (fst p) ∈ A) { refine fst_type (fst p) A (λ _, B) hfstp };
+    have hsfp : π (snd (fst p) ∈ B) { refine snd_type (fst p) A (λ _, B) hfstp };
     refine SigmaI (fst (fst p)) (Pair (snd (fst p)) (snd p)) A (λ _, Sigma B (λ _, C))
       hffp (SigmaI (snd (fst p)) (snd p) B (λ _, C) hsfp hsndp) }
   { // inverse ∈ domain
     assume q hq;
-    have hfstq : π (fst q ∈ A) { refine SigmaD1 q A (λ _, Sigma B (λ _, C)) hq };
-    have hsndq : π (snd q ∈ Sigma B (λ _, C)) { refine SigmaD2 q A (λ _, Sigma B (λ _, C)) hq };
-    have hfsq : π (fst (snd q) ∈ B) { refine SigmaD1 (snd q) B (λ _, C) hsndq };
-    have hssq : π (snd (snd q) ∈ C) { refine SigmaD2 (snd q) B (λ _, C) hsndq };
+    have hfstq : π (fst q ∈ A) { refine fst_type q A (λ _, Sigma B (λ _, C)) hq };
+    have hsndq : π (snd q ∈ Sigma B (λ _, C)) { refine snd_type q A (λ _, Sigma B (λ _, C)) hq };
+    have hfsq : π (fst (snd q) ∈ B) { refine fst_type (snd q) B (λ _, C) hsndq };
+    have hssq : π (snd (snd q) ∈ C) { refine snd_type (snd q) B (λ _, C) hsndq };
     refine SigmaI (Pair (fst q) (fst (snd q))) (snd (snd q)) (Sigma A (λ _, B)) (λ _, C)
       (SigmaI (fst q) (fst (snd q)) A (λ _, B) hfstq hfsq) hssq }
   { // inv ∘ fwd = id
@@ -2240,16 +2240,16 @@ begin
     rewrite (snd_conv (fst (fst p)) (Pair (snd (fst p)) (snd p)));
     rewrite (fst_conv (snd (fst p)) (snd p));
     rewrite (snd_conv (snd (fst p)) (snd p));
-    rewrite (Pair_fst_snd (fst p) A (λ _, B) (SigmaD1 p (Sigma A (λ _, B)) (λ _, C) hp));
-    refine Pair_fst_snd p (Sigma A (λ _, B)) (λ _, C) hp }
+    rewrite (Pair_fst_snd_eq (fst p) A (λ _, B) (fst_type p (Sigma A (λ _, B)) (λ _, C) hp));
+    refine Pair_fst_snd_eq p (Sigma A (λ _, B)) (λ _, C) hp }
   { // fwd ∘ inv = id
     assume q hq;
     rewrite (fst_conv (Pair (fst q) (fst (snd q))) (snd (snd q)));
     rewrite (snd_conv (Pair (fst q) (fst (snd q))) (snd (snd q)));
     rewrite (fst_conv (fst q) (fst (snd q)));
     rewrite (snd_conv (fst q) (fst (snd q)));
-    rewrite (Pair_fst_snd (snd q) B (λ _, C) (SigmaD2 q A (λ _, Sigma B (λ _, C)) hq));
-    refine Pair_fst_snd q A (λ _, Sigma B (λ _, C)) hq }
+    rewrite (Pair_fst_snd_eq (snd q) B (λ _, C) (snd_type q A (λ _, Sigma B (λ _, C)) hq));
+    refine Pair_fst_snd_eq q A (λ _, Sigma B (λ _, C)) hq }
 end;
 
 // prod_assoc_ord_iso
@@ -2266,13 +2266,13 @@ begin
     (Sigma A (λ _, Sigma B (λ _, C))) (rmult A r (Sigma B (λ _, C)) (rmult B s C t))
     (prod_assoc_bij A B C) _;
   assume p hp q hq;
-  refine ∃ₑ (SigmaE p (Sigma A (λ _, B)) (λ _, C) hp) _; assume u1 hu1;
+  refine ∃ₑ (SigmaD p (Sigma A (λ _, B)) (λ _, C) hp) _; assume u1 hu1;
   refine ∃ₑ (∧ₑ₂ hu1) _; assume c1 hc1;
-  refine ∃ₑ (SigmaE u1 A (λ _, B) (∧ₑ₁ hu1)) _; assume a1 ha1;
+  refine ∃ₑ (SigmaD u1 A (λ _, B) (∧ₑ₁ hu1)) _; assume a1 ha1;
   refine ∃ₑ (∧ₑ₂ ha1) _; assume b1 hb1;
-  refine ∃ₑ (SigmaE q (Sigma A (λ _, B)) (λ _, C) hq) _; assume u2 hu2;
+  refine ∃ₑ (SigmaD q (Sigma A (λ _, B)) (λ _, C) hq) _; assume u2 hu2;
   refine ∃ₑ (∧ₑ₂ hu2) _; assume c2 hc2;
-  refine ∃ₑ (SigmaE u2 A (λ _, B) (∧ₑ₁ hu2)) _; assume a2 ha2;
+  refine ∃ₑ (SigmaD u2 A (λ _, B) (∧ₑ₁ hu2)) _; assume a2 ha2;
   refine ∃ₑ (∧ₑ₂ ha2) _; assume b2 hb2;
   have ha1A : π (a1 ∈ A) { refine ∧ₑ₁ ha1 };
   have hb1B : π (b1 ∈ B) { refine ∧ₑ₁ hb1 };
@@ -2395,10 +2395,10 @@ begin
              z = Pair x y ∧ Pair (fapply f x) (fapply f y) ∈ r) h };
     have haA : π (a ∈ A)
       { refine ind_eq (eq_sym (fst_conv a b)) (λ w, w ∈ A)
-          (SigmaD1 (Pair a b) A (λ _, A) hSig) };
+          (fst_type (Pair a b) A (λ _, A) hSig) };
     have hbA : π (b ∈ A)
       { refine ind_eq (eq_sym (snd_conv a b)) (λ w, w ∈ A)
-          (SigmaD2 (Pair a b) A (λ _, A) hSig) };
+          (snd_type (Pair a b) A (λ _, A) hSig) };
     have hpred : π (`∃ (x : τ ι), `∃ (y : τ ι),
                     Pair a b = Pair x y ∧ Pair (fapply f x) (fapply f y) ∈ r)
       { refine CollectD2 (Pair a b) (Sigma A (λ _, A))
@@ -2456,7 +2456,7 @@ begin
   { // rvimage(A,f,converse r) ⊆ converse(rvimage(A,f,r))
     assume hz;
     have hzS : π (z ∈ Sigma A (λ _, A)) { refine rvimage_type A f (converse r) z hz };
-    refine ∃ₑ (SigmaE z A (λ _, A) hzS) _; assume x hx;
+    refine ∃ₑ (SigmaD z A (λ _, A) hzS) _; assume x hx;
     have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
     refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
     have hyA : π (y ∈ A) { refine ∧ₑ₁ hy };
@@ -2705,16 +2705,16 @@ begin
       { refine ind_eq (eq_sym hzeq) (λ w, w ∈ Sigma A (λ _, A)) hzS };
     have hxA : π (x ∈ A)
       { refine ind_eq (eq_sym (fst_conv x y)) (λ w, w ∈ A)
-          (SigmaD1 (Pair x y) A (λ _, A) hzS2) };
+          (fst_type (Pair x y) A (λ _, A) hzS2) };
     have hyA : π (y ∈ A)
       { refine ind_eq (eq_sym (snd_conv x y)) (λ w, w ∈ A)
-          (SigmaD2 (Pair x y) A (λ _, A) hzS2) };
+          (snd_type (Pair x y) A (λ _, A) hzS2) };
     have hr1 : π (Pair x y ∈ r) { refine ∧ₑ₂ (hcond x hxA y hyA) hs1 };
     refine IntI z r (Sigma A (λ _, A)) (ind_eq hzeq (λ w, w ∈ r) hr1) hzS }
   { assume hz;
     have hzr : π (z ∈ r) { refine IntD1 z r (Sigma A (λ _, A)) hz };
     have hzS : π (z ∈ Sigma A (λ _, A)) { refine IntD2 z r (Sigma A (λ _, A)) hz };
-    refine ∃ₑ (SigmaE z A (λ _, A) hzS) _; assume x hx;
+    refine ∃ₑ (SigmaD z A (λ _, A) hzS) _; assume x hx;
     have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
     refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
     have hyA : π (y ∈ A) { refine ∧ₑ₁ hy };
@@ -2877,7 +2877,7 @@ begin
   { assume p hp;
     // p ∈ r ⊆ A*A, so p = ⟨a,b⟩ with a,b ∈ A and ⟨a,b⟩ ∈ r.
     have hpS : π (p ∈ Sigma A (λ _, A)) { refine hsub p hp };
-    refine ∃ₑ (SigmaE p A (λ _, A) hpS) _; assume a ha;
+    refine ∃ₑ (SigmaD p A (λ _, A) hpS) _; assume a ha;
     have haA : π (a ∈ A) { refine ∧ₑ₁ ha };
     refine ∃ₑ (∧ₑ₂ ha) _; assume b hb;
     have hbA : π (b ∈ A) { refine ∧ₑ₁ hb };
@@ -2966,12 +2966,12 @@ begin
       refine ∃ₑ hpre _; assume y hy;
       have hyA : π (y ∈ A)
         { refine ind_eq (eq_sym (fst_conv y x0)) (λ w, w ∈ A)
-            (SigmaD1 (Pair y x0) A (λ _, B) (∧ₑ₂ hy)) };
+            (fst_type (Pair y x0) A (λ _, B) (∧ₑ₂ hy)) };
       refine ∃ᵢ y (∧ᵢ (∧ₑ₁ hy) _);
       assume z hzr hzZ;
       have hyB : π (y ∈ B)
         { refine ind_eq (eq_sym (snd_conv z y)) (λ w, w ∈ B)
-            (SigmaD2 (Pair z y) A (λ _, B) hzr) };
+            (snd_type (Pair z y) A (λ _, B) hzr) };
       refine emptyE y (ind_eq (eq_sym hdisj) (λ s, y ∈ s) (IntI y A B hyA hyB)) }
     { // x0 has no Z-predecessor, so x0 itself is minimal.
       assume hnopre;
@@ -3018,7 +3018,7 @@ begin
         { refine ∧ₑ₂ hx2 };
       refine ∃ᵢ x2 (∧ᵢ hx2Z _);
       assume y hyUn hyZ;
-      refine ∨ₑ (UnE (Pair y x2) r s hyUn) _ _
+      refine ∨ₑ (UnD (Pair y x2) r s hyUn) _ _
       { assume hyr; refine hx2nr y hyr hyZ }
       { assume hys;
         refine ∨ₑ (em (Bex Z (λ w, Pair w y ∈ r))) _ _
@@ -3080,10 +3080,10 @@ begin
           (λ z, lt (f (fst z)) (f (snd z))) h };
     have hxA : π (x ∈ A)
       { refine ind_eq (eq_sym (fst_conv x y)) (λ w, w ∈ A)
-          (SigmaD1 (Pair x y) A (λ _, A) hSig) };
+          (fst_type (Pair x y) A (λ _, A) hSig) };
     have hyA : π (y ∈ A)
       { refine ind_eq (eq_sym (snd_conv x y)) (λ w, w ∈ A)
-          (SigmaD2 (Pair x y) A (λ _, A) hSig) };
+          (snd_type (Pair x y) A (λ _, A) hSig) };
     have hlt : π (lt (f (fst (Pair x y))) (f (snd (Pair x y))))
       { refine CollectD2 (Pair x y) (Sigma A (λ _, A))
           (λ z, lt (f (fst z)) (f (snd z))) h };
@@ -3120,7 +3120,7 @@ begin
       { refine ind_eq (eq_sym (measure_def A f)) (λ w, z ∈ w) hz };
     have hzS : π (z ∈ Sigma A (λ _, A))
       { refine CollectD1 z (Sigma A (λ _, A)) (λ w, lt (f (fst w)) (f (snd w))) hz' };
-    refine ∃ₑ (SigmaE z A (λ _, A) hzS) _; assume a ha;
+    refine ∃ₑ (SigmaD z A (λ _, A) hzS) _; assume a ha;
     have haA : π (a ∈ A) { refine ∧ₑ₁ ha };
     refine ∃ₑ (∧ₑ₂ ha) _; assume b hb;
     have hbA : π (b ∈ A) { refine ∧ₑ₁ hb };
@@ -3154,7 +3154,7 @@ begin
     have hzS : π (z ∈ Sigma A (λ _, A))
       { refine rvimage_type A (Lambda A f)
           (Memrel (Collect (RepFun A f) (λ x, Ord x))) z hz };
-    refine ∃ₑ (SigmaE z A (λ _, A) hzS) _; assume a ha;
+    refine ∃ₑ (SigmaD z A (λ _, A) hzS) _; assume a ha;
     have haA : π (a ∈ A) { refine ∧ₑ₁ ha };
     refine ∃ₑ (∧ₑ₂ ha) _; assume b hb;
     have hbA : π (b ∈ A) { refine ∧ₑ₁ hb };
@@ -3346,11 +3346,11 @@ begin
       assume y hy; refine CollectD1 y B (λ y2, Inr y2 ∈ Z) hy } }
   { // inverse ∈ domain
     assume q hq;
-    have hXsub : π (fst q ⊆ A) { refine PowD (fst q) A (SigmaD1 q (Pow A) (λ _, Pow B) hq) };
-    have hYsub : π (snd q ⊆ B) { refine PowD (snd q) B (SigmaD2 q (Pow A) (λ _, Pow B) hq) };
+    have hXsub : π (fst q ⊆ A) { refine PowD (fst q) A (fst_type q (Pow A) (λ _, Pow B) hq) };
+    have hYsub : π (snd q ⊆ B) { refine PowD (snd q) B (snd_type q (Pow A) (λ _, Pow B) hq) };
     refine PowI (Un (RepFun (fst q) (λ x, Inl x)) (RepFun (snd q) (λ y, Inr y))) (sum A B) _;
     assume w hw;
-    refine ∨ₑ (UnE w (RepFun (fst q) (λ x, Inl x)) (RepFun (snd q) (λ y, Inr y)) hw) _ _
+    refine ∨ₑ (UnD w (RepFun (fst q) (λ x, Inl x)) (RepFun (snd q) (λ y, Inr y)) hw) _ _
     { assume hw1;
       refine ∃ₑ (∧ₑ₁ (RepFun_iff w (fst q) (λ x, Inl x)) hw1) _;
       assume x hx;
@@ -3371,7 +3371,7 @@ begin
     assume w;
     apply ∧ᵢ
     { assume hw;
-      refine ∨ₑ (UnE w (RepFun (Collect A (λ x, Inl x ∈ Z)) (λ x, Inl x))
+      refine ∨ₑ (UnD w (RepFun (Collect A (λ x, Inl x ∈ Z)) (λ x, Inl x))
                        (RepFun (Collect B (λ y, Inr y ∈ Z)) (λ y, Inr y)) hw) _ _
       { assume hw1;
         refine ∃ₑ (∧ₑ₁ (RepFun_iff w (Collect A (λ x, Inl x ∈ Z)) (λ x, Inl x)) hw1) _;
@@ -3401,7 +3401,7 @@ begin
             (CollectI y B (λ y2, Inr y2 ∈ Z) hy hInrZ)) } } }
   { // fwd ∘ inv = id
     assume q hq;
-    refine ∃ₑ (SigmaE q (Pow A) (λ _, Pow B) hq) _; assume X hX;
+    refine ∃ₑ (SigmaD q (Pow A) (λ _, Pow B) hq) _; assume X hX;
     refine ∃ₑ (∧ₑ₂ hX) _; assume Y hY;
     rewrite (∧ₑ₂ hY);
     rewrite (fst_conv X Y); rewrite (snd_conv X Y);
@@ -3417,7 +3417,7 @@ begin
           have hmem : π (Inl x ∈ Un (RepFun X (λ x2, Inl x2)) (RepFun Y (λ y2, Inr y2)))
             { refine CollectD2 x A
                 (λ x2, Inl x2 ∈ Un (RepFun X (λ x3, Inl x3)) (RepFun Y (λ y2, Inr y2))) hx };
-          refine ∨ₑ (UnE (Inl x) (RepFun X (λ x2, Inl x2)) (RepFun Y (λ y2, Inr y2)) hmem) _ _
+          refine ∨ₑ (UnD (Inl x) (RepFun X (λ x2, Inl x2)) (RepFun Y (λ y2, Inr y2)) hmem) _ _
           { assume h1;
             refine ∃ₑ (∧ₑ₁ (RepFun_iff (Inl x) X (λ x2, Inl x2)) h1) _;
             assume x2 hx2;
@@ -3443,7 +3443,7 @@ begin
           have hmem : π (Inr y ∈ Un (RepFun X (λ x2, Inl x2)) (RepFun Y (λ y2, Inr y2)))
             { refine CollectD2 y B
                 (λ y2, Inr y2 ∈ Un (RepFun X (λ x3, Inl x3)) (RepFun Y (λ y3, Inr y3))) hy };
-          refine ∨ₑ (UnE (Inr y) (RepFun X (λ x2, Inl x2)) (RepFun Y (λ y2, Inr y2)) hmem) _ _
+          refine ∨ₑ (UnD (Inr y) (RepFun X (λ x2, Inl x2)) (RepFun Y (λ y2, Inr y2)) hmem) _ _
           { assume h1;
             refine ∃ₑ (∧ₑ₁ (RepFun_iff (Inr y) X (λ x2, Inl x2)) h1) _;
             assume x2 hx2;
@@ -3510,7 +3510,7 @@ begin
           (rel_image_singD x y r hy) };
     have h2 : π (y ∈ B (fst (Pair x y)))
       { refine ind_eq (eq_sym (snd_conv x y)) (λ w, w ∈ B (fst (Pair x y)))
-          (SigmaD2 (Pair x y) A B hpair) };
+          (snd_type (Pair x y) A B hpair) };
     refine ind_eq (eq_sym (fst_conv x y)) (λ w, y ∈ B w) h2 }
   { // inverse ∈ domain
     assume f hf;
@@ -3541,7 +3541,7 @@ begin
     { assume hwr;
       have hwSig : π (w ∈ Sigma A B)
         { refine subsetD r (Sigma A B) w (PowD r (Sigma A B) hr) hwr };
-      refine ∃ₑ (SigmaE w A B hwSig) _; assume x hx;
+      refine ∃ₑ (SigmaD w A B hwSig) _; assume x hx;
       refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
       have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
       have hpr : π (Pair x y ∈ r)
@@ -3579,7 +3579,7 @@ begin
                 (Union (RepFun A (λ x2, RepFun (fapply f x2) (λ y2, Pair x2 y2)))) hy) };
         have h2 : π (y ∈ B (fst (Pair x y)))
           { refine ind_eq (eq_sym (snd_conv x y)) (λ w, w ∈ B (fst (Pair x y)))
-              (SigmaD2 (Pair x y) A B hpair) };
+              (snd_type (Pair x y) A B hpair) };
         refine ind_eq (eq_sym (fst_conv x y)) (λ w, y ∈ B w) h2 };
     have hall : π (Ball A (λ x, fapply (Lambda A (λ x2, rel_image_sing
           (Union (RepFun A (λ x3, RepFun (fapply f x3) (λ y, Pair x3 y)))) x2)) x
