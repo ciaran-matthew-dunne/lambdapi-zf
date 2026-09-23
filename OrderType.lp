@@ -19,9 +19,10 @@ symbol Lt : τ ι ≔ Collect (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd
 // ===========================================================================
 
 constant symbol ordermap (A r : τ ι) : τ ι;
+// ordermap(A,r) ≡ λx∈A. wfrec[A](r, x, λx f. f `` pred(A,x,r))
 constant symbol ordermap_def (A r : τ ι) :
   π (ordermap A r =
-     Lambda A (λ x, wfrec (Int r (Sigma A (λ _, A))) x (λ x2 f, Image f (pred A x2 r))));
+     Lambda A (λ x, wfrec_on A r x (λ x2 f, Image f (pred A x2 r))));
 
 // ordermap is a λ-abstraction, hence a function (port helper).
 opaque symbol ordermap_function (A r : τ ι) : π (function (ordermap A r)) ≔
@@ -194,34 +195,22 @@ end;
 // Private abbreviation for the wfrec body of ordermap: ordermap A r is
 // definitionally Lambda A (ombody A r).
 private symbol ombody (A r y : τ ι) : τ ι ≔
-  wfrec (Int r (Sigma A (λ _, A))) y (λ x2 f, Image f (pred A x2 r));
+  wfrec_on A r y (λ x2 f, Image f (pred A x2 r));
 
-// The vimage of {x} under r ∩ A×A is exactly pred(A,x,r), for x ∈ A.
+// (r-``{x}) ∩ A is exactly pred(A,x,r).
 private opaque symbol pred_eq_vimage (A r x : τ ι) :
-  π (x ∈ A) →
-  π (vimage_singleton (Int r (Sigma A (λ _, A))) x = pred A x r) ≔
+  π (Int (vimage_singleton r x) A = pred A x r) ≔
 begin
-  assume A r x hxA;
-  refine equality_iffI (vimage_singleton (Int r (Sigma A (λ _, A))) x)
-    (pred A x r) _;
+  assume A r x;
+  refine equality_iffI (Int (vimage_singleton r x) A) (pred A x r) _;
   assume y;
   apply ∧ᵢ
   { assume hy;
-    have hR : π (Pair y x ∈ Int r (Sigma A (λ _, A)))
-      { refine vimage_singletonD y x (Int r (Sigma A (λ _, A))) hy };
-    have hSig : π (Pair y x ∈ Sigma A (λ _, A))
-      { refine IntD2 (Pair y x) r (Sigma A (λ _, A)) hR };
-    have hyA : π (y ∈ A)
-      { refine ind_eq (eq_sym (fst_conv y x)) (λ w, w ∈ A)
-          (SigmaD1 (Pair y x) A (λ _, A) hSig) };
-    refine predI y A x r      (IntD1 (Pair y x) r (Sigma A (λ _, A)) hR) hyA
- }
+    refine predI y A x r (underD y x r (IntD1 y (vimage_singleton r x) A hy))
+      (IntD2 y (vimage_singleton r x) A hy) }
   { assume hy;
-    have hyA : π (y ∈ A) { refine pred_subset A x r y hy };
-    have hyr : π (Pair y x ∈ r) { refine ∧ₑ₁ (∧ₑ₁ (pred_iff y A x r) hy) };
-    refine vimage_singletonI y x (Int r (Sigma A (λ _, A)))
-      (IntI (Pair y x) r (Sigma A (λ _, A)) hyr
-        (SigmaI y x A (λ _, A) hyA hxA)) }
+    refine IntI y (vimage_singleton r x) A
+      (underI y x r (∧ₑ₁ (∧ₑ₁ (pred_iff y A x r) hy))) (pred_subset A x r y hy) }
 end;
 
 // Int (pred A x r) (domain (ordermap A r)) = pred A x r  (pred ⊆ A ⊆ domain).
@@ -246,13 +235,11 @@ begin
   have hbeta : π (fapply (ordermap A r) x = ombody A r x)
     { rewrite ordermap_def; refine beta A (ombody A r) x hx };
   have hunf : π (ombody A r x
-      = Image (Lambda (vimage_singleton (Int r (Sigma A (λ _, A))) x)
-               (ombody A r))
+      = Image (Lambda (Int (vimage_singleton r x) A) (ombody A r))
               (pred A x r))
-    { refine wfrec_eq (Int r (Sigma A (λ _, A))) x
-        (λ x2 f, Image f (pred A x2 r)) (wf_on_imp_wf_Int A r hwf) };
-  have hdom : π (vimage_singleton (Int r (Sigma A (λ _, A))) x = pred A x r)
-    { refine pred_eq_vimage A r x hx };
+    { refine wfrec_on_eq A r x (λ x2 f, Image f (pred A x2 r)) hwf hx };
+  have hdom : π (Int (vimage_singleton r x) A = pred A x r)
+    { refine pred_eq_vimage A r x };
   have hunf2 : π (fapply (ordermap A r) x
       = Image (Lambda (pred A x r) (ombody A r)) (pred A x r))
     { refine ind_eq (eq_sym hdom)

@@ -1,6 +1,6 @@
 // WF: well-founded relations, well-founded induction and recursion
 //
-// Isabelle source: WF.thy. wf(r) and wf[A](r) = wf_on(A,r) ≡ wf(r ∩ A*A) are
+// Isabelle source: WF.thy. wf(r) and wf[A](r) = wf(A,r) ≡ wf(r ∩ A*A) are
 // Isabelle's definitions verbatim; wf_on_unfold gives the "every nonempty
 // Z ⊆ A has an r-minimal element" reading.
 
@@ -29,7 +29,7 @@ end;
 // Well-foundedness on a set: wf[A](r)
 // ===========================================================================
 
-// wf_on(A,r) ≡ wf(r ∩ A*A)   (Isabelle notation wf[A](r))
+// wf(A,r) ≡ wf(r ∩ A*A)   (Isabelle notation wf[A](r))
 constant symbol wf_on (A r : τ ι) : Prop;
 constant symbol wf_on_def (A r : τ ι) :
   π (wf_on A r = wf (Int r (Sigma A (λ _, A))));
@@ -335,7 +335,7 @@ begin
         (λ x, Ball A (λ z, Pair z x ∈ trancl r ⇒ z ∈ Z ⇒
           Bex Z (λ x0, Ball Z (λ w, Pair w x0 ∉ trancl r))))
         hwf hind_step };
-  // Step 2: Get the r-minimal element of Z using wf_on(A,r)
+  // Step 2: Get the r-minimal element of Z using wf(A,r)
   have hmin : π (Bex Z (λ x0, Ball Z (λ y, Pair y x0 ∉ r)))
     { refine wf_onD A r hwf Z hZA hZne };
   refine ∃ₑ hmin _;
@@ -1256,12 +1256,12 @@ begin
 end;
 
 // ===========================================================================
-// Conversions between global wf_on (wf) and bounded wf_on (wf_on A r)
-//   (from WF.thy: wf_imp_wf_on, wf_on_subset_A (global), wf_on_field_imp_wf,
+// Conversions between wf(r) and wf[A](r)
+//   (from WF.thy: wf_imp_wf_on, wf_subset, wf_on_field_imp_wf,
 //    wf_iff_wf_on_field)
 // ===========================================================================
 
-// wf_imp_wf_on: wf_on(r) → wf_on[A](r).  The global minimal element of any nonempty
+// wf_imp_wf_on: wf(r) → wf[A](r).  The global minimal element of any nonempty
 // Z ⊆ A is, in particular, a bounded minimal element.
 opaque symbol wf_imp_wf_on (A r : τ ι) :
   π (wf r) → π (wf_on A r) ≔
@@ -1280,7 +1280,7 @@ begin
     refine (∧ₑ₂ hx) y hyr hyZ }
 end;
 
-// wf_subset (Isabelle's wf_on_subset_A on the relation): wf_on(s) → r ⊆ s → wf_on(r).
+// wf_subset: ⟦wf(s); r<=s⟧ ⟹ wf(r).
 // The same minimal element witnesses for the smaller relation.
 opaque symbol wf_subset (s r : τ ι) :
   π (wf s) → π (r ⊆ s) → π (wf r) ≔
@@ -1300,7 +1300,7 @@ begin
     refine (∧ₑ₂ hx) y (hsub (Pair y x) hyr) }
 end;
 
-// wf_on_field_imp_wf: wf_on[field(r)](r) → wf_on(r).  A global minimal element of a
+// wf_on_field_imp_wf: wf[field(r)](r) → wf(r).  A global minimal element of a
 // nonempty Z comes either from Z ∩ field(r) (bounded minimal there), or — if
 // Z ∩ field(r) = 0 — from any element of Z (no r-edge can touch it).
 opaque symbol wf_on_field_imp_wf (r : τ ι) :
@@ -1337,7 +1337,7 @@ begin
       refine hxmin y (IntI y Z (field r) hyZ hyfield) hyr } }
 end;
 
-// wf_iff_wf_on_field: wf_on(r) ⟷ wf_on[field(r)](r).
+// wf_iff_wf_on_field: wf(r) ⟷ wf[field(r)](r).
 opaque symbol wf_iff_wf_on_field (r : τ ι) :
   π (wf r ⇔ wf_on (field r) r) ≔
 begin
@@ -1347,48 +1347,13 @@ begin
   { assume h; refine wf_on_field_imp_wf r h }
 end;
 
-// wf_on_imp_wf_Int: wf_on[A](r) → wf_on(r ∩ A×A).  In Isabelle wf_on[A](r) IS
-// wf_on(r ∩ A×A) by definition (wf_on_def); here the bounded form is primitive,
-// so the bridge is a lemma.  A global minimal element of nonempty Z: if
-// Z ∩ A = 0, any u ∈ Z works (an (r ∩ A×A)-edge into u would force u ∈ A);
-// otherwise the bounded minimal element of Z ∩ A works.
+// wf_on_imp_wf_Int (port helper): wf[A](r) ⟹ wf(r ∩ A*A) — wf_on_def read
+// left to right.
 opaque symbol wf_on_imp_wf_Int (A r : τ ι) :
   π (wf_on A r) → π (wf (Int r (Sigma A (λ _, A)))) ≔
 begin
   assume A r hwf;
-  rewrite wf_def;
-  assume Z;
-  refine ∨ₑ (em (Z = empty)) _ _
-  { assume h; refine ∨ᵢ₁ h }
-  { assume hZne;
-    refine ∨ᵢ₂ _;
-    refine ∨ₑ (em (Int Z A = empty)) _ _
-    { assume hInt;
-      refine not_emptyE Z _ hZne _;
-      assume u huZ;
-      refine ∃ᵢ u (∧ᵢ huZ _);
-      assume y hyR hyZ;
-      have hSig : π (Pair y u ∈ Sigma A (λ _, A))
-        { refine IntD2 (Pair y u) r (Sigma A (λ _, A)) hyR };
-      have huA : π (u ∈ A)
-        { refine ind_eq (eq_sym (snd_conv y u)) (λ w, w ∈ A)
-            (SigmaD2 (Pair y u) A (λ _, A) hSig) };
-      refine emptyE u (ind_eq (eq_sym hInt) (λ s, u ∈ s) (IntI u Z A huZ huA)) }
-    { assume hIntne;
-      have hsub : π (Int Z A ⊆ A) { assume w hw; refine IntD2 w Z A hw };
-      have hmin : π (Bex (Int Z A) (λ x, Ball (Int Z A) (λ y, Pair y x ∉ r)))
-        { refine wf_onD A r hwf (Int Z A) hsub hIntne };
-      refine ∃ₑ hmin _; assume x hx;
-      refine ∃ᵢ x (∧ᵢ (IntD1 x Z A (∧ₑ₁ hx)) _);
-      assume y hyR hyZ;
-      have hyr : π (Pair y x ∈ r)
-        { refine IntD1 (Pair y x) r (Sigma A (λ _, A)) hyR };
-      have hSig : π (Pair y x ∈ Sigma A (λ _, A))
-        { refine IntD2 (Pair y x) r (Sigma A (λ _, A)) hyR };
-      have hyA : π (y ∈ A)
-        { refine ind_eq (eq_sym (fst_conv y x)) (λ w, w ∈ A)
-            (SigmaD1 (Pair y x) A (λ _, A) hSig) };
-      refine (∧ₑ₂ hx) y (IntI y Z A hyZ hyA) hyr } }
+  refine ind_eq (eq_sym (wf_on_def A r)) (λ p, p) hwf
 end;
 
 // ===========================================================================

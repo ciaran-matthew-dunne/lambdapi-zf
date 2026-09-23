@@ -9,8 +9,8 @@
 // Encoding notes (faithful to this port's conventions):
 //   * products  A*B          → Sigma A (λ _, B)
 //   * sums       A+B          → sum A B          (Inl/Inr; case_sum)
-//   * Isabelle wf_on(r)  (global) → wf r
-//   * Isabelle wf_on[A](r)        → wf_on A r
+//   * Isabelle wf(r)              → wf r
+//   * Isabelle wf[A](r)           → wf_on A r
 //   * <x,y>                   → Pair x y    (concrete Kuratowski; fst/snd via
 //                                            fst_conv/snd_conv, NOT reduction)
 //   * case(c,d,z)             → case_sum c d z   (case_Inl/case_Inr, NOT reduction)
@@ -61,10 +61,26 @@ constant symbol rvimage_def (A f r : τ ι) :
        (λ z, `∃ (x : τ ι), `∃ (y : τ ι),
           z = Pair x y ∧ Pair (fapply f x) (fapply f y) ∈ r));
 
-// measure(A,f) = {<x,y> ∈ A*A. f(x) < f(y)}
+// measure(A,f) ≡ {⟨x,y⟩: A*A. f(x) < f(y)}
+//   (the pattern-λ λ⟨x,y⟩. P(x,y) is Isabelle's split(λx y. P(x,y)))
 constant symbol measure (A : τ ι) (f : τ ι → τ ι) : τ ι;
 constant symbol measure_def (A : τ ι) (f : τ ι → τ ι) :
-  π (measure A f = Collect (Sigma A (λ _, A)) (λ z, lt (f (fst z)) (f (snd z))));
+  π (measure A f = Collect (Sigma A (λ _, A)) (λ z, @split o (λ x y, lt (f x) (f y)) z));
+
+// Port helper: measure with the pattern-λ unfolded to fst/snd.
+private opaque symbol measure_fst_snd_h (A : τ ι) (f : τ ι → τ ι) :
+  π (measure A f = Collect (Sigma A (λ _, A)) (λ z, lt (f (fst z)) (f (snd z)))) ≔
+begin
+  assume A f;
+  rewrite measure_def;
+  refine Collect_cong (Sigma A (λ _, A)) (Sigma A (λ _, A))
+    (λ z, @split o (λ x y, lt (f x) (f y)) z) (λ z, lt (f (fst z)) (f (snd z)))
+    (eq_refl (Sigma A (λ _, A))) _;
+  assume z hz;
+  refine ind_eq (split_def (λ x y, lt (f x) (f y)) z)
+    (λ p, p ⇔ lt (f (fst z)) (f (snd z))) _;
+  refine ∧ᵢ (λ h, h) (λ h, h)
+end;
 
 // wfrank(r,a) = wfrec(r, a, λx f. ⋃y∈r-``{x}. succ(f`y))
 constant symbol wfrank (r a : τ ι) : τ ι;
@@ -2572,7 +2588,7 @@ end;
 
 // --- Well-foundedness ---
 
-// wf_rvimage: wf_on(r) → wf_on(rvimage(A,f,r))   (global)
+// wf_rvimage: wf(r) → wf(rvimage(A,f,r))   (global)
 opaque symbol wf_rvimage (A f r : τ ι) :
   π (wf r) → π (wf (rvimage A f r)) ≔
 begin
@@ -2607,7 +2623,7 @@ begin
       (RepFunI y Q (λ x, fapply f x) hyQ) }
 end;
 
-// wf_on_rvimage: f∈A→B → wf_on[B](r) → wf_on[A](rvimage(A,f,r))
+// wf_on_rvimage: f∈A→B → wf[B](r) → wf[A](rvimage(A,f,r))
 opaque symbol wf_on_rvimage (A B f r : τ ι) :
   π (f ∈ Pi A (λ _, B)) → π (wf_on B r) → π (wf_on A (rvimage A f r)) ≔
 begin
@@ -2627,7 +2643,7 @@ begin
     refine emptyE (fapply f z) _;
     rewrite left heq;
     refine RepFunI z Z (λ z, fapply f z) hzZ };
-  // wf_on[B](r) gives an r-minimal element of the image, which is f`x0 for some x0∈Z.
+  // wf[B](r) gives an r-minimal element of the image, which is f`x0 for some x0∈Z.
   have hmin : π (Bex (RepFun Z (λ z, fapply f z))
                   (λ w, Ball (RepFun Z (λ z, fapply f z)) (λ v, Pair v w ∉ r)))
     { refine wf_onD B r hwfB (RepFun Z (λ z, fapply f z)) hImgSub hImgne };
@@ -2732,7 +2748,7 @@ end;
 // Every well-founded relation is a subset of some inverse image of an ordinal
 // ===========================================================================
 
-// wf_rvimage_Ord: Ord(i) → wf_on(rvimage(A,f,Memrel(i)))
+// wf_rvimage_Ord: Ord(i) → wf(rvimage(A,f,Memrel(i)))
 opaque symbol wf_rvimage_Ord (i A f : τ ι) :
   π (Ord i) → π (wf (rvimage A f (Memrel i))) ≔
 begin
@@ -2741,7 +2757,8 @@ begin
 end;
 
 // wfrank (Isabelle lemma `wfrank`, renamed to avoid clash with the definition):
-//   wf_on(r) → wfrank(r,a) = (⋃y∈r-``{a}. succ(wfrank(r,y)))
+//   wf(r) ⟹ wfrank(r,a) = (⋃y∈r-``{a}. succ(wfrank(r,y)))
+// isa: wfrank
 opaque symbol wfrank_unfold (r a : τ ι) :
   π (wf r) →
   π (wfrank r a = Union (RepFun (vimage_singleton r a) (λ y, succ (wfrank r y)))) ≔
@@ -2775,7 +2792,7 @@ begin
   reflexivity
 end;
 
-// Ord_wfrank: wf_on(r) → Ord(wfrank(r,a))
+// Ord_wfrank: wf(r) → Ord(wfrank(r,a))
 opaque symbol Ord_wfrank (r a : τ ι) :
   π (wf r) → π (Ord (wfrank r a)) ≔
 begin
@@ -2796,7 +2813,7 @@ begin
   refine Ord_succ (wfrank r y) (IH y hyx)
 end;
 
-// wfrank_lt: wf_on(r) → <a,b>∈r → wfrank(r,a) < wfrank(r,b)
+// wfrank_lt: wf(r) → <a,b>∈r → wfrank(r,a) < wfrank(r,b)
 opaque symbol wfrank_lt (r a b : τ ι) :
   π (wf r) → π (Pair a b ∈ r) → π (lt (wfrank r a) (wfrank r b)) ≔
 begin
@@ -2813,7 +2830,7 @@ begin
   refine ltI (wfrank r a) (wfrank r b) hmem (Ord_wfrank r b hwf)
 end;
 
-// Ord_wftype: wf_on(r) → Ord(wftype(r))
+// Ord_wftype: wf(r) → Ord(wftype(r))
 opaque symbol Ord_wftype (r : τ ι) :
   π (wf r) → π (Ord (wftype r)) ≔
 begin
@@ -2830,7 +2847,7 @@ begin
   refine Ord_succ (wfrank r y) (Ord_wfrank r y hwf)
 end;
 
-// wftypeI: wf_on(r) → x∈field(r) → wfrank(r,x) ∈ wftype(r)
+// wftypeI: wf(r) → x∈field(r) → wfrank(r,x) ∈ wftype(r)
 opaque symbol wftypeI (r x : τ ι) :
   π (wf r) → π (x ∈ field r) → π (wfrank r x ∈ wftype r) ≔
 begin
@@ -2864,7 +2881,7 @@ begin
 end;
 
 // wf_imp_subset_rvimage:
-//   wf_on(r) → r⊆A*A → ∃i f. Ord(i) ∧ r ⊆ rvimage(A,f,Memrel(i))
+//   wf(r) → r⊆A*A → ∃i f. Ord(i) ∧ r ⊆ rvimage(A,f,Memrel(i))
 opaque symbol wf_imp_subset_rvimage (r A : τ ι) :
   π (wf r) → π (r ⊆ Sigma A (λ _, A)) →
   π (`∃ (i : τ ι), `∃ (f : τ ι),
@@ -2906,7 +2923,7 @@ begin
 end;
 
 // wf_iff_subset_rvimage:
-//   relation(r) → (wf_on(r) ⟷ ∃i f A. Ord(i) ∧ r ⊆ rvimage(A,f,Memrel(i)))
+//   relation(r) → (wf(r) ⟷ ∃i f A. Ord(i) ∧ r ⊆ rvimage(A,f,Memrel(i)))
 opaque symbol wf_iff_subset_rvimage (r : τ ι) :
   π (relation r) →
   π (wf r ⇔
@@ -2947,7 +2964,7 @@ end;
 // Other Results
 // ===========================================================================
 
-// wf_times: A∩B=0 → wf_on(A*B)
+// wf_times: A∩B=0 → wf(A*B)
 opaque symbol wf_times (A B : τ ι) :
   π (Int A B = empty) → π (wf (Sigma A (λ _, B))) ≔
 begin
@@ -2980,7 +2997,7 @@ begin
       refine hnopre (∃ᵢ y (∧ᵢ hyZ hyr)) } }
 end;
 
-// wf_Un: range(r)∩domain(s)=0 → wf_on(r) → wf_on(s) → wf_on(r∪s)
+// wf_Un: range(r)∩domain(s)=0 → wf(r) → wf(s) → wf(r∪s)
 opaque symbol wf_Un (r s : τ ι) :
   π (Int (range r) (domain s) = empty) →
   π (wf r) → π (wf s) → π (wf (Un r s)) ≔
@@ -3037,7 +3054,7 @@ end;
 
 // --- The Empty Relation ---
 
-// wf0: wf_on(0)
+// wf0: wf(0)
 opaque symbol wf0 : π (wf empty) ≔
 begin
   rewrite wf_def;
@@ -3072,7 +3089,7 @@ opaque symbol measure_iff (A : τ ι) (f : τ ι → τ ι) (x y : τ ι) :
   π (Pair x y ∈ measure A f ⇔ x ∈ A ∧ y ∈ A ∧ lt (f x) (f y)) ≔
 begin
   assume A f x y;
-  rewrite measure_def;
+  rewrite measure_fst_snd_h;
   apply ∧ᵢ
   { assume h;
     have hSig : π (Pair x y ∈ Sigma A (λ _, A))
@@ -3117,7 +3134,7 @@ begin
   { // measure ⊆ rvimage
     assume hz;
     have hz' : π (z ∈ Collect (Sigma A (λ _, A)) (λ w, lt (f (fst w)) (f (snd w))))
-      { refine ind_eq (eq_sym (measure_def A f)) (λ w, z ∈ w) hz };
+      { refine ind_eq (eq_sym (measure_fst_snd_h A f)) (λ w, z ∈ w) hz };
     have hzS : π (z ∈ Sigma A (λ _, A))
       { refine CollectD1 z (Sigma A (λ _, A)) (λ w, lt (f (fst w)) (f (snd w))) hz' };
     refine ∃ₑ (SigmaE z A (λ _, A) hzS) _; assume a ha;
@@ -3183,7 +3200,7 @@ begin
     refine ind_eq hzeq (λ w, w ∈ measure A f) hmeas }
 end;
 
-// wf_measure: wf_on(measure(A,f))
+// wf_measure: wf(measure(A,f))
 opaque symbol wf_measure (A : τ ι) (f : τ ι → τ ι) :
   π (wf (measure A f)) ≔
 begin
@@ -3219,7 +3236,7 @@ begin
         (∧ᵢ hyA (∧ᵢ hxA (ltI (f y) (f x) h3 hOx))))) } }
 end;
 
-// wf_on_measure: wf_on[B](measure(A,f))
+// wf_on_measure: wf[B](measure(A,f))
 opaque symbol wf_on_measure (A B : τ ι) (f : τ ι → τ ι) :
   π (wf_on B (measure A f)) ≔
 begin
@@ -3245,7 +3262,7 @@ opaque symbol measure_type (A : τ ι) (f : τ ι → τ ι) :
 begin
   assume A f x hx;
   have hx' : π (x ∈ Collect (Sigma A (λ _, A)) (λ z, lt (f (fst z)) (f (snd z))))
-    { refine ind_eq (eq_sym (measure_def A f)) (λ w, x ∈ w) hx };
+    { refine ind_eq (eq_sym (measure_fst_snd_h A f)) (λ w, x ∈ w) hx };
   refine Collect_subset (Sigma A (λ _, A)) _ x hx'
 end;
 
