@@ -2607,10 +2607,9 @@ begin
     refine hne (∧ₑ₁ (singleton_iff z a) hzs) }
 end;
 
-// Port-internal: Diff_Finite before [rule_format]
-//   Finite(B) ⟹ Finite(A-B) ⟶ Finite(A)
-opaque symbol Diff_Finite_imp (B A : τ ι) :
-  π (Finite B) → π (Finite (Diff A B) ⇒ Finite A) ≔
+// Diff_Finite [rule_format]: ⟦Finite(B); Finite(A-B)⟧ ⟹ Finite(A)
+opaque symbol Diff_Finite (B A : τ ι) :
+  π (Finite B) → π (Finite (Diff A B)) → π (Finite A) ≔
 begin
   assume B A hB hD;
   refine subset_Finite A (Un (Diff A B) B) _ (Finite_Un (Diff A B) B hD hB);
@@ -2618,14 +2617,6 @@ begin
   refine ∨ₑ (em (z ∈ B)) _ _
   { assume h; refine UnI2 z (Diff A B) B h }
   { assume h; refine UnI1 z (Diff A B) B (DiffI z A B hz h) }
-end;
-
-// Diff_Finite [rule_format]: ⟦Finite(B); Finite(A-B)⟧ ⟹ Finite(A)
-opaque symbol Diff_Finite (B A : τ ι) :
-  π (Finite B) → π (Finite (Diff A B)) → π (Finite A) ≔
-begin
-  assume B A hB hD;
-  refine Diff_Finite_imp B A hB hD
 end;
 
 opaque symbol Finite_RepFun (A : τ ι) (f : τ ι → τ ι) :

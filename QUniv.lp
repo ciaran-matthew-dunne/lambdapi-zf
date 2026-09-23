@@ -354,8 +354,10 @@ begin
   refine ind_eq hpeq (λ w, w ∈ quniv A) (QPair_in_quniv x A y hx hy)
 end;
 
+// QSigma_subset_quniv = subset_trans [OF QSigma_mono QSigma_quniv]
 opaque symbol QSigma_subset_quniv (A Z : τ ι) (B : τ ι → τ ι) :
-  π (A ⊆ quniv Z) → π (Ball A (λ x, B x ⊆ quniv Z)) → π (QSigma A B ⊆ quniv Z) ≔
+  π (A ⊆ quniv Z) → (Π (x : τ ι), π (x ∈ A) → π (B x ⊆ quniv Z)) →
+  π (QSigma A B ⊆ quniv Z) ≔
 begin
   assume A Z B hA hB;
   refine subset_trans (QSigma A B) (qprod (quniv Z) (quniv Z)) (quniv Z)

@@ -935,15 +935,18 @@ begin
   refine ∧ₑ₂ (sum_subset_iff a b c d) (∧ᵢ hac hbd)
 end;
 
-// QSigma_mono: A⊆C → (∀x∈A. B(x)⊆D(x)) → QSigma(A,B) ⊆ QSigma(C,D)
+// QSigma_mono [rule_format]: ⟦A⊆C; ⋀x. x∈A ⟹ B(x)⊆D(x)⟧ ⟹ QSigma(A,B) ⊆ QSigma(C,D)
+// (rule_format turns the source's ∀x∈A premise into ⋀x. x∈A ⟹ …, ZF_Base.thy's
+// atomize_ball being a rulify rule)
 opaque symbol QSigma_mono (A C : τ ι) (B D : τ ι → τ ι) :
-  π (A ⊆ C) → π (Ball A (λ x, B x ⊆ D x)) → π (QSigma A B ⊆ QSigma C D) ≔
+  π (A ⊆ C) → (Π (x : τ ι), π (x ∈ A) → π (B x ⊆ D x)) →
+  π (QSigma A B ⊆ QSigma C D) ≔
 begin
   assume A C B D hAC hBD z hz;
   refine QSigmaE z A B (z ∈ QSigma C D) hz _;
   assume x y hxA hyB hzeq;
   rewrite hzeq;
-  refine QSigmaI x C y D (hAC x hxA) (bspec A (λ w, B w ⊆ D w) x hBD hxA y hyB)
+  refine QSigmaI x C y D (hAC x hxA) (hBD x hxA y hyB)
 end;
 
 // QInl_mono: a⊆b → QInl(a) ⊆ QInl(b)
