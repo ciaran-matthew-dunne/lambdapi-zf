@@ -20,7 +20,7 @@ One script, one loop: build → worklist → gates → NEXT action.
 
 Design notes
 ------------
-* Every build is COLD and writes no .lpo: lambdapi only prints the
+* Every build is COLD and leaves no .lpo behind: lambdapi only prints the
   `axiom _axNNN: <statement>` lines for `admit`s while actually type-checking
   a file, and it reuses a .lpo even after a dependency changed, so a cache
   would hide admits and breakage (or crash linking). A full cold build is
@@ -122,9 +122,12 @@ def run_cold_build():
     files, _ = port_modules()
     clear_lpo()
     t0 = time.monotonic()
-    r = subprocess.run(["lambdapi", "check", "--no-colors",
-                        "--too-long=10", *files],
-                       cwd=REPO, capture_output=True, text=True)
+    try:  # -c shares compiled deps within this run; nothing survives it
+        r = subprocess.run(["lambdapi", "check", "-c", "--no-colors",
+                            "--too-long=10", *files],
+                           cwd=REPO, capture_output=True, text=True)
+    finally:
+        clear_lpo()
     dt = time.monotonic() - t0
     lines = [ANSI.sub("", ln).rstrip()
              for ln in (r.stdout + "\n" + r.stderr).splitlines()]
@@ -166,8 +169,9 @@ def run_cold_build():
 def clear_lpo():
     """Remove every cached .lpo. lambdapi reuses a .lpo that is newer than its
     own source even when a DEPENDENCY changed, which yields false greens or
-    `sign.ml` link assertion crashes; the whole port builds cold in seconds,
-    so check.py never caches."""
+    `sign.ml` link assertion crashes. check.py builds with -c (compiled deps
+    are shared within one run — ~10x faster) but clears .lpo before AND
+    after, so no cache ever outlives the run that made it."""
     for lpo in REPO.glob("*.lpo"):
         lpo.unlink()
 
@@ -176,8 +180,11 @@ def check_files(files):
     """Targeted cold `lambdapi check` on specific files (and their deps),
     streaming output; writes no cache."""
     clear_lpo()
-    r = subprocess.run(["lambdapi", "check", "--too-long=10", *files],
-                       cwd=REPO)
+    try:
+        r = subprocess.run(["lambdapi", "check", "-c", "--too-long=10", *files],
+                           cwd=REPO)
+    finally:
+        clear_lpo()
     if r.returncode == 0:
         print("OK: type-checked successfully.")
     return r.returncode
