@@ -7,7 +7,7 @@
 require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.func ZF.Fixedpt ZF.Trancl ZF.WF ZF.Perm ZF.Bool_ZF ZF.Sum ZF.Ordinal ZF.OrdQuant ZF.Nat_ZF ZF.Order ZF.OrderArith;
 
 // Lt (the *_Lt lemmas below) is Nat.thy's Lt ≡ {⟨x,y⟩:nat*nat. x<y}, i.e.
-// Nat_ZF.lp's Lt / Lt_def.
+// Nat_ZF.lp's Lt / Lt_unfold.
 
 // ===========================================================================
 // Definitions
@@ -4020,12 +4020,12 @@ end;
 // ===========================================================================
 
 // port-internal helpers: introduction/elimination for Nat.thy's relation Lt,
-// the only places that unfold Lt_def.
+// the only places that unfold Lt_unfold.
 private opaque symbol LtI (x y : τ ι) :
   π (x ∈ omega) → π (y ∈ omega) → π (lt x y) → π (Pair x y ∈ Lt) ≔
 begin
   assume x y hx hy hlt;
-  rewrite Lt_def;
+  rewrite Lt_unfold;
   refine CollectI (Pair x y) (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z))
     (SigmaI x y omega (λ _, omega) hx hy)
     (ind_eq (fst_conv x y) (λ w, lt w (snd (Pair x y)))
@@ -4036,7 +4036,7 @@ private opaque symbol Lt_subset_h : π (Lt ⊆ Sigma omega (λ _, omega)) ≔
 begin
   assume p hp;
   refine CollectD1 p (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z))
-    (ind_eq (eq_sym Lt_def) (λ w, p ∈ w) hp)
+    (ind_eq (eq_sym Lt_unfold) (λ w, p ∈ w) hp)
 end;
 
 // port-internal helper: the order component of Lt membership.
@@ -4047,7 +4047,7 @@ begin
   refine ind_eq (eq_sym (snd_conv x y)) (λ w, lt x w)
     (ind_eq (eq_sym (fst_conv x y)) (λ w, lt w (snd (Pair x y)))
       (CollectD2 (Pair x y) (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z))
-        (ind_eq (eq_sym Lt_def) (λ w, Pair x y ∈ w) h)))
+        (ind_eq (eq_sym Lt_unfold) (λ w, Pair x y ∈ w) h)))
 end;
 
 // port-internal helper: first domain component of Lt membership.

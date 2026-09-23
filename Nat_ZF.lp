@@ -802,26 +802,66 @@ end;
 // Le ≔ {⟨x,y⟩ ∈ nat*nat. x ≤ y}
 constant symbol Le : τ ι;
 constant symbol Le_def :
-  π (Le = Collect (Sigma omega (λ _, omega)) (λ p, le (fst p) (snd p)));
+  π (Le = Collect (Sigma omega (λ _, omega)) (split (λ x y, le x y)));
+
+// Le with the pattern-λ unfolded to fst/snd (port helper)
+opaque symbol Le_unfold :
+  π (Le = Collect (Sigma omega (λ _, omega)) (λ p, le (fst p) (snd p))) ≔
+begin
+  rewrite Le_def;
+  refine Collect_cong (Sigma omega (λ _, omega)) (Sigma omega (λ _, omega)) _ _
+    (eq_refl (Sigma omega (λ _, omega))) _;
+  assume p hp; rewrite split_def; refine ⇔_refl
+end;
 // Lt ≔ {⟨x,y⟩ ∈ nat*nat. x < y}
 constant symbol Lt : τ ι;
 constant symbol Lt_def :
-  π (Lt = Collect (Sigma omega (λ _, omega)) (λ p, lt (fst p) (snd p)));
+  π (Lt = Collect (Sigma omega (λ _, omega)) (split (λ x y, lt x y)));
+
+// Lt with the pattern-λ unfolded to fst/snd (port helper)
+opaque symbol Lt_unfold :
+  π (Lt = Collect (Sigma omega (λ _, omega)) (λ p, lt (fst p) (snd p))) ≔
+begin
+  rewrite Lt_def;
+  refine Collect_cong (Sigma omega (λ _, omega)) (Sigma omega (λ _, omega)) _ _
+    (eq_refl (Sigma omega (λ _, omega))) _;
+  assume p hp; rewrite split_def; refine ⇔_refl
+end;
 // Ge ≔ {⟨x,y⟩ ∈ nat*nat. y ≤ x}
 constant symbol Ge : τ ι;
 constant symbol Ge_def :
-  π (Ge = Collect (Sigma omega (λ _, omega)) (λ p, le (snd p) (fst p)));
+  π (Ge = Collect (Sigma omega (λ _, omega)) (split (λ x y, le y x)));
+
+// Ge with the pattern-λ unfolded to fst/snd (port helper)
+opaque symbol Ge_unfold :
+  π (Ge = Collect (Sigma omega (λ _, omega)) (λ p, le (snd p) (fst p))) ≔
+begin
+  rewrite Ge_def;
+  refine Collect_cong (Sigma omega (λ _, omega)) (Sigma omega (λ _, omega)) _ _
+    (eq_refl (Sigma omega (λ _, omega))) _;
+  assume p hp; rewrite split_def; refine ⇔_refl
+end;
 // Gt ≔ {⟨x,y⟩ ∈ nat*nat. y < x}
 constant symbol Gt : τ ι;
 constant symbol Gt_def :
-  π (Gt = Collect (Sigma omega (λ _, omega)) (λ p, lt (snd p) (fst p)));
+  π (Gt = Collect (Sigma omega (λ _, omega)) (split (λ x y, lt y x)));
+
+// Gt with the pattern-λ unfolded to fst/snd (port helper)
+opaque symbol Gt_unfold :
+  π (Gt = Collect (Sigma omega (λ _, omega)) (λ p, lt (snd p) (fst p))) ≔
+begin
+  rewrite Gt_def;
+  refine Collect_cong (Sigma omega (λ _, omega)) (Sigma omega (λ _, omega)) _ _
+    (eq_refl (Sigma omega (λ _, omega))) _;
+  assume p hp; rewrite split_def; refine ⇔_refl
+end;
 
 // ⟨x,y⟩ ∈ Le ⟷ x ≤ y ∧ x ∈ nat ∧ y ∈ nat
 opaque symbol Le_iff (x y : τ ι) :
   π (Pair x y ∈ Le ⇔ (le x y ∧ (x ∈ omega ∧ y ∈ omega))) ≔
 begin
   assume x y;
-  rewrite Le_def;
+  rewrite Le_unfold;
   refine ∧ᵢ _ _
   { assume h;
     have hsig : π (Pair x y ∈ Sigma omega (λ _, omega))
