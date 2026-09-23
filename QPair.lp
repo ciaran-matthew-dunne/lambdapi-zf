@@ -117,7 +117,8 @@ end;
 
 constant symbol QSigma (A : τ ι) (B : τ ι → τ ι) : τ ι;
 constant symbol QSigma_def (A : τ ι) (B : τ ι → τ ι) :
-  π (QSigma A B = Union (RepFun A (λ x, RepFun (B x) (λ y, QPair x y))));
+  π (QSigma A B =
+     Union (RepFun A (λ x, Union (RepFun (B x) (λ y, cons (QPair x y) empty)))));
 
 // QSigmaI: a ∈ A → b ∈ B(a) → <a;b> ∈ QSigma(A,B)
 opaque symbol QSigmaI (a b A : τ ι) (B : τ ι → τ ι) :
@@ -125,13 +126,10 @@ opaque symbol QSigmaI (a b A : τ ι) (B : τ ι → τ ι) :
 begin
   assume a b A B haA hbB;
   rewrite QSigma_def;
-  have h1 : π (QPair a b ∈ RepFun (B a) (λ z, QPair a z))
-    { refine RepFunI b (B a) (λ z, QPair a z) hbB };
-  have h2 : π (RepFun (B a) (λ z, QPair a z) ∈
-               RepFun A (λ w, RepFun (B w) (λ z, QPair w z)))
-    { refine RepFunI a A (λ w, RepFun (B w) (λ z, QPair w z)) haA };
-  refine UnionI (QPair a b) (RepFun (B a) (λ z, QPair a z))
-    (RepFun A (λ w, RepFun (B w) (λ z, QPair w z))) h1 h2
+  refine UN_I a (QPair a b) A
+    (λ x, Union (RepFun (B x) (λ y, cons (QPair x y) empty))) haA _;
+  refine UN_I b (QPair a b) (B a) (λ y, cons (QPair a y) empty) hbB _;
+  refine singletonI (QPair a b)
 end;
 
 // QSigmaE: c ∈ QSigma(A,B) → (⋀x y. x∈A → y∈B(x) → c=<x;y> → P) → P
@@ -141,29 +139,14 @@ opaque symbol QSigmaE (p A : τ ι) (B : τ ι → τ ι) (P : Prop) :
   π P ≔
 begin
   assume p A B P hp hk;
-  have hp' : π (p ∈ Union (RepFun A (λ x, RepFun (B x) (λ y, QPair x y))))
+  have hp' : π (p ∈ Union (RepFun A (λ x,
+                   Union (RepFun (B x) (λ y, cons (QPair x y) empty)))))
     { refine ind_eq (eq_sym (QSigma_def A B)) (λ w, p ∈ w) hp };
-  have hbex : π (Bex (RepFun A (λ x, RepFun (B x) (λ y, QPair x y))) (λ C, p ∈ C))
-    { refine UnionE p (RepFun A (λ x, RepFun (B x) (λ y, QPair x y))) hp' };
-  refine ∃ₑ hbex _;
-  assume C hC;
-  have hCmem : π (C ∈ RepFun A (λ x, RepFun (B x) (λ y, QPair x y))) { refine ∧ₑ₁ hC };
-  have hpC : π (p ∈ C) { refine ∧ₑ₂ hC };
-  have hbex2 : π (Bex A (λ x, C = RepFun (B x) (λ y, QPair x y)))
-    { refine ∧ₑ₁ (RepFun_iff C A (λ x, RepFun (B x) (λ y, QPair x y))) hCmem };
-  refine ∃ₑ hbex2 _;
-  assume x hx;
-  have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
-  have hCeq : π (C = RepFun (B x) (λ y, QPair x y)) { refine ∧ₑ₂ hx };
-  have hpRF : π (p ∈ RepFun (B x) (λ y, QPair x y))
-    { refine ind_eq (eq_sym hCeq) (λ s, p ∈ s) hpC };
-  have hbex3 : π (Bex (B x) (λ y, p = QPair x y))
-    { refine ∧ₑ₁ (RepFun_iff p (B x) (λ y, QPair x y)) hpRF };
-  refine ∃ₑ hbex3 _;
-  assume y hy;
-  have hyB : π (y ∈ B x) { refine ∧ₑ₁ hy };
-  have hpeq : π (p = QPair x y) { refine ∧ₑ₂ hy };
-  refine hk x y hxA hyB hpeq
+  refine UN_E p A (λ x, Union (RepFun (B x) (λ y, cons (QPair x y) empty))) P hp' _;
+  assume x hxA hpx;
+  refine UN_E p (B x) (λ y, cons (QPair x y) empty) P hpx _;
+  assume y hyB hpy;
+  refine hk x y hxA hyB (∧ₑ₁ (singleton_iff p (QPair x y)) hpy)
 end;
 
 // QSigmaE2: <a;b> ∈ QSigma(A,B) → (a∈A → b∈B(a) → P) → P
@@ -392,68 +375,30 @@ end;
 // ===========================================================================
 // qconverse
 //   qconverse(r) = {z. w ∈ r, ∃x y. w=<x;y> ∧ z=<y;x>}
-// (rendered as RepFun over Collect, matching pair.lp's `converse`)
 // ===========================================================================
 
 constant symbol qconverse (r : τ ι) : τ ι;
 constant symbol qconverse_def (r : τ ι) :
-  π (qconverse r =
-     RepFun (Collect r (λ p, `∃ (x : τ ι), `∃ (y : τ ι), p = QPair x y))
-       (λ p, QPair (qsnd p) (qfst p)));
+  π (qconverse r = Replace r (λ w z,
+       `∃ (x : τ ι), `∃ (y : τ ι), w = QPair x y ∧ z = QPair y x));
 
 // qconverseI: <a;b> ∈ r → <b;a> ∈ qconverse(r)
 opaque symbol qconverseI (a b r : τ ι) :
   π (QPair a b ∈ r) → π (QPair b a ∈ qconverse r) ≔
 begin
   assume a b r h;
-  have hcoll : π (QPair a b ∈ Collect r (λ p, `∃ (x : τ ι), `∃ (y : τ ι), p = QPair x y))
-    { refine CollectI (QPair a b) r (λ p, `∃ (x : τ ι), `∃ (y : τ ι), p = QPair x y)
-        h (∃ᵢ a (∃ᵢ b (eq_refl (QPair a b)))) };
-  have key : π (QPair b a = QPair (qsnd (QPair a b)) (qfst (QPair a b)))
-    { rewrite (qsnd_conv a b); rewrite (qfst_conv a b); reflexivity };
   rewrite qconverse_def;
-  rewrite key;
-  refine RepFunI (QPair a b)
-    (Collect r (λ p, `∃ (x : τ ι), `∃ (y : τ ι), p = QPair x y))
-    (λ p, QPair (qsnd p) (qfst p)) hcoll
-end;
-
-// qconverseD: <a;b> ∈ qconverse(r) → <b;a> ∈ r
-opaque symbol qconverseD (a b r : τ ι) :
-  π (QPair a b ∈ qconverse r) → π (QPair b a ∈ r) ≔
-begin
-  assume a b r h;
-  have h' : π (QPair a b ∈
-               RepFun (Collect r (λ p, `∃ (x : τ ι), `∃ (y : τ ι), p = QPair x y))
-                 (λ p, QPair (qsnd p) (qfst p)))
-    { refine ind_eq (eq_sym (qconverse_def r)) (λ w, QPair a b ∈ w) h };
-  have hbex : π (Bex (Collect r (λ p, `∃ (x : τ ι), `∃ (y : τ ι), p = QPair x y))
-                     (λ p, QPair a b = QPair (qsnd p) (qfst p)))
-    { refine ∧ₑ₁ (RepFun_iff (QPair a b)
-        (Collect r (λ p, `∃ (x : τ ι), `∃ (y : τ ι), p = QPair x y))
-        (λ p, QPair (qsnd p) (qfst p))) h' };
-  refine ∃ₑ hbex _;
-  assume p hp;
-  have hpC : π (p ∈ Collect r (λ q, `∃ (x : τ ι), `∃ (y : τ ι), q = QPair x y))
-    { refine ∧ₑ₁ hp };
-  have heq : π (QPair a b = QPair (qsnd p) (qfst p)) { refine ∧ₑ₂ hp };
-  have hpr : π (p ∈ r)
-    { refine CollectD1 p r (λ q, `∃ (x : τ ι), `∃ (y : τ ι), q = QPair x y) hpC };
-  have hpair : π (`∃ (x : τ ι), `∃ (y : τ ι), p = QPair x y)
-    { refine CollectD2 p r (λ q, `∃ (x : τ ι), `∃ (y : τ ι), q = QPair x y) hpC };
-  refine ∃ₑ hpair _;
-  assume x hx;
-  refine ∃ₑ hx _;
-  assume y hpeq;
-  have hqsnd : π (qsnd p = y) { rewrite hpeq; refine qsnd_conv x y };
-  have hqfst : π (qfst p = x) { rewrite hpeq; refine qfst_conv x y };
-  have t1 : π (QPair (qsnd p) (qfst p) = QPair y x)
-    { rewrite hqsnd; rewrite hqfst; reflexivity };
-  have heq2 : π (QPair a b = QPair y x) { refine ind_eq (eq_sym t1) (λ w, QPair a b = w) heq };
-  have hay : π (a = y) { refine QPair_inject1 a b y x heq2 };
-  have hbx : π (b = x) { refine QPair_inject2 a b y x heq2 };
-  have hpr2 : π (QPair x y ∈ r) { refine ind_eq (eq_sym hpeq) (λ w, w ∈ r) hpr };
-  refine ind_eq hay (λ w, QPair b w ∈ r) (ind_eq hbx (λ w, QPair w y ∈ r) hpr2)
+  refine ReplaceI (QPair a b) (QPair b a) r
+    (λ w z, `∃ (x : τ ι), `∃ (y : τ ι), w = QPair x y ∧ z = QPair y x)
+    (∃ᵢ a (∃ᵢ b (∧ᵢ (eq_refl (QPair a b)) (eq_refl (QPair b a))))) h _;
+  assume z hz;
+  refine ∃ₑ hz _; assume x hx;
+  refine ∃ₑ hx _; assume y hxy;
+  have hab : π (QPair a b = QPair x y) { refine ∧ₑ₁ hxy };
+  rewrite (∧ₑ₂ hxy);
+  rewrite left (QPair_inject1 a b x y hab);
+  rewrite left (QPair_inject2 a b x y hab);
+  reflexivity
 end;
 
 // qconverseE: yx ∈ qconverse(r) → (⋀x y. yx=<y;x> → <x;y>∈r → P) → P
@@ -462,35 +407,27 @@ opaque symbol qconverseE (yx r : τ ι) (P : Prop) :
   (Π (x y : τ ι), π (yx = QPair y x) → π (QPair x y ∈ r) → π P) → π P ≔
 begin
   assume yx r P h hk;
-  have h' : π (yx ∈
-               RepFun (Collect r (λ p, `∃ (x : τ ι), `∃ (y : τ ι), p = QPair x y))
-                 (λ p, QPair (qsnd p) (qfst p)))
+  have h' : π (yx ∈ Replace r (λ w z,
+       `∃ (x : τ ι), `∃ (y : τ ι), w = QPair x y ∧ z = QPair y x))
     { refine ind_eq (eq_sym (qconverse_def r)) (λ w, yx ∈ w) h };
-  have hbex : π (Bex (Collect r (λ p, `∃ (x : τ ι), `∃ (y : τ ι), p = QPair x y))
-                     (λ p, yx = QPair (qsnd p) (qfst p)))
-    { refine ∧ₑ₁ (RepFun_iff yx
-        (Collect r (λ p, `∃ (x : τ ι), `∃ (y : τ ι), p = QPair x y))
-        (λ p, QPair (qsnd p) (qfst p))) h' };
-  refine ∃ₑ hbex _;
-  assume p hp;
-  have hpC : π (p ∈ Collect r (λ q, `∃ (x : τ ι), `∃ (y : τ ι), q = QPair x y))
-    { refine ∧ₑ₁ hp };
-  have hyxeq : π (yx = QPair (qsnd p) (qfst p)) { refine ∧ₑ₂ hp };
-  have hpr : π (p ∈ r)
-    { refine CollectD1 p r (λ q, `∃ (x : τ ι), `∃ (y : τ ι), q = QPair x y) hpC };
-  have hpair : π (`∃ (x : τ ι), `∃ (y : τ ι), p = QPair x y)
-    { refine CollectD2 p r (λ q, `∃ (x : τ ι), `∃ (y : τ ι), q = QPair x y) hpC };
-  refine ∃ₑ hpair _;
-  assume x hx;
-  refine ∃ₑ hx _;
-  assume y hpeq;
-  have hqsnd : π (qsnd p = y) { rewrite hpeq; refine qsnd_conv x y };
-  have hqfst : π (qfst p = x) { rewrite hpeq; refine qfst_conv x y };
-  have t1 : π (QPair (qsnd p) (qfst p) = QPair y x)
-    { rewrite hqsnd; rewrite hqfst; reflexivity };
-  have hyx2 : π (yx = QPair y x) { refine ind_eq (eq_sym t1) (λ w, yx = w) hyxeq };
-  have hxyr : π (QPair x y ∈ r) { refine ind_eq (eq_sym hpeq) (λ w, w ∈ r) hpr };
-  refine hk x y hyx2 hxyr
+  refine ReplaceE2 yx r
+    (λ w z, `∃ (x : τ ι), `∃ (y : τ ι), w = QPair x y ∧ z = QPair y x) P h' _;
+  assume w hw hP;
+  refine ∃ₑ hP _; assume x hx;
+  refine ∃ₑ hx _; assume y hxy;
+  refine hk x y (∧ₑ₂ hxy) (ind_eq (eq_sym (∧ₑ₁ hxy)) (λ v, v ∈ r) hw)
+end;
+
+// qconverseD: <a;b> ∈ qconverse(r) → <b;a> ∈ r
+opaque symbol qconverseD (a b r : τ ι) :
+  π (QPair a b ∈ qconverse r) → π (QPair b a ∈ r) ≔
+begin
+  assume a b r h;
+  refine qconverseE (QPair a b) r (QPair b a ∈ r) h _;
+  assume x y heq hxy;
+  rewrite (QPair_inject1 a b y x heq);
+  rewrite (QPair_inject2 a b y x heq);
+  refine hxy
 end;
 
 // qconverse_qconverse: r ⊆ QSigma(A,B) → qconverse(qconverse(r)) = r
@@ -573,7 +510,7 @@ constant symbol QInr_def (b : τ ι) : π (QInr b = QPair one b);
 
 constant symbol qcase (c d : τ ι → τ ι) (p : τ ι) : τ ι;
 constant symbol qcase_def (c d : τ ι → τ ι) (p : τ ι) :
-  π (qcase c d p = cond (qfst p) (d (qsnd p)) (c (qsnd p)));
+  π (qcase c d p = qsplit (λ y z, cond y (d z) (c z)) p);
 
 // QInlI: a ∈ A → QInl(a) ∈ A<+>B
 opaque symbol QInlI (a A B : τ ι) :
@@ -816,8 +753,8 @@ begin
   assume c d a;
   rewrite qcase_def;
   rewrite QInl_def;
-  rewrite (qfst_conv empty a);
-  rewrite (qsnd_conv empty a);
+  rewrite qsplit_conv;
+  simplify rule off;
   refine cond_0 (d a) (c a)
 end;
 
@@ -828,8 +765,8 @@ begin
   assume c d b;
   rewrite qcase_def;
   rewrite QInr_def;
-  rewrite (qfst_conv one b);
-  rewrite (qsnd_conv one b);
+  rewrite qsplit_conv;
+  simplify rule off;
   refine cond_1 (d b) (c b)
 end;
 
