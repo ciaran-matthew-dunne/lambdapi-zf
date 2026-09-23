@@ -908,7 +908,144 @@ end;
 // Miniscoping of the Bounded Universal Quantifier
 // ===========================================================================
 
-// (ball_simps1 / ball_simps2 are multi-equation simp bundles.)
+// ball_simps1 (nine parts, as one conjunction in Isabelle's order):
+//   (∀x∈A. P(x) ∧ Q) ⟷ (∀x∈A. P(x)) ∧ (A=0 | Q)
+//   (∀x∈A. P(x) | Q) ⟷ ((∀x∈A. P(x)) | Q)
+//   (∀x∈A. P(x) ⟶ Q) ⟷ ((∃x∈A. P(x)) ⟶ Q)
+//   (¬(∀x∈A. P(x))) ⟷ (∃x∈A. ¬P(x))
+//   (∀x∈0. P(x)) ⟷ True
+//   (∀x∈succ(i). P(x)) ⟷ P(i) ∧ (∀x∈i. P(x))
+//   (∀x∈cons(a,B). P(x)) ⟷ P(a) ∧ (∀x∈B. P(x))
+//   (∀x∈RepFun(A,f). P(x)) ⟷ (∀y∈A. P(f(y)))
+//   (∀x∈⋃(A). P(x)) ⟷ (∀y∈A. ∀x∈y. P(x))
+opaque symbol ball_simps1 (A : τ ι) (P : τ ι → Prop) (Q : Prop) (i a B : τ ι)
+  (f : τ ι → τ ι) :
+  π ((Ball A (λ x, P x ∧ Q) ⇔ (Ball A (λ x, P x) ∧ (A = empty ∨ Q))) ∧
+     ((Ball A (λ x, P x ∨ Q) ⇔ (Ball A (λ x, P x) ∨ Q)) ∧
+     ((Ball A (λ x, P x ⇒ Q) ⇔ (Bex A (λ x, P x) ⇒ Q)) ∧
+     ((¬ (Ball A (λ x, P x)) ⇔ Bex A (λ x, ¬ (P x))) ∧
+     ((Ball empty (λ x, P x) ⇔ ⊤) ∧
+     ((Ball (succ i) (λ x, P x) ⇔ (P i ∧ Ball i (λ x, P x))) ∧
+     ((Ball (cons a B) (λ x, P x) ⇔ (P a ∧ Ball B (λ x, P x))) ∧
+     ((Ball (RepFun A f) (λ x, P x) ⇔ Ball A (λ y, P (f y))) ∧
+      (Ball (Union A) (λ x, P x) ⇔ Ball A (λ y, Ball y (λ x, P x))))))))))) ≔
+begin
+  assume A P Q i a B f;
+  refine ∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ _)))))))
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∧ᵢ _ _
+      { assume x hx; refine ∧ₑ₁ (h x hx) }
+      { refine ∨ₑ (em Q) _ _
+        { assume hQ; refine ∨ᵢ₂ hQ }
+        { assume hnQ; refine ∨ᵢ₁ (equals0I A _);
+          assume x hx; refine hnQ (∧ₑ₂ (h x hx)) } } }
+    { assume h x hx;
+      refine ∧ᵢ (∧ₑ₁ h x hx) _;
+      refine ∨ₑ (∧ₑ₂ h) _ _
+      { assume hA; refine ⊥ₑ (equals0D A x hA hx) }
+      { assume hQ; refine hQ } } }
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∨ₑ (em Q) _ _
+      { assume hQ; refine ∨ᵢ₂ hQ }
+      { assume hnQ; refine ∨ᵢ₁ _; assume x hx;
+        refine ∨ₑ (h x hx) _ _
+        { assume hP; refine hP }
+        { assume hQ; refine ⊥ₑ (hnQ hQ) } } }
+    { assume h;
+      refine ∨ₑ h _ _
+      { assume hP x hx; refine ∨ᵢ₁ (hP x hx) }
+      { assume hQ x hx; refine ∨ᵢ₂ hQ } } }
+  { refine ∧ᵢ _ _
+    { assume h hex;
+      refine ∃ₑ hex _; assume x hx;
+      refine h x (∧ₑ₁ hx) (∧ₑ₂ hx) }
+    { assume h x hx hP; refine h (∃ᵢ x (∧ᵢ hx hP)) } }
+  { refine ∧ᵢ _ _
+    { assume hn;
+      refine ∨ₑ (em (Bex A (λ x, ¬ (P x)))) _ _
+      { assume hex; refine hex }
+      { assume hno;
+        refine ⊥ₑ (hn _);
+        assume x hx;
+        refine ∨ₑ (em (P x)) _ _
+        { assume hP; refine hP }
+        { assume hnP; refine ⊥ₑ (hno (∃ᵢ x (∧ᵢ hx hnP))) } } }
+    { assume hex hall;
+      refine ∃ₑ hex _; assume x hx;
+      refine (∧ₑ₂ hx) (hall x (∧ₑ₁ hx)) } }
+  { refine ∧ᵢ _ _
+    { assume h; refine ⊤ᵢ }
+    { assume h x hx; refine ⊥ₑ (not_mem_empty x hx) } }
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∧ᵢ (h i (succI1 i)) _;
+      assume x hx; refine h x (succI2 x i hx) }
+    { assume h x hx;
+      refine succE x i (P x) hx _ _
+      { assume hxi; rewrite hxi; refine ∧ₑ₁ h }
+      { assume hxi; refine ∧ₑ₂ h x hxi } } }
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∧ᵢ (h a (consI1 a B)) _;
+      assume x hx; refine h x (consI2 x a B hx) }
+    { assume h x hx;
+      refine consE x a B (P x) hx _ _
+      { assume hxa; rewrite hxa; refine ∧ₑ₁ h }
+      { assume hxB; refine ∧ₑ₂ h x hxB } } }
+  { refine ∧ᵢ _ _
+    { assume h y hy; refine h (f y) (RepFunI y A f hy) }
+    { assume h x hx;
+      refine RepFunE x A f (P x) hx _;
+      assume y hy hxy; rewrite hxy; refine h y hy } }
+  { refine ∧ᵢ _ _
+    { assume h y hy x hx; refine h x (UnionI x y A hx hy) }
+    { assume h x hx;
+      refine ∃ₑ (UnionE_bex x A hx) _; assume y hy;
+      refine h y (∧ₑ₁ hy) x (∧ₑ₂ hy) } }
+end;
+
+// ball_simps2 (three parts, as one conjunction in Isabelle's order):
+//   (∀x∈A. P ∧ Q(x)) ⟷ (A=0 | P) ∧ (∀x∈A. Q(x))
+//   (∀x∈A. P | Q(x)) ⟷ (P | (∀x∈A. Q(x)))
+//   (∀x∈A. P ⟶ Q(x)) ⟷ (P ⟶ (∀x∈A. Q(x)))
+opaque symbol ball_simps2 (A : τ ι) (P : Prop) (Q : τ ι → Prop) :
+  π ((Ball A (λ x, P ∧ Q x) ⇔ ((A = empty ∨ P) ∧ Ball A (λ x, Q x))) ∧
+     ((Ball A (λ x, P ∨ Q x) ⇔ (P ∨ Ball A (λ x, Q x))) ∧
+      (Ball A (λ x, P ⇒ Q x) ⇔ (P ⇒ Ball A (λ x, Q x))))) ≔
+begin
+  assume A P Q;
+  refine ∧ᵢ _ (∧ᵢ _ _)
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∧ᵢ _ _
+      { refine ∨ₑ (em P) _ _
+        { assume hP; refine ∨ᵢ₂ hP }
+        { assume hnP; refine ∨ᵢ₁ (equals0I A _);
+          assume x hx; refine hnP (∧ₑ₁ (h x hx)) } }
+      { assume x hx; refine ∧ₑ₂ (h x hx) } }
+    { assume h x hx;
+      refine ∧ᵢ _ (∧ₑ₂ h x hx);
+      refine ∨ₑ (∧ₑ₁ h) _ _
+      { assume hA; refine ⊥ₑ (equals0D A x hA hx) }
+      { assume hP; refine hP } } }
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∨ₑ (em P) _ _
+      { assume hP; refine ∨ᵢ₁ hP }
+      { assume hnP; refine ∨ᵢ₂ _; assume x hx;
+        refine ∨ₑ (h x hx) _ _
+        { assume hP; refine ⊥ₑ (hnP hP) }
+        { assume hQ; refine hQ } } }
+    { assume h;
+      refine ∨ₑ h _ _
+      { assume hP x hx; refine ∨ᵢ₁ hP }
+      { assume hQ x hx; refine ∨ᵢ₂ (hQ x hx) } } }
+  { refine ∧ᵢ _ _
+    { assume h hP x hx; refine h x hx hP }
+    { assume h x hx hP; refine h hP x hx } }
+end;
 
 opaque symbol ball_simps3 (A : τ ι) (Q P : τ ι → Prop) :
   π (Ball (Collect A Q) P ⇔ Ball A (λ x, Q x ⇒ P x)) ≔
@@ -936,7 +1073,178 @@ end;
 // Miniscoping of the Bounded Existential Quantifier
 // ===========================================================================
 
-// (bex_simps1 / bex_simps2 are multi-equation simp bundles.)
+// bex_simps1 (nine parts, as one conjunction in Isabelle's order):
+//   (∃x∈A. P(x) ∧ Q) ⟷ ((∃x∈A. P(x)) ∧ Q)
+//   (∃x∈A. P(x) | Q) ⟷ (∃x∈A. P(x)) | (A≠0 ∧ Q)
+//   (∃x∈A. P(x) ⟶ Q) ⟷ ((∀x∈A. P(x)) ⟶ (A≠0 ∧ Q))
+//   (∃x∈0. P(x)) ⟷ False
+//   (∃x∈succ(i). P(x)) ⟷ P(i) | (∃x∈i. P(x))
+//   (∃x∈cons(a,B). P(x)) ⟷ P(a) | (∃x∈B. P(x))
+//   (∃x∈RepFun(A,f). P(x)) ⟷ (∃y∈A. P(f(y)))
+//   (∃x∈⋃(A). P(x)) ⟷ (∃y∈A. ∃x∈y. P(x))
+//   (¬(∃x∈A. P(x))) ⟷ (∀x∈A. ¬P(x))
+opaque symbol bex_simps1 (A : τ ι) (P : τ ι → Prop) (Q : Prop) (i a B : τ ι)
+  (f : τ ι → τ ι) :
+  π ((Bex A (λ x, P x ∧ Q) ⇔ (Bex A (λ x, P x) ∧ Q)) ∧
+     ((Bex A (λ x, P x ∨ Q) ⇔ (Bex A (λ x, P x) ∨ (A ≠ empty ∧ Q))) ∧
+     ((Bex A (λ x, P x ⇒ Q) ⇔ (Ball A (λ x, P x) ⇒ (A ≠ empty ∧ Q))) ∧
+     ((Bex empty (λ x, P x) ⇔ ⊥) ∧
+     ((Bex (succ i) (λ x, P x) ⇔ (P i ∨ Bex i (λ x, P x))) ∧
+     ((Bex (cons a B) (λ x, P x) ⇔ (P a ∨ Bex B (λ x, P x))) ∧
+     ((Bex (RepFun A f) (λ x, P x) ⇔ Bex A (λ y, P (f y))) ∧
+     ((Bex (Union A) (λ x, P x) ⇔ Bex A (λ y, Bex y (λ x, P x))) ∧
+      (¬ (Bex A (λ x, P x)) ⇔ Ball A (λ x, ¬ (P x))))))))))) ≔
+begin
+  assume A P Q i a B f;
+  refine ∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ _)))))))
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∃ₑ h _; assume x hx;
+      refine ∧ᵢ (∃ᵢ x (∧ᵢ (∧ₑ₁ hx) (∧ₑ₁ (∧ₑ₂ hx)))) (∧ₑ₂ (∧ₑ₂ hx)) }
+    { assume h;
+      refine ∃ₑ (∧ₑ₁ h) _; assume x hx;
+      refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) (∧ᵢ (∧ₑ₂ hx) (∧ₑ₂ h))) } }
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∃ₑ h _; assume x hx;
+      refine ∨ₑ (∧ₑ₂ hx) _ _
+      { assume hP; refine ∨ᵢ₁ (∃ᵢ x (∧ᵢ (∧ₑ₁ hx) hP)) }
+      { assume hQ; refine ∨ᵢ₂ (∧ᵢ (not_emptyI x A (∧ₑ₁ hx)) hQ) } }
+    { assume h;
+      refine ∨ₑ h _ _
+      { assume hex;
+        refine ∃ₑ hex _; assume x hx;
+        refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) (∨ᵢ₁ (∧ₑ₂ hx))) }
+      { assume hAQ;
+        refine not_emptyE A _ (∧ₑ₁ hAQ) _; assume x hx;
+        refine ∃ᵢ x (∧ᵢ hx (∨ᵢ₂ (∧ₑ₂ hAQ))) } } }
+  { refine ∧ᵢ _ _
+    { assume h hall;
+      refine ∃ₑ h _; assume x hx;
+      refine ∧ᵢ (not_emptyI x A (∧ₑ₁ hx)) ((∧ₑ₂ hx) (hall x (∧ₑ₁ hx))) }
+    { assume h;
+      refine ∨ₑ (em (Ball A (λ x, P x))) _ _
+      { assume hall;
+        have hAQ : π (A ≠ empty ∧ Q) { refine h hall };
+        refine not_emptyE A _ (∧ₑ₁ hAQ) _; assume x hx;
+        refine ∃ᵢ x (∧ᵢ hx _);
+        assume hP; refine ∧ₑ₂ hAQ }
+      { assume hnall;
+        refine ∨ₑ (em (Bex A (λ x, ¬ (P x)))) _ _
+        { assume hex;
+          refine ∃ₑ hex _; assume x hx;
+          refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) _);
+          assume hP; refine ⊥ₑ ((∧ₑ₂ hx) hP) }
+        { assume hno;
+          refine ⊥ₑ (hnall _);
+          assume x hx;
+          refine ∨ₑ (em (P x)) _ _
+          { assume hP; refine hP }
+          { assume hnP; refine ⊥ₑ (hno (∃ᵢ x (∧ᵢ hx hnP))) } } } } }
+  { refine ∧ᵢ _ _
+    { assume h; refine ∃ₑ h _; assume x hx; refine not_mem_empty x (∧ₑ₁ hx) }
+    { assume h; refine ⊥ₑ h } }
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∃ₑ h _; assume x hx;
+      refine succE x i _ (∧ₑ₁ hx) _ _
+      { assume hxi; refine ∨ᵢ₁ _; rewrite left hxi; refine ∧ₑ₂ hx }
+      { assume hxi; refine ∨ᵢ₂ (∃ᵢ x (∧ᵢ hxi (∧ₑ₂ hx))) } }
+    { assume h;
+      refine ∨ₑ h _ _
+      { assume hP; refine ∃ᵢ i (∧ᵢ (succI1 i) hP) }
+      { assume hex;
+        refine ∃ₑ hex _; assume x hx;
+        refine ∃ᵢ x (∧ᵢ (succI2 x i (∧ₑ₁ hx)) (∧ₑ₂ hx)) } } }
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∃ₑ h _; assume x hx;
+      refine consE x a B _ (∧ₑ₁ hx) _ _
+      { assume hxa; refine ∨ᵢ₁ _; rewrite left hxa; refine ∧ₑ₂ hx }
+      { assume hxB; refine ∨ᵢ₂ (∃ᵢ x (∧ᵢ hxB (∧ₑ₂ hx))) } }
+    { assume h;
+      refine ∨ₑ h _ _
+      { assume hP; refine ∃ᵢ a (∧ᵢ (consI1 a B) hP) }
+      { assume hex;
+        refine ∃ₑ hex _; assume x hx;
+        refine ∃ᵢ x (∧ᵢ (consI2 x a B (∧ₑ₁ hx)) (∧ₑ₂ hx)) } } }
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∃ₑ h _; assume x hx;
+      refine RepFunE x A f _ (∧ₑ₁ hx) _;
+      assume y hy hxy;
+      refine ∃ᵢ y (∧ᵢ hy _);
+      rewrite left hxy; refine ∧ₑ₂ hx }
+    { assume h;
+      refine ∃ₑ h _; assume y hy;
+      refine ∃ᵢ (f y) (∧ᵢ (RepFunI y A f (∧ₑ₁ hy)) (∧ₑ₂ hy)) } }
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∃ₑ h _; assume x hx;
+      refine ∃ₑ (UnionE_bex x A (∧ₑ₁ hx)) _; assume y hy;
+      refine ∃ᵢ y (∧ᵢ (∧ₑ₁ hy) (∃ᵢ x (∧ᵢ (∧ₑ₂ hy) (∧ₑ₂ hx)))) }
+    { assume h;
+      refine ∃ₑ h _; assume y hy;
+      refine ∃ₑ (∧ₑ₂ hy) _; assume x hx;
+      refine ∃ᵢ x (∧ᵢ (UnionI x y A (∧ₑ₁ hx) (∧ₑ₁ hy)) (∧ₑ₂ hx)) } }
+  { refine ∧ᵢ _ _
+    { assume hn x hx hP; refine hn (∃ᵢ x (∧ᵢ hx hP)) }
+    { assume h hex;
+      refine ∃ₑ hex _; assume x hx;
+      refine h x (∧ₑ₁ hx) (∧ₑ₂ hx) } }
+end;
+
+// bex_simps2 (three parts, as one conjunction in Isabelle's order):
+//   (∃x∈A. P ∧ Q(x)) ⟷ (P ∧ (∃x∈A. Q(x)))
+//   (∃x∈A. P | Q(x)) ⟷ (A≠0 ∧ P) | (∃x∈A. Q(x))
+//   (∃x∈A. P ⟶ Q(x)) ⟷ ((A=0 | P) ⟶ (∃x∈A. Q(x)))
+opaque symbol bex_simps2 (A : τ ι) (P : Prop) (Q : τ ι → Prop) :
+  π ((Bex A (λ x, P ∧ Q x) ⇔ (P ∧ Bex A (λ x, Q x))) ∧
+     ((Bex A (λ x, P ∨ Q x) ⇔ ((A ≠ empty ∧ P) ∨ Bex A (λ x, Q x))) ∧
+      (Bex A (λ x, P ⇒ Q x) ⇔ ((A = empty ∨ P) ⇒ Bex A (λ x, Q x))))) ≔
+begin
+  assume A P Q;
+  refine ∧ᵢ _ (∧ᵢ _ _)
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∃ₑ h _; assume x hx;
+      refine ∧ᵢ (∧ₑ₁ (∧ₑ₂ hx)) (∃ᵢ x (∧ᵢ (∧ₑ₁ hx) (∧ₑ₂ (∧ₑ₂ hx)))) }
+    { assume h;
+      refine ∃ₑ (∧ₑ₂ h) _; assume x hx;
+      refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) (∧ᵢ (∧ₑ₁ h) (∧ₑ₂ hx))) } }
+  { refine ∧ᵢ _ _
+    { assume h;
+      refine ∃ₑ h _; assume x hx;
+      refine ∨ₑ (∧ₑ₂ hx) _ _
+      { assume hP; refine ∨ᵢ₁ (∧ᵢ (not_emptyI x A (∧ₑ₁ hx)) hP) }
+      { assume hQ; refine ∨ᵢ₂ (∃ᵢ x (∧ᵢ (∧ₑ₁ hx) hQ)) } }
+    { assume h;
+      refine ∨ₑ h _ _
+      { assume hAP;
+        refine not_emptyE A _ (∧ₑ₁ hAP) _; assume x hx;
+        refine ∃ᵢ x (∧ᵢ hx (∨ᵢ₁ (∧ₑ₂ hAP))) }
+      { assume hex;
+        refine ∃ₑ hex _; assume x hx;
+        refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) (∨ᵢ₂ (∧ₑ₂ hx))) } } }
+  { refine ∧ᵢ _ _
+    { assume h hAP;
+      refine ∃ₑ h _; assume x hx;
+      refine ∨ₑ hAP _ _
+      { assume hA; refine ⊥ₑ (equals0D A x hA (∧ₑ₁ hx)) }
+      { assume hP; refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) ((∧ₑ₂ hx) hP)) } }
+    { assume h;
+      refine ∨ₑ (em (A = empty ∨ P)) _ _
+      { assume hAP;
+        refine ∃ₑ (h hAP) _; assume x hx;
+        refine ∃ᵢ x (∧ᵢ (∧ₑ₁ hx) _);
+        assume hP; refine ∧ₑ₂ hx }
+      { assume hno;
+        refine not_emptyE A _ _ _
+        { assume hA; refine hno (∨ᵢ₁ hA) }
+        { assume x hx;
+          refine ∃ᵢ x (∧ᵢ hx _);
+          assume hP; refine ⊥ₑ (hno (∨ᵢ₂ hP)) } } } }
+end;
 
 opaque symbol bex_simps3 (A : τ ι) (Q P : τ ι → Prop) :
   π (Bex (Collect A Q) P ⇔ Bex A (λ x, Q x ∧ P x)) ≔
@@ -1044,11 +1352,455 @@ begin
 end;
 
 // ===========================================================================
+// Miniscoping of the Replacement Operator
+// ===========================================================================
+
+// Port helper: an equation whose right side is `if Q then a else b`, by
+// cases on Q.
+private opaque symbol if_eq_h (Q : Prop) (L a b : τ ι) :
+  (π Q → π (L = a)) → (π (¬ Q) → π (L = b)) → π (L = If Q a b) ≔
+begin
+  assume Q L a b h1 h2;
+  refine ∨ₑ (em Q) _ _
+  { assume hQ; rewrite if_P Q a b hQ; refine h1 hQ }
+  { assume hnQ; rewrite if_not_P Q a b hnQ; refine h2 hnQ }
+end;
+
+// Rep_simps (six parts, as one conjunction in Isabelle's order; they cover
+// both Replace and Collect):
+//   {x. y∈0, R(x,y)} = 0
+//   {x∈0. P(x)} = 0
+//   {x∈A. Q} = (if Q then A else 0)
+//   RepFun(0,f) = 0
+//   RepFun(succ(i),f) = cons(f(i), RepFun(i,f))
+//   RepFun(cons(a,B),f) = cons(f(a), RepFun(B,f))
+opaque symbol Rep_simps (R : τ ι → τ ι → Prop) (P : τ ι → Prop) (A : τ ι)
+  (Q : Prop) (f : τ ι → τ ι) (i a B : τ ι) :
+  π ((Replace empty (λ y x, R x y) = empty) ∧
+     ((Collect empty (λ x, P x) = empty) ∧
+     ((Collect A (λ x, Q) = If Q A empty) ∧
+     ((RepFun empty f = empty) ∧
+     ((RepFun (succ i) f = cons (f i) (RepFun i f)) ∧
+      (RepFun (cons a B) f = cons (f a) (RepFun B f))))))) ≔
+begin
+  assume R P A Q f i a B;
+  refine ∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ _))))
+  { refine equals0I _ _; assume z hz;
+    refine ReplaceE2 z empty (λ y x, R x y) ⊥ hz _;
+    assume y hy hR; refine not_mem_empty y hy }
+  { refine equals0I _ _; assume z hz;
+    refine not_mem_empty z (CollectD1 z empty (λ x, P x) hz) }
+  { refine if_eq_h Q _ A empty _ _
+    { assume hQ;
+      refine equality_iffI _ _ _; assume z;
+      refine ∧ᵢ _ _
+      { assume hz; refine CollectD1 z A (λ x, Q) hz }
+      { assume hz; refine CollectI z A (λ x, Q) hz hQ } }
+    { assume hnQ;
+      refine equals0I _ _; assume z hz;
+      refine hnQ (CollectD2 z A (λ x, Q) hz) } }
+  { refine equals0I _ _; assume z hz;
+    refine RepFunE z empty f ⊥ hz _;
+    assume x hx hzx; refine not_mem_empty x hx }
+  { refine equality_iffI _ _ _; assume z;
+    refine ∧ᵢ _ _
+    { assume hz;
+      refine RepFunE z (succ i) f _ hz _;
+      assume x hx hzx; rewrite hzx;
+      refine succE x i _ hx _ _
+      { assume hxi; rewrite hxi; refine consI1 (f i) (RepFun i f) }
+      { assume hxi;
+        refine consI2 (f x) (f i) (RepFun i f) (RepFunI x i f hxi) } }
+    { assume hz;
+      refine consE z (f i) (RepFun i f) _ hz _ _
+      { assume hzi; rewrite hzi; refine RepFunI i (succ i) f (succI1 i) }
+      { assume hzR;
+        refine RepFunE z i f _ hzR _;
+        assume x hx hzx; rewrite hzx;
+        refine RepFunI x (succ i) f (succI2 x i hx) } } }
+  { refine equality_iffI _ _ _; assume z;
+    refine ∧ᵢ _ _
+    { assume hz;
+      refine RepFunE z (cons a B) f _ hz _;
+      assume x hx hzx; rewrite hzx;
+      refine consE x a B _ hx _ _
+      { assume hxa; rewrite hxa; refine consI1 (f a) (RepFun B f) }
+      { assume hxB;
+        refine consI2 (f x) (f a) (RepFun B f) (RepFunI x B f hxB) } }
+    { assume hz;
+      refine consE z (f a) (RepFun B f) _ hz _ _
+      { assume hza; rewrite hza; refine RepFunI a (cons a B) f (consI1 a B) }
+      { assume hzR;
+        refine RepFunE z B f _ hzR _;
+        assume x hx hzx; rewrite hzx;
+        refine RepFunI x (cons a B) f (consI2 x a B hx) } } }
+end;
+
+// ===========================================================================
 // Miniscoping of Unions
 // ===========================================================================
 
-// (UN_simps1 / UN_simps2 / UN_extend_simps1 / UN_extend_simps2 are
-// multi-equation simp bundles.)
+// Port helpers for the miniscoping equations below.
+
+// Read off the else-branch of an `if` equation when ¬Q.
+private opaque symbol if_not_eq_h (Q : Prop) (L a b : τ ι) :
+  π (¬ Q) → π (L = If Q a b) → π (L = b) ≔
+begin
+  assume Q L a b hnQ h;
+  rewrite h; refine if_not_P Q a b hnQ
+end;
+
+// (⋃x∈C. B(x)) = 0 when C = 0.
+private opaque symbol UN_0_h (C : τ ι) (B : τ ι → τ ι) :
+  π (C = empty) → π (Union (RepFun C B) = empty) ≔
+begin
+  assume C B hC;
+  refine equals0I _ _; assume y hy;
+  refine UN_E y C B ⊥ hy _;
+  assume x hx hyx; refine equals0D C x hC hx
+end;
+
+// A member of ⋂x∈C. B(x) witnesses C ≠ 0.
+private opaque symbol INT_ne_h (y C : τ ι) (B : τ ι → τ ι) :
+  π (y ∈ Inter (RepFun C B)) → π (C ≠ empty) ≔
+begin
+  assume y C B hy; refine ∧ₑ₂ (∧ₑ₁ (INT_iff y C B) hy)
+end;
+
+// (⋂x∈C. B(x)) = 0 when C = 0.
+private opaque symbol INT_0_h (C : τ ι) (B : τ ι → τ ι) :
+  π (C = empty) → π (Inter (RepFun C B) = empty) ≔
+begin
+  assume C B hC;
+  refine equals0I _ _; assume y hy;
+  refine INT_ne_h y C B hy hC
+end;
+
+// y ∉ (⋂x∈C. B(x)) with C ≠ 0 gives some x∈C with y ∉ B(x).
+private opaque symbol not_INT_h (y C : τ ι) (B : τ ι → τ ι) :
+  π (C ≠ empty) → π (y ∉ Inter (RepFun C B)) → π (Bex C (λ x, y ∉ B x)) ≔
+begin
+  assume y C B hC hn;
+  refine ∨ₑ (em (Bex C (λ x, y ∉ B x))) _ _
+  { assume h; refine h }
+  { assume hno;
+    refine ⊥ₑ (hn (INT_I y C B _ hC));
+    assume x hx;
+    refine ∨ₑ (em (y ∈ B x)) _ _
+    { assume h; refine h }
+    { assume h; refine ⊥ₑ (hno (∃ᵢ x (∧ᵢ hx h))) } }
+end;
+
+// 0 ∪ A = A, A ∪ 0 = A, A - 0 = A (misc_simps parts, needed early).
+private opaque symbol Un_0_left_h (A : τ ι) : π (Un empty A = A) ≔
+begin
+  assume A;
+  refine equality_iffI _ _ _; assume y;
+  refine ∧ᵢ _ _
+  { assume hy;
+    refine UnE y empty A _ hy _ _
+    { assume h; refine ⊥ₑ (not_mem_empty y h) }
+    { assume h; refine h } }
+  { assume hy; refine UnI2 y empty A hy }
+end;
+
+private opaque symbol Un_0_right_h (A : τ ι) : π (Un A empty = A) ≔
+begin
+  assume A;
+  refine equality_iffI _ _ _; assume y;
+  refine ∧ᵢ _ _
+  { assume hy;
+    refine UnE y A empty _ hy _ _
+    { assume h; refine h }
+    { assume h; refine ⊥ₑ (not_mem_empty y h) } }
+  { assume hy; refine UnI1 y A empty hy }
+end;
+
+private opaque symbol Diff_0_right_h (A : τ ι) : π (Diff A empty = A) ≔
+begin
+  assume A;
+  refine equality_iffI _ _ _; assume y;
+  refine ∧ᵢ _ _
+  { assume hy; refine DiffD1 y A empty hy }
+  { assume hy; refine DiffI y A empty hy (not_mem_empty y) }
+end;
+
+// UN_simps1 (seven parts, as one conjunction in Isabelle's order):
+//   (⋃x∈C. cons(a, B(x))) = (if C=0 then 0 else cons(a, ⋃x∈C. B(x)))
+//   (⋃x∈C. A(x) ∪ B')   = (if C=0 then 0 else (⋃x∈C. A(x)) ∪ B')
+//   (⋃x∈C. A' ∪ B(x))   = (if C=0 then 0 else A' ∪ (⋃x∈C. B(x)))
+//   (⋃x∈C. A(x) ∩ B')  = ((⋃x∈C. A(x)) ∩ B')
+//   (⋃x∈C. A' ∩ B(x))  = (A' ∩ (⋃x∈C. B(x)))
+//   (⋃x∈C. A(x) - B')    = ((⋃x∈C. A(x)) - B')
+//   (⋃x∈C. A' - B(x))    = (if C=0 then 0 else A' - (⋂x∈C. B(x)))
+opaque symbol UN_simps1 (C a : τ ι) (B A : τ ι → τ ι) (B' A' : τ ι) :
+  π ((Union (RepFun C (λ x, cons a (B x)))
+        = If (C = empty) empty (cons a (Union (RepFun C (λ x, B x))))) ∧
+     ((Union (RepFun C (λ x, Un (A x) B'))
+        = If (C = empty) empty (Un (Union (RepFun C (λ x, A x))) B')) ∧
+     ((Union (RepFun C (λ x, Un A' (B x)))
+        = If (C = empty) empty (Un A' (Union (RepFun C (λ x, B x))))) ∧
+     ((Union (RepFun C (λ x, Int (A x) B'))
+        = Int (Union (RepFun C (λ x, A x))) B') ∧
+     ((Union (RepFun C (λ x, Int A' (B x)))
+        = Int A' (Union (RepFun C (λ x, B x)))) ∧
+     ((Union (RepFun C (λ x, Diff (A x) B'))
+        = Diff (Union (RepFun C (λ x, A x))) B') ∧
+      (Union (RepFun C (λ x, Diff A' (B x)))
+        = If (C = empty) empty (Diff A' (Inter (RepFun C (λ x, B x))))))))))) ≔
+begin
+  assume C a B A B' A';
+  refine ∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ _)))))
+  { refine if_eq_h (C = empty) _ _ _ (UN_0_h C (λ x, cons a (B x))) _;
+    assume hC;
+    refine equality_iffI _ _ _; assume y;
+    refine ∧ᵢ _ _
+    { assume hy;
+      refine UN_E y C (λ x, cons a (B x)) _ hy _;
+      assume x hx hyx;
+      refine consE y a (B x) _ hyx _ _
+      { assume hya; rewrite hya; refine consI1 a (Union (RepFun C (λ x, B x))) }
+      { assume hyB;
+        refine consI2 y a (Union (RepFun C (λ x, B x)))
+                 (UN_I x y C (λ x, B x) hx hyB) } }
+    { assume hy;
+      refine consE y a (Union (RepFun C (λ x, B x))) _ hy _ _
+      { assume hya;
+        refine not_emptyE C _ hC _; assume x hx;
+        refine UN_I x y C (λ x, cons a (B x)) hx _;
+        rewrite hya; refine consI1 a (B x) }
+      { assume hyU;
+        refine UN_E y C (λ x, B x) _ hyU _; assume x hx hyx;
+        refine UN_I x y C (λ x, cons a (B x)) hx (consI2 y a (B x) hyx) } } }
+  { refine if_eq_h (C = empty) _ _ _ (UN_0_h C (λ x, Un (A x) B')) _;
+    assume hC;
+    refine equality_iffI _ _ _; assume y;
+    refine ∧ᵢ _ _
+    { assume hy;
+      refine UN_E y C (λ x, Un (A x) B') _ hy _;
+      assume x hx hyx;
+      refine UnE y (A x) B' _ hyx _ _
+      { assume hyA;
+        refine UnI1 y (Union (RepFun C (λ x, A x))) B'
+                 (UN_I x y C (λ x, A x) hx hyA) }
+      { assume hyB; refine UnI2 y (Union (RepFun C (λ x, A x))) B' hyB } }
+    { assume hy;
+      refine UnE y (Union (RepFun C (λ x, A x))) B' _ hy _ _
+      { assume hyU;
+        refine UN_E y C (λ x, A x) _ hyU _; assume x hx hyx;
+        refine UN_I x y C (λ x, Un (A x) B') hx (UnI1 y (A x) B' hyx) }
+      { assume hyB;
+        refine not_emptyE C _ hC _; assume x hx;
+        refine UN_I x y C (λ x, Un (A x) B') hx (UnI2 y (A x) B' hyB) } } }
+  { refine if_eq_h (C = empty) _ _ _ (UN_0_h C (λ x, Un A' (B x))) _;
+    assume hC;
+    refine equality_iffI _ _ _; assume y;
+    refine ∧ᵢ _ _
+    { assume hy;
+      refine UN_E y C (λ x, Un A' (B x)) _ hy _;
+      assume x hx hyx;
+      refine UnE y A' (B x) _ hyx _ _
+      { assume hyA; refine UnI1 y A' (Union (RepFun C (λ x, B x))) hyA }
+      { assume hyB;
+        refine UnI2 y A' (Union (RepFun C (λ x, B x)))
+                 (UN_I x y C (λ x, B x) hx hyB) } }
+    { assume hy;
+      refine UnE y A' (Union (RepFun C (λ x, B x))) _ hy _ _
+      { assume hyA;
+        refine not_emptyE C _ hC _; assume x hx;
+        refine UN_I x y C (λ x, Un A' (B x)) hx (UnI1 y A' (B x) hyA) }
+      { assume hyU;
+        refine UN_E y C (λ x, B x) _ hyU _; assume x hx hyx;
+        refine UN_I x y C (λ x, Un A' (B x)) hx (UnI2 y A' (B x) hyx) } } }
+  { refine equality_iffI _ _ _; assume y;
+    refine ∧ᵢ _ _
+    { assume hy;
+      refine UN_E y C (λ x, Int (A x) B') _ hy _;
+      assume x hx hyx;
+      refine IntE y (A x) B' _ hyx _;
+      assume hyA hyB;
+      refine IntI y (Union (RepFun C (λ x, A x))) B'
+               (UN_I x y C (λ x, A x) hx hyA) hyB }
+    { assume hy;
+      refine IntE y (Union (RepFun C (λ x, A x))) B' _ hy _;
+      assume hyU hyB;
+      refine UN_E y C (λ x, A x) _ hyU _; assume x hx hyx;
+      refine UN_I x y C (λ x, Int (A x) B') hx (IntI y (A x) B' hyx hyB) } }
+  { refine equality_iffI _ _ _; assume y;
+    refine ∧ᵢ _ _
+    { assume hy;
+      refine UN_E y C (λ x, Int A' (B x)) _ hy _;
+      assume x hx hyx;
+      refine IntE y A' (B x) _ hyx _;
+      assume hyA hyB;
+      refine IntI y A' (Union (RepFun C (λ x, B x))) hyA
+               (UN_I x y C (λ x, B x) hx hyB) }
+    { assume hy;
+      refine IntE y A' (Union (RepFun C (λ x, B x))) _ hy _;
+      assume hyA hyU;
+      refine UN_E y C (λ x, B x) _ hyU _; assume x hx hyx;
+      refine UN_I x y C (λ x, Int A' (B x)) hx (IntI y A' (B x) hyA hyx) } }
+  { refine equality_iffI _ _ _; assume y;
+    refine ∧ᵢ _ _
+    { assume hy;
+      refine UN_E y C (λ x, Diff (A x) B') _ hy _;
+      assume x hx hyx;
+      refine DiffE y (A x) B' _ hyx _;
+      assume hyA hnB;
+      refine DiffI y (Union (RepFun C (λ x, A x))) B'
+               (UN_I x y C (λ x, A x) hx hyA) hnB }
+    { assume hy;
+      refine DiffE y (Union (RepFun C (λ x, A x))) B' _ hy _;
+      assume hyU hnB;
+      refine UN_E y C (λ x, A x) _ hyU _; assume x hx hyx;
+      refine UN_I x y C (λ x, Diff (A x) B') hx (DiffI y (A x) B' hyx hnB) } }
+  { refine if_eq_h (C = empty) _ _ _ (UN_0_h C (λ x, Diff A' (B x))) _;
+    assume hC;
+    refine equality_iffI _ _ _; assume y;
+    refine ∧ᵢ _ _
+    { assume hy;
+      refine UN_E y C (λ x, Diff A' (B x)) _ hy _;
+      assume x hx hyx;
+      refine DiffE y A' (B x) _ hyx _;
+      assume hyA hnB;
+      refine DiffI y A' (Inter (RepFun C (λ x, B x))) hyA _;
+      assume hI; refine hnB (INT_E y x C (λ x, B x) hI hx) }
+    { assume hy;
+      refine DiffE y A' (Inter (RepFun C (λ x, B x))) _ hy _;
+      assume hyA hnI;
+      refine ∃ₑ (not_INT_h y C (λ x, B x) hC hnI) _; assume x hx;
+      refine UN_I x y C (λ x, Diff A' (B x)) (∧ₑ₁ hx)
+               (DiffI y A' (B x) hyA (∧ₑ₂ hx)) } }
+end;
+
+// UN_simps2 (three parts, as one conjunction in Isabelle's order):
+//   (⋃x∈⋃(A). B(x)) = (⋃y∈A. ⋃x∈y. B(x))
+//   (⋃z∈(⋃x∈A. B(x)). C(z)) = (⋃x∈A. ⋃z∈B(x). C(z))
+//   (⋃x∈RepFun(A,f). B(x)) = (⋃a∈A. B(f(a)))
+opaque symbol UN_simps2 (A : τ ι) (B C f : τ ι → τ ι) :
+  π ((Union (RepFun (Union A) (λ x, B x))
+        = Union (RepFun A (λ y, Union (RepFun y (λ x, B x))))) ∧
+     ((Union (RepFun (Union (RepFun A (λ x, B x))) (λ z, C z))
+        = Union (RepFun A (λ x, Union (RepFun (B x) (λ z, C z))))) ∧
+      (Union (RepFun (RepFun A f) (λ x, B x))
+        = Union (RepFun A (λ a, B (f a)))))) ≔
+begin
+  assume A B C f;
+  refine ∧ᵢ _ (∧ᵢ _ _)
+  { refine equality_iffI _ _ _; assume w;
+    refine ∧ᵢ _ _
+    { assume hw;
+      refine UN_E w (Union A) (λ x, B x) _ hw _;
+      assume x hx hwx;
+      refine ∃ₑ (UnionE_bex x A hx) _; assume y hy;
+      refine UN_I y w A (λ y, Union (RepFun y (λ x, B x))) (∧ₑ₁ hy) _;
+      refine UN_I x w y (λ x, B x) (∧ₑ₂ hy) hwx }
+    { assume hw;
+      refine UN_E w A (λ y, Union (RepFun y (λ x, B x))) _ hw _;
+      assume y hy hwy;
+      refine UN_E w y (λ x, B x) _ hwy _;
+      assume x hx hwx;
+      refine UN_I x w (Union A) (λ x, B x) (UnionI x y A hx hy) hwx } }
+  { refine equality_iffI _ _ _; assume w;
+    refine ∧ᵢ _ _
+    { assume hw;
+      refine UN_E w (Union (RepFun A (λ x, B x))) (λ z, C z) _ hw _;
+      assume z hz hwz;
+      refine UN_E z A (λ x, B x) _ hz _;
+      assume x hx hzx;
+      refine UN_I x w A (λ x, Union (RepFun (B x) (λ z, C z))) hx _;
+      refine UN_I z w (B x) (λ z, C z) hzx hwz }
+    { assume hw;
+      refine UN_E w A (λ x, Union (RepFun (B x) (λ z, C z))) _ hw _;
+      assume x hx hwx;
+      refine UN_E w (B x) (λ z, C z) _ hwx _;
+      assume z hz hwz;
+      refine UN_I z w (Union (RepFun A (λ x, B x))) (λ z, C z) _ hwz;
+      refine UN_I x z A (λ x, B x) hx hz } }
+  { refine equality_iffI _ _ _; assume w;
+    refine ∧ᵢ _ _
+    { assume hw;
+      refine UN_E w (RepFun A f) (λ x, B x) _ hw _;
+      assume x hx hwx;
+      refine RepFunE x A f _ hx _;
+      assume a ha hxa;
+      refine UN_I a w A (λ a, B (f a)) ha _;
+      refine ind_eq (eq_sym hxa) (λ t, w ∈ B t) hwx }
+    { assume hw;
+      refine UN_E w A (λ a, B (f a)) _ hw _;
+      assume a ha hwa;
+      refine UN_I (f a) w (RepFun A f) (λ x, B x) (RepFunI a A f ha) hwa } }
+end;
+
+// Opposite of miniscoping: pull the operator out.
+
+// UN_extend_simps1 (three parts, as one conjunction in Isabelle's order):
+//   (⋃x∈C. A(x)) ∪ B   = (if C=0 then B else (⋃x∈C. A(x) ∪ B))
+//   ((⋃x∈C. A(x)) ∩ B) = (⋃x∈C. A(x) ∩ B)
+//   ((⋃x∈C. A(x)) - B) = (⋃x∈C. A(x) - B)
+opaque symbol UN_extend_simps1 (C : τ ι) (A : τ ι → τ ι) (B : τ ι) :
+  π ((Un (Union (RepFun C (λ x, A x))) B
+        = If (C = empty) B (Union (RepFun C (λ x, Un (A x) B)))) ∧
+     ((Int (Union (RepFun C (λ x, A x))) B
+        = Union (RepFun C (λ x, Int (A x) B))) ∧
+      (Diff (Union (RepFun C (λ x, A x))) B
+        = Union (RepFun C (λ x, Diff (A x) B))))) ≔
+begin
+  assume C A B;
+  refine ∧ᵢ _ (∧ᵢ _ _)
+  { refine if_eq_h (C = empty) _ _ _ _ _
+    { assume hC; rewrite UN_0_h C (λ x, A x) hC; refine Un_0_left_h B }
+    { assume hC;
+      refine eq_sym (if_not_eq_h (C = empty) _ empty _ hC
+                      (∧ₑ₁ (∧ₑ₂ (UN_simps1 C B A A B B)))) } }
+  { refine eq_sym (∧ₑ₁ (∧ₑ₂ (∧ₑ₂ (∧ₑ₂ (UN_simps1 C B A A B B))))) }
+  { refine eq_sym
+      (∧ₑ₁ (∧ₑ₂ (∧ₑ₂ (∧ₑ₂ (∧ₑ₂ (∧ₑ₂ (UN_simps1 C B A A B B))))))) }
+end;
+
+// UN_extend_simps2 (six parts, as one conjunction in Isabelle's order):
+//   cons(a, ⋃x∈C. B(x)) = (if C=0 then {a} else (⋃x∈C. cons(a, B(x))))
+//   A ∪ (⋃x∈C. B(x))   = (if C=0 then A else (⋃x∈C. A ∪ B(x)))
+//   (A ∩ (⋃x∈C. B(x))) = (⋃x∈C. A ∩ B(x))
+//   A - (⋂x∈C. B(x))    = (if C=0 then A else (⋃x∈C. A - B(x)))
+//   (⋃y∈A. ⋃x∈y. B(x)) = (⋃x∈⋃(A). B(x))
+//   (⋃a∈A. B(f(a))) = (⋃x∈RepFun(A,f). B(x))
+opaque symbol UN_extend_simps2 (a C : τ ι) (B : τ ι → τ ι) (A : τ ι)
+  (f : τ ι → τ ι) :
+  π ((cons a (Union (RepFun C (λ x, B x)))
+        = If (C = empty) (singleton a) (Union (RepFun C (λ x, cons a (B x))))) ∧
+     ((Un A (Union (RepFun C (λ x, B x)))
+        = If (C = empty) A (Union (RepFun C (λ x, Un A (B x))))) ∧
+     ((Int A (Union (RepFun C (λ x, B x)))
+        = Union (RepFun C (λ x, Int A (B x)))) ∧
+     ((Diff A (Inter (RepFun C (λ x, B x)))
+        = If (C = empty) A (Union (RepFun C (λ x, Diff A (B x))))) ∧
+     ((Union (RepFun A (λ y, Union (RepFun y (λ x, B x))))
+        = Union (RepFun (Union A) (λ x, B x))) ∧
+      (Union (RepFun A (λ a, B (f a)))
+        = Union (RepFun (RepFun A f) (λ x, B x)))))))) ≔
+begin
+  assume a C B A f;
+  refine ∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ (∧ᵢ _ _))))
+  { refine if_eq_h (C = empty) _ _ _ _ _
+    { assume hC; rewrite UN_0_h C (λ x, B x) hC; reflexivity }
+    { assume hC;
+      refine eq_sym (if_not_eq_h (C = empty) _ empty _ hC
+                      (∧ₑ₁ (UN_simps1 C a B B A A))) } }
+  { refine if_eq_h (C = empty) _ _ _ _ _
+    { assume hC; rewrite UN_0_h C (λ x, B x) hC; refine Un_0_right_h A }
+    { assume hC;
+      refine eq_sym (if_not_eq_h (C = empty) _ empty _ hC
+                      (∧ₑ₁ (∧ₑ₂ (∧ₑ₂ (UN_simps1 C a B B A A))))) } }
+  { refine eq_sym (∧ₑ₁ (∧ₑ₂ (∧ₑ₂ (∧ₑ₂ (∧ₑ₂ (UN_simps1 C a B B A A)))))) }
+  { refine if_eq_h (C = empty) _ _ _ _ _
+    { assume hC; rewrite INT_0_h C (λ x, B x) hC; refine Diff_0_right_h A }
+    { assume hC;
+      refine eq_sym (if_not_eq_h (C = empty) _ empty _ hC
+               (∧ₑ₂ (∧ₑ₂ (∧ₑ₂ (∧ₑ₂ (∧ₑ₂ (∧ₑ₂ (UN_simps1 C a B B A A)))))))) } }
+  { refine eq_sym (∧ₑ₁ (UN_simps2 A B B f)) }
+  { refine eq_sym (∧ₑ₂ (∧ₑ₂ (UN_simps2 A B B f))) }
+end;
 
 // (⋃x∈A. ⋃z∈B(x). C(z)) = (⋃z∈(⋃x∈A. B(x)). C(z))
 opaque symbol UN_UN_extend (A : τ ι) (B C : τ ι → τ ι) :
@@ -1073,6 +1825,286 @@ begin
     assume x hx hzx;
     refine UN_I x w A (λ x, Union (RepFun (B x) C)) hx _;
     refine UN_I z w (B x) C hzx hwz }
+end;
+
+// ===========================================================================
+// Miniscoping of Intersections
+// ===========================================================================
+
+// INT_simps1 (three parts, as one conjunction in Isabelle's order):
+//   (⋂x∈C. A(x) ∩ B) = (⋂x∈C. A(x)) ∩ B
+//   (⋂x∈C. A(x) - B)   = (⋂x∈C. A(x)) - B
+//   (⋂x∈C. A(x) ∪ B)  = (if C=0 then 0 else (⋂x∈C. A(x)) ∪ B)
+opaque symbol INT_simps1 (C : τ ι) (A : τ ι → τ ι) (B : τ ι) :
+  π ((Inter (RepFun C (λ x, Int (A x) B))
+        = Int (Inter (RepFun C (λ x, A x))) B) ∧
+     ((Inter (RepFun C (λ x, Diff (A x) B))
+        = Diff (Inter (RepFun C (λ x, A x))) B) ∧
+      (Inter (RepFun C (λ x, Un (A x) B))
+        = If (C = empty) empty (Un (Inter (RepFun C (λ x, A x))) B)))) ≔
+begin
+  assume C A B;
+  refine ∧ᵢ _ (∧ᵢ _ _)
+  { refine equality_iffI _ _ _; assume y;
+    refine ∧ᵢ _ _
+    { assume hy;
+      have hC : π (C ≠ empty) { refine INT_ne_h y C (λ x, Int (A x) B) hy };
+      refine IntI y (Inter (RepFun C (λ x, A x))) B _ _
+      { refine INT_I y C (λ x, A x) _ hC;
+        assume x hx;
+        refine IntD1 y (A x) B (INT_E y x C (λ x, Int (A x) B) hy hx) }
+      { refine not_emptyE C _ hC _; assume x hx;
+        refine IntD2 y (A x) B (INT_E y x C (λ x, Int (A x) B) hy hx) } }
+    { assume hy;
+      refine IntE y (Inter (RepFun C (λ x, A x))) B _ hy _;
+      assume hyI hyB;
+      refine INT_I y C (λ x, Int (A x) B) _ (INT_ne_h y C (λ x, A x) hyI);
+      assume x hx;
+      refine IntI y (A x) B (INT_E y x C (λ x, A x) hyI hx) hyB } }
+  { refine equality_iffI _ _ _; assume y;
+    refine ∧ᵢ _ _
+    { assume hy;
+      have hC : π (C ≠ empty) { refine INT_ne_h y C (λ x, Diff (A x) B) hy };
+      refine DiffI y (Inter (RepFun C (λ x, A x))) B _ _
+      { refine INT_I y C (λ x, A x) _ hC;
+        assume x hx;
+        refine DiffD1 y (A x) B (INT_E y x C (λ x, Diff (A x) B) hy hx) }
+      { refine not_emptyE C _ hC _; assume x hx;
+        refine DiffD2 y (A x) B (INT_E y x C (λ x, Diff (A x) B) hy hx) } }
+    { assume hy;
+      refine DiffE y (Inter (RepFun C (λ x, A x))) B _ hy _;
+      assume hyI hnB;
+      refine INT_I y C (λ x, Diff (A x) B) _ (INT_ne_h y C (λ x, A x) hyI);
+      assume x hx;
+      refine DiffI y (A x) B (INT_E y x C (λ x, A x) hyI hx) hnB } }
+  { refine if_eq_h (C = empty) _ _ _ (INT_0_h C (λ x, Un (A x) B)) _;
+    assume hC;
+    refine equality_iffI _ _ _; assume y;
+    refine ∧ᵢ _ _
+    { assume hy;
+      refine UnCI y B (Inter (RepFun C (λ x, A x))) _;
+      assume hnB;
+      refine INT_I y C (λ x, A x) _ hC;
+      assume x hx;
+      refine UnE y (A x) B _ (INT_E y x C (λ x, Un (A x) B) hy hx) _ _
+      { assume h; refine h }
+      { assume hyB; refine ⊥ₑ (hnB hyB) } }
+    { assume hy;
+      refine INT_I y C (λ x, Un (A x) B) _ hC;
+      assume x hx;
+      refine UnE y (Inter (RepFun C (λ x, A x))) B _ hy _ _
+      { assume hyI; refine UnI1 y (A x) B (INT_E y x C (λ x, A x) hyI hx) }
+      { assume hyB; refine UnI2 y (A x) B hyB } } }
+end;
+
+// INT_simps2 (four parts, as one conjunction in Isabelle's order):
+//   (⋂x∈C. A ∩ B(x)) = A ∩ (⋂x∈C. B(x))
+//   (⋂x∈C. A - B(x))   = (if C=0 then 0 else A - (⋃x∈C. B(x)))
+//   (⋂x∈C. cons(a, B(x))) = (if C=0 then 0 else cons(a, ⋂x∈C. B(x)))
+//   (⋂x∈C. A ∪ B(x))  = (if C=0 then 0 else A ∪ (⋂x∈C. B(x)))
+opaque symbol INT_simps2 (C A : τ ι) (B : τ ι → τ ι) (a : τ ι) :
+  π ((Inter (RepFun C (λ x, Int A (B x)))
+        = Int A (Inter (RepFun C (λ x, B x)))) ∧
+     ((Inter (RepFun C (λ x, Diff A (B x)))
+        = If (C = empty) empty (Diff A (Union (RepFun C (λ x, B x))))) ∧
+     ((Inter (RepFun C (λ x, cons a (B x)))
+        = If (C = empty) empty (cons a (Inter (RepFun C (λ x, B x))))) ∧
+      (Inter (RepFun C (λ x, Un A (B x)))
+        = If (C = empty) empty (Un A (Inter (RepFun C (λ x, B x)))))))) ≔
+begin
+  assume C A B a;
+  refine ∧ᵢ _ (∧ᵢ _ (∧ᵢ _ _))
+  { refine equality_iffI _ _ _; assume y;
+    refine ∧ᵢ _ _
+    { assume hy;
+      have hC : π (C ≠ empty) { refine INT_ne_h y C (λ x, Int A (B x)) hy };
+      refine IntI y A (Inter (RepFun C (λ x, B x))) _ _
+      { refine not_emptyE C _ hC _; assume x hx;
+        refine IntD1 y A (B x) (INT_E y x C (λ x, Int A (B x)) hy hx) }
+      { refine INT_I y C (λ x, B x) _ hC;
+        assume x hx;
+        refine IntD2 y A (B x) (INT_E y x C (λ x, Int A (B x)) hy hx) } }
+    { assume hy;
+      refine IntE y A (Inter (RepFun C (λ x, B x))) _ hy _;
+      assume hyA hyI;
+      refine INT_I y C (λ x, Int A (B x)) _ (INT_ne_h y C (λ x, B x) hyI);
+      assume x hx;
+      refine IntI y A (B x) hyA (INT_E y x C (λ x, B x) hyI hx) } }
+  { refine if_eq_h (C = empty) _ _ _ (INT_0_h C (λ x, Diff A (B x))) _;
+    assume hC;
+    refine equality_iffI _ _ _; assume y;
+    refine ∧ᵢ _ _
+    { assume hy;
+      refine DiffI y A (Union (RepFun C (λ x, B x))) _ _
+      { refine not_emptyE C _ hC _; assume x hx;
+        refine DiffD1 y A (B x) (INT_E y x C (λ x, Diff A (B x)) hy hx) }
+      { assume hU;
+        refine UN_E y C (λ x, B x) ⊥ hU _;
+        assume x hx hyB;
+        refine DiffD2 y A (B x) (INT_E y x C (λ x, Diff A (B x)) hy hx) hyB } }
+    { assume hy;
+      refine DiffE y A (Union (RepFun C (λ x, B x))) _ hy _;
+      assume hyA hnU;
+      refine INT_I y C (λ x, Diff A (B x)) _ hC;
+      assume x hx;
+      refine DiffI y A (B x) hyA _;
+      assume hyB; refine hnU (UN_I x y C (λ x, B x) hx hyB) } }
+  { refine if_eq_h (C = empty) _ _ _ (INT_0_h C (λ x, cons a (B x))) _;
+    assume hC;
+    refine equality_iffI _ _ _; assume y;
+    refine ∧ᵢ _ _
+    { assume hy;
+      refine ∨ₑ (em (y = a)) _ _
+      { assume hya; rewrite hya; refine consI1 a (Inter (RepFun C (λ x, B x))) }
+      { assume hne;
+        refine consI2 y a (Inter (RepFun C (λ x, B x))) _;
+        refine INT_I y C (λ x, B x) _ hC;
+        assume x hx;
+        refine consE y a (B x) _ (INT_E y x C (λ x, cons a (B x)) hy hx) _ _
+        { assume hya; refine ⊥ₑ (hne hya) }
+        { assume h; refine h } } }
+    { assume hy;
+      refine INT_I y C (λ x, cons a (B x)) _ hC;
+      assume x hx;
+      refine consE y a (Inter (RepFun C (λ x, B x))) _ hy _ _
+      { assume hya; rewrite hya; refine consI1 a (B x) }
+      { assume hyI;
+        refine consI2 y a (B x) (INT_E y x C (λ x, B x) hyI hx) } } }
+  { refine if_eq_h (C = empty) _ _ _ (INT_0_h C (λ x, Un A (B x))) _;
+    assume hC;
+    refine equality_iffI _ _ _; assume y;
+    refine ∧ᵢ _ _
+    { assume hy;
+      refine ∨ₑ (em (y ∈ A)) _ _
+      { assume hyA; refine UnI1 y A (Inter (RepFun C (λ x, B x))) hyA }
+      { assume hnA;
+        refine UnI2 y A (Inter (RepFun C (λ x, B x))) _;
+        refine INT_I y C (λ x, B x) _ hC;
+        assume x hx;
+        refine UnE y A (B x) _ (INT_E y x C (λ x, Un A (B x)) hy hx) _ _
+        { assume hyA; refine ⊥ₑ (hnA hyA) }
+        { assume h; refine h } } }
+    { assume hy;
+      refine INT_I y C (λ x, Un A (B x)) _ hC;
+      assume x hx;
+      refine UnE y A (Inter (RepFun C (λ x, B x))) _ hy _ _
+      { assume hyA; refine UnI1 y A (B x) hyA }
+      { assume hyI;
+        refine UnI2 y A (B x) (INT_E y x C (λ x, B x) hyI hx) } } }
+end;
+
+// Opposite of miniscoping: pull the operator out.
+
+// INT_extend_simps1 (three parts, as one conjunction in Isabelle's order):
+//   (⋂x∈C. A(x)) ∩ B = (⋂x∈C. A(x) ∩ B)
+//   (⋂x∈C. A(x)) - B = (⋂x∈C. A(x) - B)
+//   (⋂x∈C. A(x)) ∪ B  = (if C=0 then B else (⋂x∈C. A(x) ∪ B))
+opaque symbol INT_extend_simps1 (C : τ ι) (A : τ ι → τ ι) (B : τ ι) :
+  π ((Int (Inter (RepFun C (λ x, A x))) B
+        = Inter (RepFun C (λ x, Int (A x) B))) ∧
+     ((Diff (Inter (RepFun C (λ x, A x))) B
+        = Inter (RepFun C (λ x, Diff (A x) B))) ∧
+      (Un (Inter (RepFun C (λ x, A x))) B
+        = If (C = empty) B (Inter (RepFun C (λ x, Un (A x) B)))))) ≔
+begin
+  assume C A B;
+  refine ∧ᵢ _ (∧ᵢ _ _)
+  { refine eq_sym (∧ₑ₁ (INT_simps1 C A B)) }
+  { refine eq_sym (∧ₑ₁ (∧ₑ₂ (INT_simps1 C A B))) }
+  { refine if_eq_h (C = empty) _ _ _ _ _
+    { assume hC; rewrite INT_0_h C (λ x, A x) hC; refine Un_0_left_h B }
+    { assume hC;
+      refine eq_sym (if_not_eq_h (C = empty) _ empty _ hC
+                      (∧ₑ₂ (∧ₑ₂ (INT_simps1 C A B)))) } }
+end;
+
+// INT_extend_simps2 (four parts, as one conjunction in Isabelle's order):
+//   A ∩ (⋂x∈C. B(x)) = (⋂x∈C. A ∩ B(x))
+//   A - (⋃x∈C. B(x))   = (if C=0 then A else (⋂x∈C. A - B(x)))
+//   cons(a, ⋂x∈C. B(x)) = (if C=0 then {a} else (⋂x∈C. cons(a, B(x))))
+//   A ∪ (⋂x∈C. B(x))  = (if C=0 then A else (⋂x∈C. A ∪ B(x)))
+opaque symbol INT_extend_simps2 (A C : τ ι) (B : τ ι → τ ι) (a : τ ι) :
+  π ((Int A (Inter (RepFun C (λ x, B x)))
+        = Inter (RepFun C (λ x, Int A (B x)))) ∧
+     ((Diff A (Union (RepFun C (λ x, B x)))
+        = If (C = empty) A (Inter (RepFun C (λ x, Diff A (B x))))) ∧
+     ((cons a (Inter (RepFun C (λ x, B x)))
+        = If (C = empty) (singleton a) (Inter (RepFun C (λ x, cons a (B x))))) ∧
+      (Un A (Inter (RepFun C (λ x, B x)))
+        = If (C = empty) A (Inter (RepFun C (λ x, Un A (B x)))))))) ≔
+begin
+  assume A C B a;
+  refine ∧ᵢ _ (∧ᵢ _ (∧ᵢ _ _))
+  { refine eq_sym (∧ₑ₁ (INT_simps2 C A B a)) }
+  { refine if_eq_h (C = empty) _ _ _ _ _
+    { assume hC; rewrite UN_0_h C (λ x, B x) hC; refine Diff_0_right_h A }
+    { assume hC;
+      refine eq_sym (if_not_eq_h (C = empty) _ empty _ hC
+                      (∧ₑ₁ (∧ₑ₂ (INT_simps2 C A B a)))) } }
+  { refine if_eq_h (C = empty) _ _ _ _ _
+    { assume hC; rewrite INT_0_h C (λ x, B x) hC; reflexivity }
+    { assume hC;
+      refine eq_sym (if_not_eq_h (C = empty) _ empty _ hC
+                      (∧ₑ₁ (∧ₑ₂ (∧ₑ₂ (INT_simps2 C A B a))))) } }
+  { refine if_eq_h (C = empty) _ _ _ _ _
+    { assume hC; rewrite INT_0_h C (λ x, B x) hC; refine Un_0_right_h A }
+    { assume hC;
+      refine eq_sym (if_not_eq_h (C = empty) _ empty _ hC
+                      (∧ₑ₂ (∧ₑ₂ (∧ₑ₂ (INT_simps2 C A B a))))) } }
+end;
+
+// ===========================================================================
+// Other simprules
+// ===========================================================================
+
+// misc_simps (nine parts, as one conjunction in Isabelle's order):
+//   0 ∪ A = A;  A ∪ 0 = A;  0 ∩ A = 0;  A ∩ 0 = 0;  0 - A = 0;  A - 0 = A;
+//   ⋃(0) = 0;  ⋃(cons(b,A)) = b ∪ ⋃(A);  ⋂({b}) = b
+opaque symbol misc_simps (A b : τ ι) :
+  π ((Un empty A = A) ∧
+     ((Un A empty = A) ∧
+     ((Int empty A = empty) ∧
+     ((Int A empty = empty) ∧
+     ((Diff empty A = empty) ∧
+     ((Diff A empty = A) ∧
+     ((Union empty = empty) ∧
+     ((Union (cons b A) = Un b (Union A)) ∧
+      (Inter (singleton b) = b))))))))) ≔
+begin
+  assume A b;
+  refine ∧ᵢ (Un_0_left_h A) (∧ᵢ (Un_0_right_h A) (∧ᵢ _ (∧ᵢ _ (∧ᵢ _
+           (∧ᵢ (Diff_0_right_h A) (∧ᵢ _ (∧ᵢ _ _)))))))
+  { refine equals0I _ _; assume y hy;
+    refine not_mem_empty y (IntD1 y empty A hy) }
+  { refine equals0I _ _; assume y hy;
+    refine not_mem_empty y (IntD2 y A empty hy) }
+  { refine equals0I _ _; assume y hy;
+    refine not_mem_empty y (DiffD1 y empty A hy) }
+  { refine equals0I _ _; assume y hy;
+    refine ∃ₑ (UnionE_bex y empty hy) _; assume z hz;
+    refine not_mem_empty z (∧ₑ₁ hz) }
+  { refine equality_iffI _ _ _; assume y;
+    refine ∧ᵢ _ _
+    { assume hy;
+      refine ∃ₑ (UnionE_bex y (cons b A) hy) _; assume z hz;
+      refine consE z b A _ (∧ₑ₁ hz) _ _
+      { assume hzb;
+        refine UnI1 y b (Union A) _;
+        refine ind_eq (eq_sym hzb) (λ t, y ∈ t) (∧ₑ₂ hz) }
+      { assume hzA; refine UnI2 y b (Union A) (UnionI y z A (∧ₑ₂ hz) hzA) } }
+    { assume hy;
+      refine UnE y b (Union A) _ hy _ _
+      { assume hyb; refine UnionI y b (cons b A) hyb (consI1 b A) }
+      { assume hyU;
+        refine ∃ₑ (UnionE_bex y A hyU) _; assume z hz;
+        refine UnionI y z (cons b A) (∧ₑ₂ hz) (consI2 z b A (∧ₑ₁ hz)) } } }
+  { refine equality_iffI _ _ _; assume y;
+    refine ∧ᵢ _ _
+    { assume hy; refine InterD y b (singleton b) hy (singletonI b) }
+    { assume hy;
+      refine InterI y (singleton b) _ (cons_not_0 b empty);
+      assume x hx;
+      refine ind_eq (∧ₑ₁ (singleton_iff x b) hx) (λ t, y ∈ t) hy } }
 end;
 
 // ===========================================================================
