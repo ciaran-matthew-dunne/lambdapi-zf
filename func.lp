@@ -34,7 +34,7 @@ end;
 // (ZF_Base/upair/pair/equalities) that are not yet ported there in this form.
 // ---------------------------------------------------------------------------
 
-// ZF_Base.thy UnionE: ⟦A ∈ ⋃(C); ⋀B. ⟦A ∈ B; B ∈ C⟧ ⟹ R⟧ ⟹ R
+// ZF_Base.thy UnionE_bex: ⟦A ∈ ⋃(C); ⋀B. ⟦A ∈ B; B ∈ C⟧ ⟹ R⟧ ⟹ R
 private opaque symbol UnionE_h (A C : τ ι) (R : Prop) :
   π (A ∈ Union C) → (Π (B : τ ι), π (A ∈ B) → π (B ∈ C) → π R) → π R ≔
 begin
@@ -43,7 +43,7 @@ begin
   refine hR B (∧ₑ₂ hB) (∧ₑ₁ hB)
 end;
 
-// equalities.thy domainE: ⟦a ∈ domain(r); ⋀y. ⟨a,y⟩ ∈ r ⟹ R⟧ ⟹ R
+// equalities.thy domainE_ex: ⟦a ∈ domain(r); ⋀y. ⟨a,y⟩ ∈ r ⟹ R⟧ ⟹ R
 private opaque symbol domainE_h (a r : τ ι) (R : Prop) :
   π (a ∈ domain r) → (Π (y : τ ι), π (Pair a y ∈ r) → π R) → π R ≔
 begin
@@ -51,21 +51,21 @@ begin
   refine ∃ₑ (∧ₑ₁ (domain_iff a r) h) _; assume y hy; refine hR y hy
 end;
 
-// equalities.thy rangeE: ⟦b ∈ range(r); ⋀x. ⟨x,b⟩ ∈ r ⟹ R⟧ ⟹ R
+// equalities.thy rangeE_ex: ⟦b ∈ range(r); ⋀x. ⟨x,b⟩ ∈ r ⟹ R⟧ ⟹ R
 private opaque symbol rangeE_h (b r : τ ι) (R : Prop) :
   π (b ∈ range r) → (Π (x : τ ι), π (Pair x b ∈ r) → π R) → π R ≔
 begin
   assume b r R h hR;
-  refine ∃ₑ (rangeE b r h) _; assume x hx; refine hR x hx
+  refine ∃ₑ (rangeE_ex b r h) _; assume x hx; refine hR x hx
 end;
 
-// equalities.thy converseE: ⟦yx ∈ converse(r); ⋀x y. ⟦yx=⟨y,x⟩; ⟨x,y⟩ ∈ r⟧ ⟹ R⟧ ⟹ R
+// equalities.thy converseE_ex: ⟦yx ∈ converse(r); ⋀x y. ⟦yx=⟨y,x⟩; ⟨x,y⟩ ∈ r⟧ ⟹ R⟧ ⟹ R
 private opaque symbol converseE_h (yx r : τ ι) (R : Prop) :
   π (yx ∈ converse r) →
   (Π (x y : τ ι), π (yx = Pair y x) → π (Pair x y ∈ r) → π R) → π R ≔
 begin
   assume yx r R h hR;
-  refine ∃ₑ (converseE yx r h) _; assume y hy;
+  refine ∃ₑ (converseE_ex yx r h) _; assume y hy;
   refine ∃ₑ hy _; assume x hx;
   refine hR x y (∧ₑ₁ hx) (∧ₑ₂ hx)
 end;
@@ -254,7 +254,7 @@ begin
   assume x;
   apply ∧ᵢ
   { assume hx;
-    refine ∃ₑ (UnionE x (singleton b) hx) _; assume B hB;
+    refine ∃ₑ (UnionE_bex x (singleton b) hx) _; assume B hB;
     rewrite left (∧ₑ₁ (singleton_iff B b) (∧ₑ₁ hB)); refine ∧ₑ₂ hB }
   { assume hx; refine UnionI x b (singleton b) hx (singletonI b) }
 end;
@@ -266,7 +266,7 @@ begin
   rewrite fapply_def;
   refine equals0I (Union (Image f (singleton a))) _;
   assume x hx;
-  refine ∃ₑ (UnionE x (Image f (singleton a)) hx) _; assume B hB;
+  refine ∃ₑ (UnionE_bex x (Image f (singleton a)) hx) _; assume B hB;
   refine hna (domainI a B f (∧ₑ₁ (image_singleton_iff B a f) (∧ₑ₁ hB)))
 end;
 
@@ -298,7 +298,7 @@ opaque symbol domain_Lambda_subset (A : τ ι) (b : τ ι → τ ι) :
 begin
   assume A b x hx;
   have hex : π (`∃ (y : τ ι), Pair x y ∈ Lambda A b)
-    { refine domainE x (Lambda A b) hx };
+    { refine domainE_ex x (Lambda A b) hx };
   refine ∃ₑ hex _;
   assume y hy;
   have hy' : π (Pair x y ∈ RepFun A (λ z, Pair z (b z)))
@@ -416,7 +416,7 @@ begin
   { assume h;
     refine ∃ₑ h _; assume x hx;
     have hxd : π (x ∈ domain f) { refine IntD2 x C (domain f) (∧ₑ₁ hx) };
-    refine ∃ₑ (domainE x f hxd) _; assume y hy;
+    refine ∃ₑ (domainE_ex x f hxd) _; assume y hy;
     refine imageI x z f C _ (IntD1 x C (domain f) (∧ₑ₁ hx));
     rewrite (∧ₑ₂ hx); rewrite (function_apply_equality x y f hy hf); refine hy }
 end;
@@ -583,7 +583,7 @@ opaque symbol function_apply_Pair (f a : τ ι) :
   π (function f) → π (a ∈ domain f) → π (Pair a (fapply f a) ∈ f) ≔
 begin
   assume f a hfunc hdom;
-  refine ∃ₑ (domainE a f hdom) _;
+  refine ∃ₑ (domainE_ex a f hdom) _;
   assume y hy;
   rewrite (function_apply_equality a y f hy hfunc);
   refine hy
@@ -981,7 +981,7 @@ begin
   // so by SigmaD, x ∈ A
   have hdomsub : π (domain f ⊆ A)
   { assume x hx;
-    have hex : π (`∃ (y : τ ι), Pair x y ∈ f) { refine domainE x f hx };
+    have hex : π (`∃ (y : τ ι), Pair x y ∈ f) { refine domainE_ex x f hx };
     refine ∃ₑ hex _;
     assume y hy;
     have hpS : π (Pair x y ∈ Sigma A B) { refine hsub (Pair x y) hy };

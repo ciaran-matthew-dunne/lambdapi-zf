@@ -264,7 +264,7 @@ begin
   have hmem : Π (z : τ ι), π (z ∈ Union (RepFun K X)) →
       π (Least (λ i, z ∈ X i) ∈ K ∧ z ∈ X (Least (λ i, z ∈ X i)))
     { assume z hz;
-      refine ∃ₑ (UnionE z (RepFun K X) hz) _;
+      refine ∃ₑ (UnionE_bex z (RepFun K X) hz) _;
       assume B hB;
       refine ∃ₑ (∧ₑ₁ (RepFun_iff B K X) (∧ₑ₁ hB)) _;
       assume i hi;
@@ -368,7 +368,7 @@ opaque symbol inj_UN_subset (f A B a : τ ι) (C : τ ι → τ ι) :
      Union (RepFun B (λ y, C (If (y ∈ range f) (fapply (converse f) y) a)))) ≔
 begin
   assume f A B a C hinj ha z hz;
-  refine ∃ₑ (UnionE z (RepFun A C) hz) _;
+  refine ∃ₑ (UnionE_bex z (RepFun A C) hz) _;
   assume w hw;
   refine ∃ₑ (∧ₑ₁ (RepFun_iff w A C) (∧ₑ₁ hw)) _;
   assume x hx;
@@ -417,11 +417,11 @@ begin
     have hU0 : π (Union (RepFun empty j) = empty)
       { refine equals0I (Union (RepFun empty j)) _;
         assume y hy;
-        refine ∃ₑ (UnionE y (RepFun empty j) hy) _;
+        refine ∃ₑ (UnionE_bex y (RepFun empty j) hy) _;
         assume B hB;
         refine ∃ₑ (∧ₑ₁ (RepFun_iff B empty j) (∧ₑ₁ hB)) _;
         assume x hx;
-        refine emptyE x (∧ₑ₁ hx) };
+        refine not_mem_empty x (∧ₑ₁ hx) };
     rewrite hU0;
     refine Ord_0_lt_csucc K hOK }
   { // W ≠ 0: pick x ∈ W and work backwards along the injection f

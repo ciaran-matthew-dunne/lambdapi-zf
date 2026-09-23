@@ -724,7 +724,7 @@ begin
                   (λ x, z = fapply (ordermap empty r) x))
     { refine ∧ₑ₁ (Image_fun_iff z (ordermap empty r) empty (ordermap_function empty r)) hz' };
   refine ∃ₑ hbex _; assume w hw;
-  refine emptyE w (IntD1 w empty (domain (ordermap empty r))
+  refine not_mem_empty w (IntD1 w empty (domain (ordermap empty r))
     (∧ₑ₁ hw))
 end;
 
@@ -947,7 +947,7 @@ begin
     { assume x hx hze;
       rewrite hze;
       refine ind_eq (case_Inl (λ x2, x2) (λ y, y) x) (λ w, w ∈ A) hx }
-    { assume y hy hze; refine ⊥ₑ (emptyE y hy) } }
+    { assume y hy hze; refine ⊥ₑ (not_mem_empty y hy) } }
   { assume x hx; refine InlI x A empty hx }
   { assume z hz;
     refine sumE z A empty _ hz _ _
@@ -955,7 +955,7 @@ begin
       rewrite hze;
       refine ind_eq (case_Inl (λ x2, x2) (λ y, y) x) (λ w, Inl w = Inl x)
         (eq_refl (Inl x)) }
-    { assume y hy hze; refine ⊥ₑ (emptyE y hy) } }
+    { assume y hy hze; refine ⊥ₑ (not_mem_empty y hy) } }
   { assume x hx; refine case_Inl (λ x2, x2) (λ y, y) x }
 end;
 
@@ -997,8 +997,8 @@ begin
                     hfr) };
             refine ∧ₑ₂ (radd_Inl_iff x y A r empty s)
               (∧ᵢ hx (∧ᵢ hy hxy)) } }
-        { assume y hy hwe; refine ⊥ₑ (emptyE y hy) } }
-      { assume x hx hze; refine ⊥ₑ (emptyE x hx) } };
+        { assume y hy hwe; refine ⊥ₑ (not_mem_empty y hy) } }
+      { assume x hx hze; refine ⊥ₑ (not_mem_empty x hx) } };
   refine ordertype_eq (Lambda (sum A empty) idcase)
     (sum A empty) (radd A r empty s) A r hiso hwo
 end;
@@ -1011,14 +1011,14 @@ begin
   refine lam_bijective (sum empty A) A idcase (λ y, Inr y) _ _ _ _
   { assume z hz;
     refine sumE z empty A _ hz _ _
-    { assume x hx hze; refine ⊥ₑ (emptyE x hx) }
+    { assume x hx hze; refine ⊥ₑ (not_mem_empty x hx) }
     { assume y hy hze;
       rewrite hze;
       refine ind_eq (case_Inr (λ x2, x2) (λ y2, y2) y) (λ w, w ∈ A) hy } }
   { assume y hy; refine InrI y empty A hy }
   { assume z hz;
     refine sumE z empty A _ hz _ _
-    { assume x hx hze; refine ⊥ₑ (emptyE x hx) }
+    { assume x hx hze; refine ⊥ₑ (not_mem_empty x hx) }
     { assume y hy hze;
       rewrite hze;
       refine ind_eq (case_Inr (λ x2, x2) (λ y2, y2) y) (λ w, Inr w = Inr y)
@@ -1037,10 +1037,10 @@ begin
         (sum empty A) (radd empty s A r) A r (bij_0_sum A) _;
       assume z hz w hw;
       refine sumE z empty A _ hz _ _
-      { assume x hx hze; refine ⊥ₑ (emptyE x hx) }
+      { assume x hx hze; refine ⊥ₑ (not_mem_empty x hx) }
       { assume x hx hze;
         refine sumE w empty A _ hw _ _
-        { assume y hy hwe; refine ⊥ₑ (emptyE y hy) }
+        { assume y hy hwe; refine ⊥ₑ (not_mem_empty y hy) }
         { assume y hy hwe;
           rewrite hze; rewrite hwe;
           have hfx : π (fapply (Lambda (sum empty A) idcase) (Inr x) = x)
@@ -2041,7 +2041,7 @@ begin
       refine ltD x (oadd i j) (lt_oadd1 x i j (ltI x i hxi hOi)) }
     { assume hxU;
       have hbex : π (Bex (RepFun j (λ k, singleton (oadd i k))) (λ B, x ∈ B))
-        { refine UnionE x (RepFun j (λ k, singleton (oadd i k))) hxU };
+        { refine UnionE_bex x (RepFun j (λ k, singleton (oadd i k))) hxU };
       refine ∃ₑ hbex _;
       assume B hB;
       have hBrep : π (B ∈ RepFun j (λ k, singleton (oadd i k))) { refine ∧ₑ₁ hB };
@@ -2085,7 +2085,7 @@ begin
       have hle : π (l = empty)
         { refine ∨ₑ hld _ _
           { assume h; refine h }
-          { assume h; refine ⊥ₑ (emptyE l h) } };
+          { assume h; refine ⊥ₑ (not_mem_empty l h) } };
       have hxi : π (x = i)
         { refine eq_trans hxeq
             (eq_trans (ind_eq hle (λ w, oadd i w = oadd i empty)
@@ -2195,7 +2195,7 @@ begin
       have hlU : π (l ∈ Union (RepFun A (λ x, jf x))) { refine ∧ₑ₁ hl };
       have hyeq : π (y = oadd i l) { refine ∧ₑ₂ hl };
       have hb1 : π (Bex (RepFun A (λ x, jf x)) (λ C, l ∈ C))
-        { refine UnionE l (RepFun A (λ x, jf x)) hlU };
+        { refine UnionE_bex l (RepFun A (λ x, jf x)) hlU };
       refine ∃ₑ hb1 _;
       assume C hC;
       have hCrep : π (C ∈ RepFun A (λ x, jf x)) { refine ∧ₑ₁ hC };
@@ -2217,7 +2217,7 @@ begin
         (RepFunI x A (λ x2, oadd i (jf x2)) hxA) } }
   { assume hy;
     have hbex : π (Bex (RepFun A (λ x, oadd i (jf x))) (λ B, y ∈ B))
-      { refine UnionE y (RepFun A (λ x, oadd i (jf x))) hy };
+      { refine UnionE_bex y (RepFun A (λ x, oadd i (jf x))) hy };
     refine ∃ₑ hbex _;
     assume B hB;
     have hBrep : π (B ∈ RepFun A (λ x, oadd i (jf x))) { refine ∧ₑ₁ hB };
@@ -2292,7 +2292,7 @@ begin
         (RepFunI (succ l) j (λ k, oadd i k) hsl) } }
   { assume hx;
     have hbex : π (Bex (RepFun j (λ k, oadd i k)) (λ B, x ∈ B))
-      { refine UnionE x (RepFun j (λ k, oadd i k)) hx };
+      { refine UnionE_bex x (RepFun j (λ k, oadd i k)) hx };
     refine ∃ₑ hbex _;
     assume B hB;
     have hBrep : π (B ∈ RepFun j (λ k, oadd i k)) { refine ∧ₑ₁ hB };
@@ -2340,10 +2340,10 @@ begin
     { assume h;
       have h2 : π (succ (oadd i x) = empty)
         { refine ind_eq (eq_sym (oadd_succ i x hOx)) (λ w, w = empty) h };
-      refine ⊥ₑ (emptyE (oadd i x)
+      refine ⊥ₑ (not_mem_empty (oadd i x)
         (ind_eq (eq_sym h2) (λ w, oadd i x ∈ w) (succI1 (oadd i x)))) }
     { assume h;
-      refine ⊥ₑ (emptyE x
+      refine ⊥ₑ (not_mem_empty x
         (ind_eq (eq_sym (∧ₑ₂ h)) (λ w, x ∈ w) (succI1 x))) } }
   { assume x hLx ih;
     apply ∧ᵢ
@@ -2351,7 +2351,7 @@ begin
       have hmem : π (oadd i empty ∈ oadd i x)
         { refine ltD (oadd i empty) (oadd i x)
             (oadd_lt_mono2 empty x i (Limit_has_0 x hLx)) };
-      refine ⊥ₑ (emptyE (oadd i empty)
+      refine ⊥ₑ (not_mem_empty (oadd i empty)
         (ind_eq (eq_sym h) (λ w, oadd i empty ∈ w) hmem)) }
     { assume h; refine ⊥ₑ (Limit_nonzero x hLx (∧ₑ₂ h)) } }
 end;
@@ -2366,7 +2366,7 @@ begin
   { assume h;
     have hne : π (oadd i j ≠ empty)
       { assume he;
-        refine emptyE empty
+        refine not_mem_empty empty
           (ind_eq (eq_sym he) (λ w, empty ∈ w) (ltD empty (oadd i j) h)) };
     have hnand : π (¬ (i = empty ∧ j = empty))
       { assume hand; refine hne (∧ₑ₂ (oadd_eq_0_iff i j hOi hOj) hand) };
@@ -2381,12 +2381,12 @@ begin
         { assume hi;
           have hie : π (i = empty)
             { refine ∧ₑ₁ (∧ₑ₁ (oadd_eq_0_iff i j hOi hOj) he) };
-          refine emptyE empty
+          refine not_mem_empty empty
             (ind_eq (eq_sym hie) (λ w, empty ∈ w) (ltD empty i hi)) }
         { assume hj;
           have hje : π (j = empty)
             { refine ∧ₑ₂ (∧ₑ₁ (oadd_eq_0_iff i j hOi hOj) he) };
-          refine emptyE empty
+          refine not_mem_empty empty
             (ind_eq (eq_sym hje) (λ w, empty ∈ w) (ltD empty j hj)) } };
     refine Ord_0_lt (oadd i j) hOij hne }
 end;
@@ -2479,7 +2479,7 @@ begin
           have hxU : π (x ∈ Union (RepFun l (λ m, oadd k m)))
             { refine ind_eq (eq_sym hunf) (λ w, x ∈ w) hx };
           have hbex : π (Bex (RepFun l (λ m, oadd k m)) (λ B, x ∈ B))
-            { refine UnionE x (RepFun l (λ m, oadd k m)) hxU };
+            { refine UnionE_bex x (RepFun l (λ m, oadd k m)) hxU };
           refine ∃ₑ hbex _;
           assume B hB;
           have hbex2 : π (Bex l (λ m, B = oadd k m))
@@ -3297,7 +3297,7 @@ begin
     have hbex : π (Bex (RepFun j (λ jp,
                      Union (RepFun i (λ ip, singleton (oadd (omult j ip) jp)))))
                    (λ B, x ∈ B))
-      { refine UnionE x (RepFun j (λ jp,
+      { refine UnionE_bex x (RepFun j (λ jp,
           Union (RepFun i (λ ip, singleton (oadd (omult j ip) jp))))) hx };
     refine ∃ₑ hbex _; assume B hB;
     have hbex2 : π (Bex j (λ jp,
@@ -3310,7 +3310,7 @@ begin
       { refine ind_eq (eq_sym (∧ₑ₂ hjp)) (λ w, x ∈ w) (∧ₑ₂ hB) };
     have hbex3 : π (Bex (RepFun i (λ ip, singleton (oadd (omult j ip) jp)))
                      (λ C, x ∈ C))
-      { refine UnionE x (RepFun i (λ ip, singleton (oadd (omult j ip) jp))) hxU2 };
+      { refine UnionE_bex x (RepFun i (λ ip, singleton (oadd (omult j ip) jp))) hxU2 };
     refine ∃ₑ hbex3 _; assume C hC;
     have hbex4 : π (Bex i (λ ip, C = singleton (oadd (omult j ip) jp)))
       { refine ∧ₑ₁ (RepFun_iff C i (λ ip, singleton (oadd (omult j ip) jp))) (∧ₑ₁ hC) };
@@ -3333,7 +3333,7 @@ begin
   have hSig : π (Sigma empty (λ _, i) = empty)
     { refine equals0I (Sigma empty (λ _, i)) _;
       assume p hp;
-      refine emptyE (fst p) (fst_type p empty (λ _, i) hp) };
+      refine not_mem_empty (fst p) (fst_type p empty (λ _, i) hp) };
   rewrite hSig;
   refine ordertype_0 (rmult empty (Memrel empty) i (Memrel i))
 end;
@@ -3346,7 +3346,7 @@ begin
   have hSig : π (Sigma i (λ _, empty) = empty)
     { refine equals0I (Sigma i (λ _, empty)) _;
       assume p hp;
-      refine emptyE (snd p) (snd_type p i (λ _, empty) hp) };
+      refine not_mem_empty (snd p) (snd_type p i (λ _, empty) hp) };
   rewrite hSig;
   refine ordertype_0 (rmult i (Memrel i) empty (Memrel empty))
 end;
@@ -3365,7 +3365,7 @@ begin
         have hfst : π (fst z ∈ succ empty) { refine fst_type z (succ empty) (λ _, i) hz };
         have hfe : π (fst z = empty)
           { refine ∨ₑ (∧ₑ₁ (succ_iff (fst z) empty) hfst) _ _
-            { assume h; refine h } { assume h; refine ⊥ₑ (emptyE (fst z) h) } };
+            { assume h; refine h } { assume h; refine ⊥ₑ (not_mem_empty (fst z) h) } };
         refine eq_trans
           (ind_eq hfe (λ w, Pair empty (snd z) = Pair w (snd z))
             (eq_refl (Pair empty (snd z))))
@@ -3387,10 +3387,10 @@ begin
       have hsnd2 : π (snd x2 ∈ i) { refine snd_type x2 (succ empty) (λ _, i) hx2 };
       have hfe1 : π (fst x1 = empty)
         { refine ∨ₑ (∧ₑ₁ (succ_iff (fst x1) empty) hfst1) _ _
-          { assume h; refine h } { assume h; refine ⊥ₑ (emptyE (fst x1) h) } };
+          { assume h; refine h } { assume h; refine ⊥ₑ (not_mem_empty (fst x1) h) } };
       have hfe2 : π (fst x2 = empty)
         { refine ∨ₑ (∧ₑ₁ (succ_iff (fst x2) empty) hfst2) _ _
-          { assume h; refine h } { assume h; refine ⊥ₑ (emptyE (fst x2) h) } };
+          { assume h; refine h } { assume h; refine ⊥ₑ (not_mem_empty (fst x2) h) } };
       have hp1 : π (Pair (fst x1) (snd x1) = x1)
         { refine Pair_fst_snd_eq x1 (succ empty) (λ _, i) hx1 };
       have hp2 : π (Pair (fst x2) (snd x2) = x2)
@@ -3417,7 +3417,7 @@ begin
         { assume hl;
           have hm : π (fst x1 ∈ succ empty ∧ fst x2 ∈ succ empty ∧ fst x1 ∈ fst x2)
             { refine MemrelE (fst x1) (fst x2) (succ empty) (∧ₑ₁ hl) };
-          refine ⊥ₑ (emptyE (fst x1)
+          refine ⊥ₑ (not_mem_empty (fst x1)
             (ind_eq (eq_sym hfe2) (λ w, fst x1 ∈ w) (∧ₑ₂ (∧ₑ₂ hm)))) }
         { assume hr3; refine ∧ₑ₁ hr3 } }
       { assume hm;
@@ -3455,7 +3455,7 @@ begin
         have hsnd : π (snd z ∈ succ empty) { refine snd_type z i (λ _, succ empty) hz };
         have hse : π (snd z = empty)
           { refine ∨ₑ (∧ₑ₁ (succ_iff (snd z) empty) hsnd) _ _
-            { assume h; refine h } { assume h; refine ⊥ₑ (emptyE (snd z) h) } };
+            { assume h; refine h } { assume h; refine ⊥ₑ (not_mem_empty (snd z) h) } };
         refine eq_trans
           (ind_eq hse (λ w, Pair (fst z) empty = Pair (fst z) w)
             (eq_refl (Pair (fst z) empty)))
@@ -3477,7 +3477,7 @@ begin
       have hsnd2 : π (snd x2 ∈ succ empty) { refine snd_type x2 i (λ _, succ empty) hx2 };
       have hse2 : π (snd x2 = empty)
         { refine ∨ₑ (∧ₑ₁ (succ_iff (snd x2) empty) hsnd2) _ _
-          { assume h; refine h } { assume h; refine ⊥ₑ (emptyE (snd x2) h) } };
+          { assume h; refine h } { assume h; refine ⊥ₑ (not_mem_empty (snd x2) h) } };
       have hp1 : π (Pair (fst x1) (snd x1) = x1)
         { refine Pair_fst_snd_eq x1 i (λ _, succ empty) hx1 };
       have hp2 : π (Pair (fst x2) (snd x2) = x2)
@@ -3505,7 +3505,7 @@ begin
         { assume hr3;
           have hm : π (snd x1 ∈ succ empty ∧ snd x2 ∈ succ empty ∧ snd x1 ∈ snd x2)
             { refine MemrelE (snd x1) (snd x2) (succ empty) (∧ₑ₁ hr3) };
-          refine ⊥ₑ (emptyE (snd x1)
+          refine ⊥ₑ (not_mem_empty (snd x1)
             (ind_eq (eq_sym hse2) (λ w, snd x1 ∈ w) (∧ₑ₂ (∧ₑ₂ hm)))) } }
       { assume hm;
         have hr2 : π (Pair (Pair (fst x1) (snd x1)) (Pair (fst x2) (snd x2))
@@ -3755,7 +3755,7 @@ begin
     refine ∃ₑ hjp _; assume ip hip;
     have hltjp : π (lt jp i) { refine ∧ₑ₁ (∧ₑ₂ hip) };
     have hb1 : π (Bex (RepFun A (λ x, jf x)) (λ C, ip ∈ C))
-      { refine UnionE ip (RepFun A (λ x, jf x))
+      { refine UnionE_bex ip (RepFun A (λ x, jf x))
           (ltD ip (Union (RepFun A (λ x, jf x))) (∧ₑ₂ (∧ₑ₂ hip))) };
     refine ∃ₑ hb1 _; assume C hC;
     have hb2 : π (Bex A (λ x, C = jf x))
@@ -3774,7 +3774,7 @@ begin
       (RepFunI x A (λ x2, omult i (jf x2)) hxA) }
   { assume hy;
     have hbex : π (Bex (RepFun A (λ x, omult i (jf x))) (λ B, y ∈ B))
-      { refine UnionE y (RepFun A (λ x, omult i (jf x))) hy };
+      { refine UnionE_bex y (RepFun A (λ x, omult i (jf x))) hy };
     refine ∃ₑ hbex _; assume B hB;
     have hb2 : π (Bex A (λ x, B = omult i (jf x)))
       { refine ∧ₑ₁ (RepFun_iff B A (λ x, omult i (jf x))) (∧ₑ₁ hB) };
@@ -3830,7 +3830,7 @@ begin
       (RepFunI (succ ip) j (λ k, omult i k) hsip) }
   { assume hy;
     have hbex : π (Bex (RepFun j (λ k, omult i k)) (λ B, y ∈ B))
-      { refine UnionE y (RepFun j (λ k, omult i k)) hy };
+      { refine UnionE_bex y (RepFun j (λ k, omult i k)) hy };
     refine ∃ₑ hbex _; assume B hB;
     have hb2 : π (Bex j (λ k, B = omult i k))
       { refine ∧ₑ₁ (RepFun_iff B j (λ k, omult i k)) (∧ₑ₁ hB) };
@@ -3935,7 +3935,7 @@ begin
         { refine ind_eq (eq_sym hunf) (λ w, x ∈ w) hx };
       have hbex : π (Bex (RepFun i (λ jp,
           Union (RepFun k (λ ip, singleton (oadd (omult i ip) jp))))) (λ B, x ∈ B))
-        { refine UnionE x (RepFun i (λ jp,
+        { refine UnionE_bex x (RepFun i (λ jp,
             Union (RepFun k (λ ip, singleton (oadd (omult i ip) jp))))) hxU };
       refine ∃ₑ hbex _; assume B hB;
       have hbex2 : π (Bex i (λ jp,
@@ -3948,7 +3948,7 @@ begin
         { refine ind_eq (eq_sym (∧ₑ₂ hjp)) (λ w, x ∈ w) (∧ₑ₂ hB) };
       have hbex3 : π (Bex (RepFun k (λ ip, singleton (oadd (omult i ip) jp)))
                        (λ C, x ∈ C))
-        { refine UnionE x (RepFun k (λ ip, singleton (oadd (omult i ip) jp))) hxU2 };
+        { refine UnionE_bex x (RepFun k (λ ip, singleton (oadd (omult i ip) jp))) hxU2 };
       refine ∃ₑ hbex3 _; assume C hC;
       have hbex4 : π (Bex k (λ ip, C = singleton (oadd (omult i ip) jp)))
         { refine ∧ₑ₁ (RepFun_iff C k (λ ip, singleton (oadd (omult i ip) jp))) (∧ₑ₁ hC) };

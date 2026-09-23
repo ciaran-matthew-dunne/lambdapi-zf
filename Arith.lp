@@ -1191,7 +1191,7 @@ begin
   assume k hlt hk;
   refine natE k (Bex omega (λ j, k = succ j)) hk _ _
   { assume heq;
-    refine ⊥ₑ (emptyE empty (ind_eq (eq_sym heq) (λ w, empty ∈ w) (ltD empty k hlt))) }
+    refine ⊥ₑ (not_mem_empty empty (ind_eq (eq_sym heq) (λ w, empty ∈ w) (ltD empty k hlt))) }
   { assume x hx heq; refine ∃ᵢ x (∧ᵢ hx heq) }
 end;
 

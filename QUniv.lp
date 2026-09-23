@@ -215,7 +215,7 @@ begin
       have hyU : π (y ∈ Union (RepFun omega (λ j, Vfrom A j)))
         { refine ind_eq (eq_sym heq) (λ w, y ∈ w) hy };
       have hxbex : π (Bex (RepFun omega (λ j, Vfrom A j)) (λ S, x ∈ S))
-        { refine UnionE x (RepFun omega (λ j, Vfrom A j)) hxU };
+        { refine UnionE_bex x (RepFun omega (λ j, Vfrom A j)) hxU };
       refine ∃ₑ hxbex _; assume S hS;
       have hSbex : π (Bex omega (λ j, S = Vfrom A j))
         { refine ∧ₑ₁ (RepFun_iff S omega (λ j, Vfrom A j)) (∧ₑ₁ hS) };
@@ -223,7 +223,7 @@ begin
       have hxi : π (x ∈ Vfrom A i)
         { refine ind_eq (eq_sym (∧ₑ₂ hi)) (λ w, x ∈ w) (∧ₑ₂ hS) };
       have hybex : π (Bex (RepFun omega (λ j, Vfrom A j)) (λ S, y ∈ S))
-        { refine UnionE y (RepFun omega (λ j, Vfrom A j)) hyU };
+        { refine UnionE_bex y (RepFun omega (λ j, Vfrom A j)) hyU };
       refine ∃ₑ hybex _; assume T hT;
       have hTbex : π (Bex omega (λ j, T = Vfrom A j))
         { refine ∧ₑ₁ (RepFun_iff T omega (λ j, Vfrom A j)) (∧ₑ₁ hT) };
@@ -558,7 +558,7 @@ begin
     have hzV0 : π (z ∈ Vset empty)
       { refine ind_eq (eq_sym h0) (λ w, z ∈ Vset w) hzV };
     have hz0 : π (z ∈ empty) { refine ind_eq (eq_sym Vset_0) (λ w, z ∈ w) hzV0 };
-    refine ⊥ₑ (emptyE z hz0) }
+    refine ⊥ₑ (not_mem_empty z hz0) }
   { // i = succ j: decrease the level with QPair_Int_Vfrom_succ_subset
     assume hbex;
     refine ∃ₑ hbex _; assume j hj;
@@ -582,7 +582,7 @@ begin
     have hzU : π (z ∈ Union (RepFun i (λ j, Vset j)))
       { refine ind_eq (eq_sym hVeq) (λ w, z ∈ w) hzV };
     have hbexz : π (Bex (RepFun i (λ j, Vset j)) (λ S, z ∈ S))
-      { refine UnionE z (RepFun i (λ j, Vset j)) hzU };
+      { refine UnionE_bex z (RepFun i (λ j, Vset j)) hzU };
     refine ∃ₑ hbexz _; assume S hS;
     have hbexj : π (Bex i (λ j, S = Vset j))
       { refine ∧ₑ₁ (RepFun_iff S i (λ j, Vset j)) (∧ₑ₁ hS) };

@@ -628,7 +628,7 @@ begin
   { assume h0;
     have hbad : π (empty ∈ empty)
       { refine ind_eq (eq_sym h0) (λ v, empty ∈ v) (ltD empty k hpos) };
-    refine ⊥ₑ (emptyE empty hbad) }
+    refine ⊥ₑ (not_mem_empty empty hbad) }
   { assume x hx hkx;
     rewrite hkx;
     rewrite (int_succ_int_1 x);

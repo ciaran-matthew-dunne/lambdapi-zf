@@ -220,7 +220,7 @@ begin
   assume c hc;
   refine QSigmaE c empty B ⊥ hc _;
   assume x y hx hy heq;
-  refine emptyE x hx
+  refine not_mem_empty x hx
 end;
 
 // ---------------------------------------------------------------------------
@@ -237,7 +237,7 @@ begin
   assume c hc;
   refine QSigmaE c A (λ _, empty) ⊥ hc _;
   assume x y hx hy heq;
-  refine emptyE y hy
+  refine not_mem_empty y hy
 end;
 
 // ---------------------------------------------------------------------------
@@ -500,7 +500,7 @@ begin
   assume z hz;
   refine qconverseE z empty ⊥ hz _;
   assume x y hzeq hxye;
-  refine emptyE (QPair x y) hxye
+  refine not_mem_empty (QPair x y) hxye
 end;
 
 // ===========================================================================
@@ -636,8 +636,8 @@ begin
   refine equals0I (qsum empty empty) _;
   assume y hy;
   refine qsumE y empty empty ⊥ hy _ _
-  { assume x hx heq; refine emptyE x hx }
-  { assume x hx heq; refine emptyE x hx }
+  { assume x hx heq; refine not_mem_empty x hx }
+  { assume x hx heq; refine not_mem_empty x hx }
 end;
 
 // QInl_inject: QInl(a)=QInl(b) → a=b

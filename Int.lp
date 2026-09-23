@@ -866,7 +866,7 @@ begin
   have hlt : π (lt (natify n) empty)
     { refine ∧ₑ₁ (znegative_eq (natify n) empty (natify_in_nat n) zero_in_omega)
         hneg' };
-  refine emptyE (natify n) (ltD (natify n) empty hlt)
+  refine not_mem_empty (natify n) (ltD (natify n) empty hlt)
 end;
 
 opaque symbol znegative_zminus_int_of (n : τ ι) :

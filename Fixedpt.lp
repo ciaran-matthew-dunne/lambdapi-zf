@@ -120,7 +120,7 @@ begin
       refine UnionI w (A i) (RepFun I A) hw (RepFunI i I A hi) };
   have hUD : π (Union (RepFun I A) ⊆ D)
     { assume z hz;
-      refine ∃ₑ (UnionE z (RepFun I A) hz) _;
+      refine ∃ₑ (UnionE_bex z (RepFun I A) hz) _;
       assume S hS;
       refine ∃ₑ (∧ₑ₁ (RepFun_iff S I A) (∧ₑ₁ hS)) _;
       assume i hi;
@@ -128,7 +128,7 @@ begin
       have hzA : π (z ∈ A i) { rewrite left (∧ₑ₂ hi); refine hzS };
       refine hA i (∧ₑ₁ hi) z hzA };
   assume z hz;
-  refine ∃ₑ (UnionE z (RepFun I (λ i, h (A i))) hz) _;
+  refine ∃ₑ (UnionE_bex z (RepFun I (λ i, h (A i))) hz) _;
   assume S hS;
   refine ∃ₑ (∧ₑ₁ (RepFun_iff S I (λ i, h (A i))) (∧ₑ₁ hS)) _;
   assume i hi;
@@ -183,7 +183,7 @@ begin
     { refine CollectD1 x (Union (Collect (Pow D) (λ X, h X ⊆ X)))
         (λ z, Ball (Collect (Pow D) (λ X, h X ⊆ X)) (λ Y, z ∈ Y)) hx };
   have hbex : π (Bex (Collect (Pow D) (λ X, h X ⊆ X)) (λ Y, x ∈ Y))
-    { refine UnionE x (Collect (Pow D) (λ X, h X ⊆ X)) hxU };
+    { refine UnionE_bex x (Collect (Pow D) (λ X, h X ⊆ X)) hxU };
   refine ∃ₑ hbex _;
   assume Y hY;
   have hYin : π (Y ∈ Collect (Pow D) (λ X, h X ⊆ X)) { refine ∧ₑ₁ hY };
@@ -417,7 +417,7 @@ begin
   assume x hx;
   // x ∈ gfp D h = Union (Collect (Pow D) (λ X, X ⊆ h X))
   have hbex : π (Bex (Collect (Pow D) (λ X, X ⊆ h X)) (λ Y, x ∈ Y))
-    { refine UnionE x (Collect (Pow D) (λ X, X ⊆ h X)) hx };
+    { refine UnionE_bex x (Collect (Pow D) (λ X, X ⊆ h X)) hx };
   refine ∃ₑ hbex _;
   assume Y hY;
   have hYin : π (Y ∈ Collect (Pow D) (λ X, X ⊆ h X)) { refine ∧ₑ₁ hY };
@@ -444,7 +444,7 @@ begin
   assume D A h hm hstep;
   rewrite gfp_def;
   assume x hx;
-  refine ∃ₑ (UnionE x (Collect (Pow D) (λ X, X ⊆ h X)) hx) _;
+  refine ∃ₑ (UnionE_bex x (Collect (Pow D) (λ X, X ⊆ h X)) hx) _;
   assume Y hY;
   have hYC : π (Y ∈ Collect (Pow D) (λ X, X ⊆ h X)) { refine ∧ₑ₁ hY };
   refine hstep Y (CollectD2 Y (Pow D) (λ X, X ⊆ h X) hYC)

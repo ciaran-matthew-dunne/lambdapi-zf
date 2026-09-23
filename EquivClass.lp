@@ -285,7 +285,7 @@ begin
     refine refl_onI A r _;
     assume x hxA;
     have hxdom : π (x ∈ domain r) { refine ind_eq hdom (λ w, x ∈ w) hxA };
-    refine ∃ₑ (domainE x r hxdom) _; assume y hxy;
+    refine ∃ₑ (domainE_ex x r hxdom) _; assume y hxy;
     refine transD r x y x htrans hxy (symD r x y hsym hxy) };
   // r ⊆ A×A: elements of r = converse(r)∘r are pairs; both projections lie in domain(r)=A.
   have hsub : π (r ⊆ Sigma A (λ _, A)) {
@@ -480,7 +480,7 @@ begin
   refine subset_antisym (Union (quotient A r)) A _ _
   { // ⋃(A//r) ⊆ A: each class element is related to a class rep, hence in A.
     assume y hy;
-    refine ∃ₑ (UnionE y (quotient A r) hy) _; assume X hX;
+    refine ∃ₑ (UnionE_bex y (quotient A r) hy) _; assume X hX;
     refine ∃ₑ (quotientE X A r (∧ₑ₁ hX)) _; assume x hxX;
     have hXeq : π (X = rel_image_sing r x) { refine ∧ₑ₂ hxX };
     have hyRel : π (y ∈ rel_image_sing r x)
@@ -533,7 +533,7 @@ begin
   refine subset_antisym (Union (RepFun (rel_image_sing r a) b)) (b a) _ _
   { // every b(x) for x in the class equals b(a) (congruence), so the union ⊆ b(a).
     assume y hy;
-    refine ∃ₑ (UnionE y (RepFun (rel_image_sing r a) b) hy) _; assume S hS;
+    refine ∃ₑ (UnionE_bex y (RepFun (rel_image_sing r a) b) hy) _; assume S hS;
     refine ∃ₑ (∧ₑ₁ (RepFun_iff S (rel_image_sing r a) b) (∧ₑ₁ hS)) _; assume x hx;
     have hSeq : π (S = b x) { refine ∧ₑ₂ hx };
     have hbeq : π (b a = b x) { refine congruentD r b a x hcong (rel_image_singD a x r (∧ₑ₁ hx)) };

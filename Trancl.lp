@@ -285,8 +285,8 @@ begin
   have h' : π (a ∈ Un (domain r) (range r))
     { refine ind_eq (eq_sym (field_def r)) (λ w, a ∈ w) h };
   refine ∨ₑ (UnD a (domain r) (range r) h') _ _
-  { assume hd; refine ∃ₑ (domainE a r hd) _; assume x hx; refine h1 x hx }
-  { assume hr; refine ∃ₑ (rangeE a r hr) _; assume x hx; refine h2 x hx }
+  { assume hd; refine ∃ₑ (domainE_ex a r hd) _; assume x hx; refine h1 x hx }
+  { assume hr; refine ∃ₑ (rangeE_ex a r hr) _; assume x hx; refine h2 x hx }
 end;
 
 // Private stand-in for Isabelle's field_converse (equalities.thy), missing upstream:
@@ -434,7 +434,7 @@ opaque symbol domain_mono (r s : τ ι) :
   π (r ⊆ s) → π (domain r ⊆ domain s) ≔
 begin
   assume r s hrs a ha;
-  have hex : π (`∃ (y : τ ι), Pair a y ∈ r) { refine domainE a r ha };
+  have hex : π (`∃ (y : τ ι), Pair a y ∈ r) { refine domainE_ex a r ha };
   refine ∃ₑ hex _;
   assume y hy;
   refine domainI a y s (hrs (Pair a y) hy)
@@ -444,7 +444,7 @@ opaque symbol range_mono (r s : τ ι) :
   π (r ⊆ s) → π (range r ⊆ range s) ≔
 begin
   assume r s hrs b hb;
-  have hex : π (`∃ (x : τ ι), Pair x b ∈ r) { refine rangeE b r hb };
+  have hex : π (`∃ (x : τ ι), Pair x b ∈ r) { refine rangeE_ex b r hb };
   refine ∃ₑ hex _;
   assume x hx;
   refine rangeI x b s (hrs (Pair x b) hx)
@@ -1238,7 +1238,7 @@ begin
     assume x y hx hy hxy;
     refine rtrancl_converseD x y r hxy }
   { assume p hp;
-    refine ∃ₑ (converseE p (rtrancl r) hp) _;
+    refine ∃ₑ (converseE_ex p (rtrancl r) hp) _;
     assume x hx;
     refine ∃ₑ hx _;
     assume y hy;
@@ -1290,7 +1290,7 @@ begin
     assume x y hx hy hxy;
     refine trancl_converseD x y r hxy }
   { assume p hp;
-    refine ∃ₑ (converseE p (trancl r) hp) _;
+    refine ∃ₑ (converseE_ex p (trancl r) hp) _;
     assume x hx;
     refine ∃ₑ hx _;
     assume y hy;

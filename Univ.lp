@@ -203,11 +203,11 @@ begin
         (empty_subset (Union (RepFun empty (λ j, Pow (Vfrom A j)))));
       assume z hz;
       have hbex : π (Bex (RepFun empty (λ j, Pow (Vfrom A j))) (λ S, z ∈ S))
-        { refine UnionE z (RepFun empty (λ j, Pow (Vfrom A j))) hz };
+        { refine UnionE_bex z (RepFun empty (λ j, Pow (Vfrom A j))) hz };
       refine ∃ₑ hbex _; assume S hS;
       have hbex2 : π (Bex empty (λ j, S = Pow (Vfrom A j)))
         { refine ∧ₑ₁ (RepFun_iff S empty (λ j, Pow (Vfrom A j))) (∧ₑ₁ hS) };
-      refine ∃ₑ hbex2 _; assume j hj; refine ⊥ₑ (emptyE j (∧ₑ₁ hj)) };
+      refine ∃ₑ hbex2 _; assume j hj; refine ⊥ₑ (not_mem_empty j (∧ₑ₁ hj)) };
   refine eq_trans (Vfrom_eq A empty)
     (eq_trans (feq (Un A) hempty) (Un_empty_right A))
 end;
@@ -301,7 +301,7 @@ begin
   have hkU : π (k ∈ Union (RepFun x0 (λ y, succ (rank y))))
     { refine ind_eq (eq_sym (rank_eq x0)) (λ w, k ∈ w) hk };
   have hbex : π (Bex (RepFun x0 (λ y, succ (rank y))) (λ S, k ∈ S))
-    { refine UnionE k (RepFun x0 (λ y, succ (rank y))) hkU };
+    { refine UnionE_bex k (RepFun x0 (λ y, succ (rank y))) hkU };
   refine ∃ₑ hbex _; assume S hS;
   have hSrep : π (Bex x0 (λ y, S = succ (rank y)))
     { refine ∧ₑ₁ (RepFun_iff S x0 (λ y, succ (rank y))) (∧ₑ₁ hS) };
@@ -479,7 +479,7 @@ begin
   have hcU : π (c ∈ Union (RepFun x (λ j, Pow (Vset j))))
     { refine ind_eq (eq_sym (Vset_eq x)) (λ w, c ∈ w) hcV };
   have hbex : π (Bex (RepFun x (λ j, Pow (Vset j))) (λ S, c ∈ S))
-    { refine UnionE c (RepFun x (λ j, Pow (Vset j))) hcU };
+    { refine UnionE_bex c (RepFun x (λ j, Pow (Vset j))) hcU };
   refine ∃ₑ hbex _; assume S hS;
   have hSrep : π (Bex x (λ j, S = Pow (Vset j)))
     { refine ∧ₑ₁ (RepFun_iff S x (λ j, Pow (Vset j))) (∧ₑ₁ hS) };
@@ -671,7 +671,7 @@ begin
       refine UN_least (Union X) (Union (RepFun X (λ y, Vfrom A y)))
         (λ j, Pow (Vfrom A j)) _;
       assume j hj;
-      have hbex : π (Bex X (λ W, j ∈ W)) { refine UnionE j X hj };
+      have hbex : π (Bex X (λ W, j ∈ W)) { refine UnionE_bex j X hj };
       refine ∃ₑ hbex _; assume W hW;
       have hWX : π (W ∈ X) { refine ∧ₑ₁ hW };
       have hjW : π (j ∈ W) { refine ∧ₑ₂ hW };
@@ -862,7 +862,7 @@ begin
     have hL : π (Limit i) { refine hLim hnR };
     have hU : π (a ∈ Union (RepFun i (λ j, Vfrom A j)))
       { refine ind_eq (eq_sym (Limit_Vfrom_eq A i hL)) (λ w, a ∈ w) ha };
-    refine ∃ₑ (UnionE a (RepFun i (λ j, Vfrom A j)) hU) _;
+    refine ∃ₑ (UnionE_bex a (RepFun i (λ j, Vfrom A j)) hU) _;
     assume S hS;
     refine ∃ₑ (∧ₑ₁ (RepFun_iff S i (λ j, Vfrom A j)) (∧ₑ₁ hS)) _;
     assume x hx;
@@ -1060,7 +1060,7 @@ begin
   have hTV : π (Transset (Vfrom A j)) { refine Transset_Vfrom A j hT };
   refine subset_mem_Vfrom (Union X) A j _;
   assume z hz;
-  refine ∃ₑ (UnionE z X hz) _; assume Y hY;
+  refine ∃ₑ (UnionE_bex z X hz) _; assume Y hY;
   refine TranssetD (Vfrom A j) Y hTV (TranssetD (Vfrom A j) X hTV hX Y (∧ₑ₁ hY)) z (∧ₑ₂ hY)
 end;
 
@@ -1350,7 +1350,7 @@ begin
   { assume x hx;
     have hxU : π (x ∈ Union (RepFun omega (λ i, Vfrom A i)))
       { refine ind_eq (eq_sym (univ_eq_UN A)) (λ w, x ∈ w) (hc x hx) };
-    refine ∃ₑ (UnionE x (RepFun omega (λ i, Vfrom A i)) hxU) _; assume S hS;
+    refine ∃ₑ (UnionE_bex x (RepFun omega (λ i, Vfrom A i)) hxU) _; assume S hS;
     refine ∃ₑ (∧ₑ₁ (RepFun_iff S omega (λ i, Vfrom A i)) (∧ₑ₁ hS)) _; assume n hn;
     refine UnionI x (Int c (Vfrom A n)) (RepFun omega (λ i, Int c (Vfrom A i)))
       (IntI x c (Vfrom A n) hx (ind_eq (eq_sym (∧ₑ₂ hn)) (λ w, x ∈ w) (∧ₑ₂ hS)))

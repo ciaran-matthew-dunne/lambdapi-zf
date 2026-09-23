@@ -50,7 +50,7 @@ begin
     { refine ind_eq (eq_sym (eclose_def A)) (λ w, x ∈ w) hx };
   // x ∈ eclose A → ∃ S ∈ RepFun ω (λ n. stage n). x ∈ S
   have hbex1 : π (Bex (RepFun omega (λ n, nat_rec n A (λ m r, Union r))) (λ S, x ∈ S))
-    { refine UnionE x (RepFun omega (λ n, nat_rec n A (λ m r, Union r))) hx' };
+    { refine UnionE_bex x (RepFun omega (λ n, nat_rec n A (λ m r, Union r))) hx' };
   refine ∃ₑ hbex1 _;
   assume S hS;
   have hSrep : π (S ∈ RepFun omega (λ n, nat_rec n A (λ m r, Union r))) { refine ∧ₑ₁ hS };
@@ -102,7 +102,7 @@ begin
     have hUsub : π (Union (nat_rec n A (λ m r, Union r)) ⊆ X) {
       assume z hz;
       have hbex : π (Bex (nat_rec n A (λ m r, Union r)) (λ y, z ∈ y))
-        { refine UnionE z (nat_rec n A (λ m r, Union r)) hz };
+        { refine UnionE_bex z (nat_rec n A (λ m r, Union r)) hz };
       refine ∃ₑ hbex _;
       assume y hy;
       have hynr : π (y ∈ nat_rec n A (λ m r, Union r)) { refine ∧ₑ₁ hy };
@@ -123,7 +123,7 @@ begin
   have hz' : π (z ∈ Union (RepFun omega (λ n, nat_rec n A (λ m r, Union r))))
     { refine ind_eq (eq_sym (eclose_def A)) (λ w, z ∈ w) hz };
   have hbex : π (Bex (RepFun omega (λ n, nat_rec n A (λ m r, Union r))) (λ S, z ∈ S))
-    { refine UnionE z (RepFun omega (λ n, nat_rec n A (λ m r, Union r))) hz' };
+    { refine UnionE_bex z (RepFun omega (λ n, nat_rec n A (λ m r, Union r))) hz' };
   refine ∃ₑ hbex _;
   assume S hS;
   have hSrep : π (S ∈ RepFun omega (λ n, nat_rec n A (λ m r, Union r))) { refine ∧ₑ₁ hS };
@@ -283,7 +283,7 @@ opaque symbol UN_least (A C : τ ι) (B : τ ι → τ ι) :
   (Π x : τ ι, π (x ∈ A) → π (B x ⊆ C)) → π (Union (RepFun A B) ⊆ C) ≔
 begin
   assume A C B hsub z hz;
-  have hbex : π (Bex (RepFun A B) (λ S, z ∈ S)) { refine UnionE z (RepFun A B) hz };
+  have hbex : π (Bex (RepFun A B) (λ S, z ∈ S)) { refine UnionE_bex z (RepFun A B) hz };
   refine ∃ₑ hbex _;
   assume S hS;
   have hSR : π (S ∈ RepFun A B) { refine ∧ₑ₁ hS };
@@ -865,14 +865,14 @@ begin
   have hsub : π (Union (RepFun empty (λ y, succ (rank y))) ⊆ empty)
     { assume z hz;
       have hbex : π (Bex (RepFun empty (λ y, succ (rank y))) (λ S, z ∈ S))
-        { refine UnionE z (RepFun empty (λ y, succ (rank y))) hz };
+        { refine UnionE_bex z (RepFun empty (λ y, succ (rank y))) hz };
       refine ∃ₑ hbex _;
       assume S hS;
       have hbex2 : π (Bex empty (λ y, S = succ (rank y)))
         { refine ∧ₑ₁ (RepFun_iff S empty (λ y, succ (rank y))) (∧ₑ₁ hS) };
       refine ∃ₑ hbex2 _;
       assume y hy;
-      refine ⊥ₑ (emptyE y (∧ₑ₁ hy)) };
+      refine ⊥ₑ (not_mem_empty y (∧ₑ₁ hy)) };
   refine eq_trans (rank_eq empty)
     (subset_antisym (Union (RepFun empty (λ y, succ (rank y)))) empty hsub
       (empty_subset (Union (RepFun empty (λ y, succ (rank y))))))
@@ -945,7 +945,7 @@ begin
     refine UN_least (Union A) (Union (RepFun A (λ x, rank x))) (λ y, succ (rank y)) _;
     assume y hy;
     refine bexE A (λ B, y ∈ B) (succ (rank y) ⊆ Union (RepFun A (λ x, rank x)))
-      (UnionE y A hy) _;
+      (UnionE_bex y A hy) _;
     assume x hxA hyx;
     refine subset_trans (succ (rank y)) (rank x) (Union (RepFun A (λ x, rank x)))
       (le_imp_subset (succ (rank y)) (rank x)
@@ -1032,7 +1032,7 @@ opaque symbol rank_apply (i f : τ ι) :
   π (i ∈ domain f) → π (function f) → π (lt (rank (fapply f i)) (rank f)) ≔
 begin
   assume i f hi hf;
-  refine ∃ₑ (domainE i f hi) _;
+  refine ∃ₑ (domainE_ex i f hi) _;
   assume y hy;
   rewrite function_apply_equality i y f hy hf;
   refine lt_trans (rank y) (rank (Pair i y)) (rank f) (rank_pair2 i y) (rank_lt (Pair i y) f hy)

@@ -91,7 +91,7 @@ begin
   assume z;
   apply ∧ᵢ
   { assume hz;
-    refine ∃ₑ (converseE z (converse r) hz) _;
+    refine ∃ₑ (converseE_ex z (converse r) hz) _;
     assume x hx;
     refine ∃ₑ hx _;
     assume y hy;
@@ -298,9 +298,9 @@ begin
     have hPxy : π (Pair x y ∈ f) { refine ind_eq (eq_sym hpeq) (λ w, w ∈ f) hp };
     refine ind_eq hpeq (λ w, w ∈ Sigma A (λ _, range f))
       (SigmaI x y A (λ _, range f) (∧ₑ₁ hx) (rangeI x y f hPxy)) }
-  { // every y ∈ range f is hit: rangeE gives the preimage
+  { // every y ∈ range f is hit: rangeE_ex gives the preimage
     assume y hyr;
-    refine ∃ₑ (rangeE y f hyr) _; assume a ha;
+    refine ∃ₑ (rangeE_ex y f hyr) _; assume a ha;
     have haS : π (Pair a y ∈ Sigma A B) { refine hsub (Pair a y) ha };
     have haA : π (a ∈ A)
       { refine ind_eq (eq_sym (fst_conv a y)) (λ w, w ∈ A)
@@ -319,7 +319,7 @@ begin
   refine subset_antisym (range f) B _ _
   { // range f ⊆ B
     assume y hy;
-    refine ∃ₑ (rangeE y f hy) _; assume a hay;
+    refine ∃ₑ (rangeE_ex y f hy) _; assume a hay;
     have hSig : π (Pair a y ∈ Sigma A (λ _, B))
       { refine subsetD f (Sigma A (λ _, B)) (Pair a y) hsub hay };
     refine ind_eq (eq_sym (snd_conv a y)) (λ w, w ∈ B) (snd_type (Pair a y) A (λ _, B) hSig) }
@@ -669,7 +669,7 @@ begin
     (λ g, range f ⊆ domain g ∧ function g) _ _
   { refine PowI (converse f) (Sigma (range f) (λ _, A)) _;
     assume z hz;
-    refine ∃ₑ (converseE z f hz) _; assume x hx;
+    refine ∃ₑ (converseE_ex z f hz) _; assume x hx;
     refine ∃ₑ hx _; assume y hy;
     have hyx : π (Pair y x ∈ f) { refine ∧ₑ₂ hy };
     have hxr : π (x ∈ range f) { refine rangeI y x f hyx };
@@ -678,7 +678,7 @@ begin
       (SigmaI x y (range f) (λ _, A) hxr hyA) }
   { apply ∧ᵢ
     { assume b hb;
-      refine ∃ₑ (rangeE b f hb) _; assume x hx;
+      refine ∃ₑ (rangeE_ex b f hb) _; assume x hx;
       refine domainI b x (converse f) (converseI x b f hx) }
     { refine inj_converse_function f A B hinj } }
 end;
@@ -884,7 +884,7 @@ begin
   assume p;
   apply ∧ᵢ
   { assume hp;
-    refine ∃ₑ (converseE p (rcomp R S) hp) _; assume x hx;
+    refine ∃ₑ (converseE_ex p (rcomp R S) hp) _; assume x hx;
     refine ∃ₑ hx _; assume y hy;
     refine compEpair y x R S (p ∈ rcomp (converse S) (converse R)) (∧ₑ₂ hy) _;
     assume w hyw hwx;
@@ -907,7 +907,7 @@ end;
 opaque symbol range_comp (r s : τ ι) : π (range (rcomp r s) ⊆ range r) ≔
 begin
   assume r s b hb;
-  refine ∃ₑ (rangeE b (rcomp r s) hb) _; assume a ha;
+  refine ∃ₑ (rangeE_ex b (rcomp r s) hb) _; assume a ha;
   refine compEpair a b r s (b ∈ range r) ha _;
   assume y hay hyb;
   refine rangeI y b r hyb
@@ -919,15 +919,15 @@ begin
   assume r s hsub;
   refine equalityI (range (rcomp r s)) (range r) (range_comp r s) _;
   assume b hb;
-  refine ∃ₑ (rangeE b r hb) _; assume a hab;
-  refine ∃ₑ (rangeE a s (hsub a (domainI a b r hab))) _; assume x hxa;
+  refine ∃ₑ (rangeE_ex b r hb) _; assume a hab;
+  refine ∃ₑ (rangeE_ex a s (hsub a (domainI a b r hab))) _; assume x hxa;
   refine rangeI x b (rcomp r s) (compI x a s b r hxa hab)
 end;
 
 opaque symbol domain_comp (r s : τ ι) : π (domain (rcomp r s) ⊆ domain s) ≔
 begin
   assume r s a ha;
-  refine ∃ₑ (domainE a (rcomp r s) ha) _; assume c hc;
+  refine ∃ₑ (domainE_ex a (rcomp r s) ha) _; assume c hc;
   refine compEpair a c r s (a ∈ domain s) hc _;
   assume y hay hyc;
   refine domainI a y s hay
@@ -939,8 +939,8 @@ begin
   assume s r hsub;
   refine equalityI (domain (rcomp r s)) (domain s) (domain_comp r s) _;
   assume a ha;
-  refine ∃ₑ (domainE a s ha) _; assume b hab;
-  refine ∃ₑ (domainE b r (hsub b (rangeI a b s hab))) _; assume c hbc;
+  refine ∃ₑ (domainE_ex a s ha) _; assume b hab;
+  refine ∃ₑ (domainE_ex b r (hsub b (rangeI a b s hab))) _; assume c hbc;
   refine domainI a c (rcomp r s) (compI a b s c r hab hbc)
 end;
 
@@ -1479,7 +1479,7 @@ opaque symbol fun_disjoint_apply1_dom (a f g : τ ι) :
   π (fapply (Un f g) a = fapply f a) ≔
 begin
   assume a f g hUfunc hffunc hadom;
-  refine ∃ₑ (domainE a f hadom) _;
+  refine ∃ₑ (domainE_ex a f hadom) _;
   assume b hb;
   have h1 : π (fapply (Un f g) a = b)
     { refine function_apply_equality a b (Un f g) (UnI1 (Pair a b) f g hb) hUfunc };
@@ -1496,7 +1496,7 @@ opaque symbol fun_disjoint_apply2_dom (a f g : τ ι) :
   π (fapply (Un f g) a = fapply g a) ≔
 begin
   assume a f g hUfunc hgfunc hadom;
-  refine ∃ₑ (domainE a g hadom) _;
+  refine ∃ₑ (domainE_ex a g hadom) _;
   assume b hb;
   have h1 : π (fapply (Un f g) a = b)
     { refine function_apply_equality a b (Un f g) (UnI2 (Pair a b) f g hb) hUfunc };
@@ -1590,11 +1590,11 @@ begin
   { assume x hx;
     refine ∨ₑ (UnD x A C hx) _ _
     { assume hxA;
-      refine ∃ₑ (domainE x f (∧ₑ₂ (∧ₑ₂ hfparts) x hxA)) _;
+      refine ∃ₑ (domainE_ex x f (∧ₑ₂ (∧ₑ₂ hfparts) x hxA)) _;
       assume b hb;
       refine domainI x b (Un f g) (UnI1 (Pair x b) f g hb) }
     { assume hxC;
-      refine ∃ₑ (domainE x g (∧ₑ₂ (∧ₑ₂ hgparts) x hxC)) _;
+      refine ∃ₑ (domainE_ex x g (∧ₑ₂ (∧ₑ₂ hgparts) x hxC)) _;
       assume b hb;
       refine domainI x b (Un f g) (UnI2 (Pair x b) f g hb) } }
 end;

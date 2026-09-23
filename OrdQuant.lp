@@ -284,7 +284,7 @@ begin
     { refine CollectD1 z (Union (RepFun A B)) (λ _, Ord A) hz' };
   // z ∈ Union(RepFun(A,B)) → ∃S ∈ RepFun(A,B). z ∈ S
   have hbex : π (Bex (RepFun A B) (λ S, z ∈ S))
-    { refine UnionE z (RepFun A B) hzU };
+    { refine UnionE_bex z (RepFun A B) hzU };
   refine ∃ₑ hbex _;
   assume S hS;
   have hSin : π (S ∈ RepFun A B) { refine ∧ₑ₁ hS };
@@ -319,7 +319,7 @@ begin
       have hzU : π (z ∈ Union (RepFun A b))
         { refine CollectD1 z (Union (RepFun A b)) (λ _, Ord A) hz' };
       have hbex : π (Bex (RepFun A b) (λ S, z ∈ S))
-        { refine UnionE z (RepFun A b) hzU };
+        { refine UnionE_bex z (RepFun A b) hzU };
       refine ∃ₑ hbex _;
       assume S hS;
       have hSin : π (S ∈ RepFun A b) { refine ∧ₑ₁ hS };
@@ -546,7 +546,7 @@ begin
     { refine CollectD1 b (Union (RepFun i B)) (λ _, Ord i) hb' };
   // b ∈ Union(RepFun(i,B)) → ∃S ∈ RepFun(i,B). b ∈ S
   have hbex : π (Bex (RepFun i B) (λ S, b ∈ S))
-    { refine UnionE b (RepFun i B) hbU };
+    { refine UnionE_bex b (RepFun i B) hbU };
   refine ∃ₑ hbex _;
   assume S hS;
   have hSin : π (S ∈ RepFun i B) { refine ∧ₑ₁ hS };
@@ -624,7 +624,7 @@ begin
     refine OUN_E z (Union (RepFun A B)) C
       (z ∈ Union (RepFun A (λ x, OUnion (B x) C))) hz _;
     assume y hzy hy;
-    refine ∃ₑ (UnionE y (RepFun A B) (ltD y (Union (RepFun A B)) hy)) _;
+    refine ∃ₑ (UnionE_bex y (RepFun A B) (ltD y (Union (RepFun A B)) hy)) _;
     assume T hT;
     refine ∃ₑ (∧ₑ₁ (RepFun_iff T A B) (∧ₑ₁ hT)) _;
     assume x hx;
@@ -633,7 +633,7 @@ begin
       (RepFunI x A (λ x2, OUnion (B x2) C) (∧ₑ₁ hx));
     refine OUN_I y z (B x) C (ltI y (B x) hyBx (hOrd x (∧ₑ₁ hx))) hzy }
   { assume hz;
-    refine ∃ₑ (UnionE z (RepFun A (λ x, OUnion (B x) C)) hz) _;
+    refine ∃ₑ (UnionE_bex z (RepFun A (λ x, OUnion (B x) C)) hz) _;
     assume S hS;
     refine ∃ₑ (∧ₑ₁ (RepFun_iff S A (λ x, OUnion (B x) C)) (∧ₑ₁ hS)) _;
     assume x hx;
@@ -663,13 +663,13 @@ begin
   { assume hz;
     refine OUN_E z (Union X) C (z ∈ Union (RepFun X (λ x, OUnion x C))) hz _;
     assume y hzy hy;
-    refine ∃ₑ (UnionE y X (ltD y (Union X) hy)) _;
+    refine ∃ₑ (UnionE_bex y X (ltD y (Union X) hy)) _;
     assume x hx;
     refine UnionI z (OUnion x C) (RepFun X (λ x2, OUnion x2 C)) _
       (RepFunI x X (λ x2, OUnion x2 C) (∧ₑ₁ hx));
     refine OUN_I y z x C (ltI y x (∧ₑ₂ hx) (hOrd x (∧ₑ₁ hx))) hzy }
   { assume hz;
-    refine ∃ₑ (UnionE z (RepFun X (λ x, OUnion x C)) hz) _;
+    refine ∃ₑ (UnionE_bex z (RepFun X (λ x, OUnion x C)) hz) _;
     assume S hS;
     refine ∃ₑ (∧ₑ₁ (RepFun_iff S X (λ x, OUnion x C)) (∧ₑ₁ hS)) _;
     assume x hx;

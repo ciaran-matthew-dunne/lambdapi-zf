@@ -40,7 +40,7 @@ begin
     { assume y hy hle0;
       refine ⊥ₑ _;
       refine ∨ₑ (leE (succ y) empty hle0) _ _
-      { assume hmem; refine emptyE (succ y) hmem }
+      { assume hmem; refine not_mem_empty (succ y) hmem }
       { assume heq; refine succ_not_0 y heq } }
     { assume x y hx hy hIH hles;
       have hyx : π (le y x) { refine succ_leE y (succ x) hles };
@@ -74,7 +74,7 @@ begin
     { assume y hy hle0;
       refine ⊥ₑ _;
       refine ∨ₑ (leE (succ y) empty hle0) _ _
-      { assume hmem; refine emptyE (succ y) hmem }
+      { assume hmem; refine not_mem_empty (succ y) hmem }
       { assume heq; refine succ_not_0 y heq } }
     { assume x y hx hy hIH hles;
       have hyx : π (le y x) { refine succ_leE y (succ x) hles };
@@ -166,7 +166,7 @@ begin
     { assume y hy h0' hle';
       refine ⊥ₑ _;
       refine ∨ₑ (leE (succ y) empty hle') _ _
-      { assume hmem; refine emptyE (succ y) hmem }
+      { assume hmem; refine not_mem_empty (succ y) hmem }
       { assume heq; refine succ_not_0 y heq } }
     { assume x y hx hy hIH h0' hle';
       rewrite (diff_succ_succ x y);
@@ -555,7 +555,7 @@ begin
   have h : π (lt (mod m (succ empty)) (succ empty))
     { refine mod_less_divisor (succ empty) m (lt_succ empty Ord_0) nat_1I };
   refine ∨ₑ (leE (mod m (succ empty)) empty h) _ _
-  { assume hmem; refine ⊥ₑ (emptyE (mod m (succ empty)) hmem) }
+  { assume hmem; refine ⊥ₑ (not_mem_empty (mod m (succ empty)) hmem) }
   { assume heq; refine heq }
 end;
 
@@ -578,7 +578,7 @@ begin
     { assume h0;
       refine ∨ₑ (∧ₑ₁ (succ_iff (mod k (succ (succ empty))) empty) h0) _ _
       { assume he; refine ∨ᵢ₁ he }
-      { assume habs; refine ⊥ₑ (emptyE (mod k (succ (succ empty))) habs) } }
+      { assume habs; refine ⊥ₑ (not_mem_empty (mod k (succ (succ empty))) habs) } }
   };
   have hbmem : π (b ∈ succ (succ empty))
     { refine ltD b (succ (succ empty)) hb };
@@ -588,7 +588,7 @@ begin
     { assume h0;
       refine ∨ₑ (∧ₑ₁ (succ_iff b empty) h0) _ _
       { assume he; refine ∨ᵢ₁ he }
-      { assume habs; refine ⊥ₑ (emptyE b habs) } }
+      { assume habs; refine ⊥ₑ (not_mem_empty b habs) } }
   };
   refine ∨ₑ hbcases _ _
   { assume hb0; rewrite hb0;
@@ -620,7 +620,7 @@ begin
     { assume h0;
       refine ∨ₑ (∧ₑ₁ (succ_iff (mod m (succ (succ empty))) empty) h0) _ _
       { assume he; refine ∨ᵢ₁ he }
-      { assume habs; refine ⊥ₑ (emptyE (mod m (succ (succ empty))) habs) } }
+      { assume habs; refine ⊥ₑ (not_mem_empty (mod m (succ (succ empty))) habs) } }
   };
   have h1ne2 : π (¬ (succ empty = succ (succ empty)))
     { assume he;
@@ -988,7 +988,7 @@ begin
             (nat_into_Ord (natify k) (natify_in_nat k)) hn0lt };
       have hk0 : π (natify k = empty) {
         refine ∨ₑ (leE (natify k) empty hle0) _ _
-        { assume hmem; refine ⊥ₑ (emptyE (natify k) hmem) }
+        { assume hmem; refine ⊥ₑ (not_mem_empty (natify k) hmem) }
         { assume heq; refine heq } };
       rewrite left (mult_natify2 m k);
       rewrite left (mult_natify2 n k);
@@ -1287,7 +1287,7 @@ begin
       have hn0 : π (natify n = empty) {
         refine ∨ₑ (∧ₑ₁ (succ_iff (natify n) empty) hlt1) _ _
         { assume he; refine he }
-        { assume habs; refine ⊥ₑ (emptyE (natify n) habs) } };
+        { assume habs; refine ⊥ₑ (not_mem_empty (natify n) habs) } };
       refine ⊥ₑ _;
       have h2 : π (m = mult m (natify n))
         { refine eq_trans h (eq_sym (mult_natify2 m n)) };
@@ -1412,7 +1412,7 @@ begin
     { assume h; refine le_eqI x empty h Ord_0 }
     { assume h;
       refine ∨ₑ (leE x empty h) _ _
-      { assume hmem; refine ⊥ₑ (emptyE x hmem) }
+      { assume hmem; refine ⊥ₑ (not_mem_empty x hmem) }
       { assume heq; refine heq } } }
   { assume y hy;
     rewrite (diff_0_eq_0 (succ y));

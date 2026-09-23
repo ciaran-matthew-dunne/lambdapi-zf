@@ -472,7 +472,7 @@ begin
       refine ∨ₑ (∧ₑ₁ (succ_iff a empty) ha1) _ _
       { assume h0; rewrite h0; rewrite left Inl_def;
         refine InlI b A A (∧ₑ₁ hb) }
-      { assume hae; refine ⊥ₑ (emptyE a hae) } } }
+      { assume hae; refine ⊥ₑ (not_mem_empty a hae) } } }
 end;
 
 // sum_empty: 0 + 0 = 0
@@ -482,8 +482,8 @@ begin
   refine equals0I (sum empty empty) _;
   assume y hy;
   refine sumE y empty empty ⊥ hy _ _
-  { assume x hx heq; refine emptyE x hx }
-  { assume x hx heq; refine emptyE x hx }
+  { assume x hx heq; refine not_mem_empty x hx }
+  { assume x hx heq; refine not_mem_empty x hx }
 end;
 
 // ===========================================================================

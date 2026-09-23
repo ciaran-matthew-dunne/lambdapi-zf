@@ -129,7 +129,7 @@ begin
     have hxbad : π (x ∈ Collect A (λ x, ¬ P x)) {
       refine CollectI x A (λ x, ¬ P x) hxA hnPx
     };
-    refine emptyE x _;
+    refine not_mem_empty x _;
     rewrite left heq;
     apply hxbad
   };
@@ -1286,7 +1286,7 @@ begin
       assume y hyr;
       have hufield : π (u ∈ field r) { refine fieldI2 y u r hyr };
       have huInt : π (u ∈ Int Z (field r)) { refine IntI u Z (field r) huZ hufield };
-      refine ⊥ₑ (emptyE u (ind_eq (eq_sym hInt) (λ s, u ∈ s) huInt)) }
+      refine ⊥ₑ (not_mem_empty u (ind_eq (eq_sym hInt) (λ s, u ∈ s) huInt)) }
     { assume hIntne;
       have hZ'sub : π (Int Z (field r) ⊆ field r)
         { assume w hw; refine IntD2 w Z (field r) hw };
@@ -1338,7 +1338,7 @@ begin
       have huA : π (u ∈ A)
         { refine ind_eq (eq_sym (snd_conv y u)) (λ w, w ∈ A)
             (snd_type (Pair y u) A (λ _, A) hSig) };
-      refine emptyE u (ind_eq (eq_sym hInt) (λ s, u ∈ s) (IntI u Z A huZ huA)) }
+      refine not_mem_empty u (ind_eq (eq_sym hInt) (λ s, u ∈ s) (IntI u Z A huZ huA)) }
     { assume hIntne;
       have hsub : π (Int Z A ⊆ A) { assume w hw; refine IntD2 w Z A hw };
       have hmin : π (Bex (Int Z A) (λ x, Ball (Int Z A) (λ y, Pair y x ∉ r)))

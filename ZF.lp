@@ -149,7 +149,7 @@ begin
   assume z;
   apply ∧ᵢ
   { assume hz;
-    refine ∃ₑ (UnionE z (RepFun omega (λ n, iterates F n x)) hz) _;
+    refine ∃ₑ (UnionE_bex z (RepFun omega (λ n, iterates F n x)) hz) _;
     assume S hS;
     refine ∃ₑ (∧ₑ₁ (RepFun_iff S omega (λ n, iterates F n x)) (∧ₑ₁ hS)) _;
     assume n hn;

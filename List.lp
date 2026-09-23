@@ -79,7 +79,7 @@ begin
   have hyU : π (y ∈ Union (RepFun omega (λ j, Vfrom A j)))
     { refine ind_eq (eq_sym heq) (λ w, y ∈ w) hy };
   have hxbex : π (Bex (RepFun omega (λ j, Vfrom A j)) (λ S, x ∈ S))
-    { refine UnionE x (RepFun omega (λ j, Vfrom A j)) hxU };
+    { refine UnionE_bex x (RepFun omega (λ j, Vfrom A j)) hxU };
   refine ∃ₑ hxbex _; assume S hS;
   have hSbex : π (Bex omega (λ j, S = Vfrom A j))
     { refine ∧ₑ₁ (RepFun_iff S omega (λ j, Vfrom A j)) (∧ₑ₁ hS) };
@@ -87,7 +87,7 @@ begin
   have hxi : π (x ∈ Vfrom A i)
     { refine ind_eq (eq_sym (∧ₑ₂ hi)) (λ w, x ∈ w) (∧ₑ₂ hS) };
   have hybex : π (Bex (RepFun omega (λ j, Vfrom A j)) (λ S2, y ∈ S2))
-    { refine UnionE y (RepFun omega (λ j, Vfrom A j)) hyU };
+    { refine UnionE_bex y (RepFun omega (λ j, Vfrom A j)) hyU };
   refine ∃ₑ hybex _; assume T hT;
   have hTbex : π (Bex omega (λ j, T = Vfrom A j))
     { refine ∧ₑ₁ (RepFun_iff T omega (λ j, Vfrom A j)) (∧ₑ₁ hT) };
@@ -427,7 +427,7 @@ begin
   { assume l hl;
     refine list_induct l empty (λ w, w ∈ singleton Nil) hl (singletonI Nil) _;
     assume x y hx hy hIH;
-    refine ⊥ₑ (emptyE x hx) }
+    refine ⊥ₑ (not_mem_empty x hx) }
   { assume l hl;
     refine ind_eq (singletonD l Nil hl) (λ w, w ∈ list empty) (list_0I empty) }
 end;
@@ -1093,7 +1093,7 @@ begin
       { assume i2 hi2;
         have hie : π (i2 ∈ empty)
           { refine ind_eq (eq_sym length_Nil) (λ w, i2 ∈ w) hi2 };
-        refine ⊥ₑ (emptyE i2 hie) }
+        refine ⊥ₑ (not_mem_empty i2 hie) }
       { assume a y ha hy hIH i2 hi2;
         have hly : π (length y ∈ omega) { refine length_type y A hy };
         have hi2s : π (i2 ∈ succ (length y))
@@ -2533,7 +2533,7 @@ begin
   assume A b x hnx;
   refine apply_0 x (Lambda A b) _;
   assume hd;
-  refine ∃ₑ (domainE x (Lambda A b) hd) _; assume y hy;
+  refine ∃ₑ (domainE_ex x (Lambda A b) hd) _; assume y hy;
   have hmem : π (Pair x y ∈ RepFun A (λ x2, Pair x2 (b x2)))
     { refine ind_eq (eq_sym (Lambda_def A b)) (λ w, Pair x y ∈ w) hy };
   refine ∃ₑ (∧ₑ₁ (RepFun_iff (Pair x y) A (λ x2, Pair x2 (b x2))) hmem) _; assume x2 hx2;
@@ -4444,7 +4444,7 @@ begin
     rewrite (filter_Cons (λ p, snd p ∈ empty) x l);
     simplify rule off;
     rewrite (if_not_P (snd x ∈ empty) (Cons x (filter (λ p, snd p ∈ empty) l))
-      (filter (λ p, snd p ∈ empty) l) (emptyE (snd x)));
+      (filter (λ p, snd p ∈ empty) l) (not_mem_empty (snd x)));
     refine hIH }
 end;
 

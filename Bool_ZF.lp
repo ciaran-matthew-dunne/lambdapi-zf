@@ -75,7 +75,7 @@ begin
   { assume hx;
     refine ∨ₑ (∧ₑ₁ (succ_iff x empty) hx) _ _
     { assume hx0; rewrite hx0; refine singletonI empty }
-    { assume hxe; refine ⊥ₑ (emptyE x hxe) } }
+    { assume hxe; refine ⊥ₑ (not_mem_empty x hxe) } }
 end;
 
 // bool membership: x ∈ bool ⟷ x = 0 ∨ x = 1   (port-internal)

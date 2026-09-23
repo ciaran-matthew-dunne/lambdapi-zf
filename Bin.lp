@@ -1946,7 +1946,7 @@ begin
     { assume hl;
       have hm0 : π (m ∈ empty)
         { refine ind_eq (eq_sym hn0) (λ u, m ∈ u) (ltD m (nat_of z) hl) };
-      refine ⊥ₑ (emptyE m hm0) }
+      refine ⊥ₑ (not_mem_empty m hm0) }
     { assume hr;
       have hmlt : π (zless (int_of m) Int0)
         { refine zless_zle_trans (int_of m) z Int0 hr (zless_imp_zle z Int0 hzlt) };
@@ -2016,7 +2016,7 @@ begin
     have hnz0 : π (nat_of z = empty) { refine nat_le_int0 z hzle };
     refine ∧ᵢ _ _
     { assume hl;
-      refine ⊥ₑ (emptyE (nat_of w)
+      refine ⊥ₑ (not_mem_empty (nat_of w)
         (ind_eq (eq_sym hnz0) (λ u, nat_of w ∈ u)
           (ltD (nat_of w) (nat_of z) hl))) }
     { assume hc; refine ⊥ₑ (hn (∧ₑ₁ hc)) } }

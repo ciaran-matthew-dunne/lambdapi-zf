@@ -817,13 +817,20 @@ begin
   refine ∧ₑ₂ (Union_iff x C) (∃ᵢ B (∧ᵢ hBC hxB))
 end;
 
-// NOTE: Isabelle's UnionE is an elimination rule; this Bex-valued form is the
-// port's historical shape (statement-shape pass pending).
-opaque symbol UnionE (x C : τ ι) :
+// Port helper: Union membership as a bounded existential.
+opaque symbol UnionE_bex (x C : τ ι) :
   π (x ∈ Union C) → π (Bex C (λ B, x ∈ B)) ≔
 begin
   assume x C h;
   refine ∧ₑ₁ (Union_iff x C) h
+end;
+
+opaque symbol UnionE (A C : τ ι) (R : Prop) :
+  π (A ∈ Union C) → (Π (B : τ ι), π (A ∈ B) → π (B ∈ C) → π R) → π R ≔
+begin
+  assume A C R hA hR;
+  refine ∃ₑ (UnionE_bex A C hA) _;
+  assume B hB; refine hR B (∧ₑ₂ hB) (∧ₑ₁ hB)
 end;
 
 // ===========================================================================
@@ -836,7 +843,7 @@ begin
   assume b A B;
   apply ∧ᵢ
   { assume hb;
-    refine ∃ₑ (UnionE b (RepFun A B) hb) _;
+    refine ∃ₑ (UnionE_bex b (RepFun A B) hb) _;
     assume D hD;
     refine RepFunE D A B (Bex A (λ x, b ∈ B x)) (∧ₑ₁ hD) _;
     assume x hx hDx;
@@ -892,11 +899,11 @@ begin
   refine CollectD2 a empty (λ _, ⊥) (ind_eq hE (λ s, a ∈ s) ha)
 end;
 
-// NOTE: Isabelle's emptyE is `a ∈ 0 ⟹ R` (not_mem_empty [THEN notE]); this
-// port shape equals not_mem_empty (statement-shape pass pending).
-opaque symbol emptyE (x : τ ι) : π (x ∉ empty) ≔
+// lemmas emptyE [elim!] = not_mem_empty [THEN notE]
+opaque symbol emptyE (a : τ ι) (R : Prop) : π (a ∈ empty) → π R ≔
 begin
-  assume x; refine not_mem_empty x
+  assume a R ha;
+  refine ⊥ₑ (not_mem_empty a ha)
 end;
 
 opaque symbol empty_subsetI (A : τ ι) : π (empty ⊆ A) ≔
@@ -976,7 +983,7 @@ begin
   { assume hA;
     have hU : π (A ∈ Union C) { refine CollectD1 A (Union C) (λ x, Ball C (λ y, x ∈ y)) hA };
     refine ∧ᵢ (CollectD2 A (Union C) (λ x, Ball C (λ y, x ∈ y)) hA) _;
-    refine ∃ₑ (UnionE A C hU) _;
+    refine ∃ₑ (UnionE_bex A C hU) _;
     assume B hB; refine not_emptyI B C (∧ₑ₁ hB) }
   { assume h;
     refine not_emptyE C (A ∈ Collect (Union C) (λ x, Ball C (λ y, x ∈ y))) (∧ₑ₂ h) _;

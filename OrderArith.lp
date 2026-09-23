@@ -767,7 +767,7 @@ begin
       rewrite h1;
       have hynA : π (¬ (y ∈ A))
         { assume hyA;
-          refine emptyE y (ind_eq (eq_sym hdisj) (λ t, y ∈ t) (IntI y A B hyA hyB)) };
+          refine not_mem_empty y (ind_eq (eq_sym hdisj) (λ t, y ∈ t) (IntI y A B hyA hyB)) };
       rewrite (if_not_P (y ∈ A) (Inl y) (Inr y) hynA);
       reflexivity } }
   { // c (d w) = w on A∪B
@@ -2474,7 +2474,7 @@ begin
     refine ind_eq hzeq (λ w, w ∈ converse (rvimage A f r)) hconv2 }
   { // converse(rvimage(A,f,r)) ⊆ rvimage(A,f,converse r)
     assume hz;
-    refine ∃ₑ (converseE z (rvimage A f r) hz) _; assume x hx;
+    refine ∃ₑ (converseE_ex z (rvimage A f r) hz) _; assume x hx;
     refine ∃ₑ hx _; assume y hy;
     have hzeq : π (z = Pair x y) { refine ∧ₑ₁ hy };
     have hyx_rv : π (Pair y x ∈ rvimage A f r) { refine ∧ₑ₂ hy };
@@ -2589,7 +2589,7 @@ begin
     refine ∨ᵢ₁ _;
     refine equals0I Q _;
     assume x hxQ;
-    refine emptyE (fapply f x) _;
+    refine not_mem_empty (fapply f x) _;
     rewrite left hIempty;
     refine RepFunI x Q (λ x, fapply f x) hxQ }
   { assume hex;
@@ -2624,7 +2624,7 @@ begin
     assume heq;
     refine not_emptyE Z _ hZne _;
     assume z hzZ;
-    refine emptyE (fapply f z) _;
+    refine not_mem_empty (fapply f z) _;
     rewrite left heq;
     refine RepFunI z Z (λ z, fapply f z) hzZ };
   // wf_on[B](r) gives an r-minimal element of the image, which is f`x0 for some x0∈Z.
@@ -2844,7 +2844,7 @@ begin
   refine ∨ₑ hdisj _ _
   { // x ∈ domain r: some ⟨x,z⟩∈r, so wfrank r x < wfrank r z with z∈range r.
     assume hxdom;
-    have hex : π (`∃ z, Pair x z ∈ r) { refine domainE x r hxdom };
+    have hex : π (`∃ z, Pair x z ∈ r) { refine domainE_ex x r hxdom };
     refine ∃ₑ hex _; assume z hz;
     have hzrange : π (z ∈ range r) { refine rangeI x z r hz };
     have hlt : π (lt (wfrank r x) (wfrank r z)) { refine wfrank_lt r x z hwf hz };
@@ -2972,7 +2972,7 @@ begin
       have hyB : π (y ∈ B)
         { refine ind_eq (eq_sym (snd_conv z y)) (λ w, w ∈ B)
             (snd_type (Pair z y) A (λ _, B) hzr) };
-      refine emptyE y (ind_eq (eq_sym hdisj) (λ s, y ∈ s) (IntI y A B hyA hyB)) }
+      refine not_mem_empty y (ind_eq (eq_sym hdisj) (λ s, y ∈ s) (IntI y A B hyA hyB)) }
     { // x0 has no Z-predecessor, so x0 itself is minimal.
       assume hnopre;
       refine ∃ᵢ x0 (∧ᵢ hx0Z _);
@@ -3026,7 +3026,7 @@ begin
           refine ∃ₑ hex _; assume w hw;
           have hyrange : π (y ∈ range r) { refine rangeI w y r (∧ₑ₂ hw) };
           have hydom : π (y ∈ domain s) { refine domainI y x2 s hys };
-          refine emptyE y (ind_eq (eq_sym hdisj) (λ t, y ∈ t)
+          refine not_mem_empty y (ind_eq (eq_sym hdisj) (λ t, y ∈ t)
             (IntI y (range r) (domain s) hyrange hydom)) }
         { assume hno;
           have hPy : π (`∀ (w : τ ι), Pair w y ∈ r ⇒ w ∉ Z)
@@ -3050,7 +3050,7 @@ begin
     assume x hxZ;
     refine ∃ᵢ x (∧ᵢ hxZ _);
     assume y hyr;
-    refine ⊥ₑ (emptyE (Pair y x) hyr) }
+    refine ⊥ₑ (not_mem_empty (Pair y x) hyr) }
 end;
 
 // linear0: linear(0,0)
@@ -3272,7 +3272,7 @@ begin
     { assume heq;
       refine not_emptyE Z _ hZne _;
       assume z0 hz0;
-      refine ∃ₑ (UnionE z0 (RepFun A B) (hZsub z0 hz0)) _; assume C hC;
+      refine ∃ₑ (UnionE_bex z0 (RepFun A B) (hZsub z0 hz0)) _; assume C hC;
       refine ∃ₑ (∧ₑ₁ (RepFun_iff C A B) (∧ₑ₁ hC)) _; assume a ha;
       have hz0Ba : π (z0 ∈ B a)
         { refine ind_eq (eq_sym (∧ₑ₂ ha)) (λ w, z0 ∈ w) (∧ₑ₂ hC) };
@@ -3471,7 +3471,7 @@ begin
   assume A B f hf;
   refine PowI (Union (RepFun A (λ x, RepFun (fapply f x) (λ y, Pair x y)))) (Sigma A B) _;
   assume w hw;
-  refine ∃ₑ (UnionE w (RepFun A (λ x, RepFun (fapply f x) (λ y, Pair x y))) hw) _;
+  refine ∃ₑ (UnionE_bex w (RepFun A (λ x, RepFun (fapply f x) (λ y, Pair x y))) hw) _;
   assume S hS;
   refine ∃ₑ (∧ₑ₁ (RepFun_iff S A (λ x, RepFun (fapply f x) (λ y, Pair x y))) (∧ₑ₁ hS)) _;
   assume x hx;
@@ -3522,7 +3522,7 @@ begin
     assume w;
     apply ∧ᵢ
     { assume hw;
-      refine ∃ₑ (UnionE w (RepFun A (λ x, RepFun
+      refine ∃ₑ (UnionE_bex w (RepFun A (λ x, RepFun
           (fapply (Lambda A (λ x2, rel_image_sing r x2)) x) (λ y, Pair x y))) hw) _;
       assume S hS;
       refine ∃ₑ (∧ₑ₁ (RepFun_iff S A (λ x, RepFun
@@ -3596,7 +3596,7 @@ begin
           have hpD : π (Pair x y ∈ Union (RepFun A (λ x3, RepFun (fapply f x3) (λ y2, Pair x3 y2))))
             { refine rel_image_singD x y
                 (Union (RepFun A (λ x3, RepFun (fapply f x3) (λ y2, Pair x3 y2)))) hy };
-          refine ∃ₑ (UnionE (Pair x y)
+          refine ∃ₑ (UnionE_bex (Pair x y)
               (RepFun A (λ x3, RepFun (fapply f x3) (λ y2, Pair x3 y2))) hpD) _;
           assume S hS;
           refine ∃ₑ (∧ₑ₁ (RepFun_iff S A (λ x3, RepFun (fapply f x3) (λ y2, Pair x3 y2)))

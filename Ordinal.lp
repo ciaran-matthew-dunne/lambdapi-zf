@@ -94,10 +94,10 @@ begin
   { // Transset(empty): vacuously true
     rewrite Transset_def;
     assume x hx;
-    refine ⊥ₑ (emptyE x hx) }
+    refine ⊥ₑ (not_mem_empty x hx) }
   { // Ball empty (λ x, Transset x): vacuously true
     assume x hx;
-    refine ⊥ₑ (emptyE x hx) }
+    refine ⊥ₑ (not_mem_empty x hx) }
 end;
 
 // Members of ordinals are ordinals
@@ -208,7 +208,7 @@ begin
     rewrite Transset_def;
     assume x hxU;
     // x ∈ Union(A) means ∃B ∈ A. x ∈ B
-    have hbex : π (Bex A (λ B, x ∈ B)) { refine UnionE x A hxU };
+    have hbex : π (Bex A (λ B, x ∈ B)) { refine UnionE_bex x A hxU };
     // Need: x ⊆ Union(A), i.e., ∀z ∈ x. z ∈ Union(A)
     assume z hzx;
     refine ∃ₑ hbex _;
@@ -224,7 +224,7 @@ begin
     refine UnionI z B A hzB hBA }
   { // Ball(Union A, Transset): ∀x ∈ Union(A). Transset(x)
     assume x hxU;
-    have hbex : π (Bex A (λ B, x ∈ B)) { refine UnionE x A hxU };
+    have hbex : π (Bex A (λ B, x ∈ B)) { refine UnionE_bex x A hxU };
     refine ∃ₑ hbex _;
     assume B hB;
     have hBA : π (B ∈ A) { refine ∧ₑ₁ hB };
@@ -258,7 +258,7 @@ begin
     // z ∈ Inter(A) means z ∈ Union(A) ∧ ∀y∈A. z∈y
     refine CollectI z (Union A) (λ w, Ball A (λ y, w ∈ y)) _ _
     { // z ∈ Union(A): pick any B ∈ A, x ∈ B, Transset(B) gives x ⊆ B, so z ∈ B
-      have hbex : π (Bex A (λ B, x ∈ B)) { refine UnionE x A hxU };
+      have hbex : π (Bex A (λ B, x ∈ B)) { refine UnionE_bex x A hxU };
       refine ∃ₑ hbex _;
       assume B hB;
       have hBA : π (B ∈ A) { refine ∧ₑ₁ hB };
@@ -279,7 +279,7 @@ begin
     assume x hxI;
     have hxU : π (x ∈ Union A) { refine CollectD1 x (Union A) (λ w, Ball A (λ y, w ∈ y)) hxI };
     // x ∈ Union(A) means ∃B∈A. x∈B. Pick B. Ord(B) gives Transset(x).
-    have hbex : π (Bex A (λ B, x ∈ B)) { refine UnionE x A hxU };
+    have hbex : π (Bex A (λ B, x ∈ B)) { refine UnionE_bex x A hxU };
     refine ∃ₑ hbex _;
     assume B hB;
     have hBA : π (B ∈ A) { refine ∧ₑ₁ hB };
@@ -320,7 +320,7 @@ begin
   refine ∨ₑ hfound _ _
   { // S = empty: contradiction since i ∈ S
     assume heq;
-    refine emptyE i _;
+    refine not_mem_empty i _;
     rewrite left heq;
     apply hiS }
   { // ∃x₀∈S. ∀y∈x₀. y∉S
@@ -439,7 +439,7 @@ opaque symbol Transset_0 : π (Transset empty) ≔
 begin
   rewrite Transset_def;
   assume x hx;
-  refine ⊥ₑ (emptyE x hx)
+  refine ⊥ₑ (not_mem_empty x hx)
 end;
 
 // Transset(i) → Transset(succ(i))
@@ -506,7 +506,7 @@ begin
   assume A hAll;
   rewrite Transset_def;
   assume x hxU;
-  have hbex : π (Bex A (λ B, x ∈ B)) { refine UnionE x A hxU };
+  have hbex : π (Bex A (λ B, x ∈ B)) { refine UnionE_bex x A hxU };
   assume z hzx;
   refine ∃ₑ hbex _;
   assume B hB;
@@ -524,7 +524,7 @@ opaque symbol Transset_iff_Union_subset_fwd (A : τ ι) :
 begin
   assume A hTA;
   assume x hxU;
-  have hbex : π (Bex A (λ B, x ∈ B)) { refine UnionE x A hxU };
+  have hbex : π (Bex A (λ B, x ∈ B)) { refine UnionE_bex x A hxU };
   refine ∃ₑ hbex _;
   assume B hB;
   have hBA : π (B ∈ A) { refine ∧ₑ₁ hB };
@@ -729,7 +729,7 @@ end;
 opaque symbol not_lt0 (i : τ ι) : π (¬ (lt i empty)) ≔
 begin
   assume i h;
-  refine emptyE i (ltD i empty h)
+  refine not_mem_empty i (ltD i empty h)
 end;
 
 // lt_Ord: lt(i, j) → Ord(i)   (Ord j is derivable from lt i j, not a premise)
@@ -872,7 +872,7 @@ begin
     { assume hd;
       refine ∨ₑ hd _ _
       { assume heq; refine le_eqI empty i heq hOi }
-      { assume h; refine ⊥ₑ (emptyE i h) } } }
+      { assume h; refine ⊥ₑ (not_mem_empty i h) } } }
 end;
 
 // Ord_0_lt: Ord(i) → i ≠ 0 → lt(0, i)
@@ -1107,7 +1107,7 @@ begin
   have h0i : π (empty ∈ i) { refine ltD empty i (Limit_has_0 i hL) };
   assume heq;
   have h0_in_0 : π (empty ∈ empty) { refine ind_eq (eq_sym heq) (λ w, empty ∈ w) h0i };
-  refine emptyE empty h0_in_0
+  refine not_mem_empty empty h0_in_0
 end;
 
 // Limit_has_succ: Limit(i) → j ∈ i → succ(j) ∈ i
@@ -1239,7 +1239,7 @@ begin
   // Then z ∈ y and y ∈ A, so z ∈ ⋃A.
   rewrite Transset_def;
   assume y hyU;
-  have hbex : π (Bex A (λ B, y ∈ B)) { refine UnionE y A hyU };
+  have hbex : π (Bex A (λ B, y ∈ B)) { refine UnionE_bex y A hyU };
   assume z hzy;
   refine ∃ₑ hbex _;
   assume B hB;
@@ -1270,7 +1270,7 @@ begin
   { // z ∈ Union(A): take any B ∈ A. x ∈ B, Transset(B) → x ⊆ B → z ∈ B. B ∈ A → z ∈ ⋃A.
     have hxU : π (x ∈ Union A)
       { refine CollectD1 x (Union A) (λ w, Ball A (λ y, w ∈ y)) hxI };
-    have hbex : π (Bex A (λ B, x ∈ B)) { refine UnionE x A hxU };
+    have hbex : π (Bex A (λ B, x ∈ B)) { refine UnionE_bex x A hxU };
     refine ∃ₑ hbex _;
     assume B hB;
     have hBA : π (B ∈ A) { refine ∧ₑ₁ hB };
@@ -1420,7 +1420,7 @@ begin
   have h0i2 : π (empty ∈ i) { refine ltD empty i h0i };
   have hsym : π (empty = i) { refine eq_sym heq };
   have h : π (empty ∈ empty) { refine ind_eq hsym (λ w, empty ∈ w) h0i2 };
-  refine emptyE empty h
+  refine not_mem_empty empty h
 end;
 
 // Ord_0_lt_iff: Ord(i) ⟹ i ≠ 0 ⟷ 0 < i
@@ -1463,7 +1463,7 @@ begin
   refine subset_antisym (Union (succ i)) i _ _
   { // ⋃(succ(i)) ⊆ i
     assume x hxU;
-    have hbex : π (Bex (succ i) (λ B, x ∈ B)) { refine UnionE x (succ i) hxU };
+    have hbex : π (Bex (succ i) (λ B, x ∈ B)) { refine UnionE_bex x (succ i) hxU };
     refine ∃ₑ hbex _;
     assume B hB;
     have hBsi : π (B ∈ succ i) { refine ∧ₑ₁ hB };
@@ -1501,7 +1501,7 @@ begin
   { // (⋃y∈i. succ(y)) ⊆ i
     assume x hxU;
     have hbex : π (Bex (RepFun i (λ y, succ y)) (λ B, x ∈ B))
-      { refine UnionE x (RepFun i (λ y, succ y)) hxU };
+      { refine UnionE_bex x (RepFun i (λ y, succ y)) hxU };
     refine ∃ₑ hbex _;
     assume B hB;
     have hBR : π (B ∈ RepFun i (λ y, succ y)) { refine ∧ₑ₁ hB };
@@ -1550,7 +1550,7 @@ opaque symbol zero_not_Limit : π (¬ (Limit empty)) ≔
 begin
   assume hL;
   have h0 : π (empty ∈ empty) { refine ltD empty empty (Limit_has_0 empty hL) };
-  refine emptyE empty h0
+  refine not_mem_empty empty h0
 end;
 
 // Limit_has_1: Limit(i) → lt(succ(empty), i)
@@ -1609,7 +1609,7 @@ opaque symbol le0D (i : τ ι) :
 begin
   assume i hle;
   refine ∨ₑ (leE i empty hle) _ _
-  { assume h; refine ⊥ₑ (emptyE i h) }
+  { assume h; refine ⊥ₑ (not_mem_empty i h) }
   { assume heq; apply heq }
 end;
 
@@ -1674,7 +1674,7 @@ begin
   refine subset_antisym (Union (succ A)) A _ _
   { // ⋃(succ(A)) ⊆ A
     assume x hxU;
-    have hbex : π (Bex (succ A) (λ B, x ∈ B)) { refine UnionE x (succ A) hxU };
+    have hbex : π (Bex (succ A) (λ B, x ∈ B)) { refine UnionE_bex x (succ A) hxU };
     refine ∃ₑ hbex _;
     assume B hB;
     have hBsA : π (B ∈ succ A) { refine ∧ₑ₁ hB };
@@ -1874,7 +1874,7 @@ private opaque symbol Union_least_h (A C : τ ι) :
   (Π x : τ ι, π (x ∈ A) → π (x ⊆ C)) → π (Union A ⊆ C) ≔
 begin
   assume A C h z hz;
-  refine ∃ₑ (UnionE z A hz) _;
+  refine ∃ₑ (UnionE_bex z A hz) _;
   assume B hB;
   refine h B (∧ₑ₁ hB) z (∧ₑ₂ hB)
 end;
@@ -2104,7 +2104,7 @@ begin
   assume z hz;
   refine ∃ₑ (SigmaD z empty (λ _, empty) (Memrel_type empty z hz)) _;
   assume x hx;
-  refine emptyE x (∧ₑ₁ hx)
+  refine not_mem_empty x (∧ₑ₁ hx)
 end;
 
 // Memrel_1: Memrel(1) = 0
@@ -2122,8 +2122,8 @@ begin
         (ind_eq (eq_sym hzeq) (λ w, w ∈ Memrel (succ empty)) hz) };
   refine ∨ₑ (∧ₑ₁ (succ_iff y empty) (∧ₑ₁ hy)) _ _
   { assume hy0;
-    refine emptyE x (ind_eq (eq_sym hy0) (λ w, x ∈ w) (∧ₑ₂ (∧ₑ₂ hm))) }
-  { assume hy0; refine emptyE y hy0 }
+    refine not_mem_empty x (ind_eq (eq_sym hy0) (λ w, x ∈ w) (∧ₑ₂ (∧ₑ₂ hm))) }
+  { assume hy0; refine not_mem_empty y hy0 }
 end;
 
 // relation_Memrel: relation(Memrel(A))
@@ -2563,7 +2563,7 @@ begin
   assume A j hA;
   apply ∧ᵢ
   { assume h;
-    refine ∃ₑ (UnionE j A (ltD j (Union A) h)) _;
+    refine ∃ₑ (UnionE_bex j A (ltD j (Union A) h)) _;
     assume B hB;
     refine ∃ᵢ B (∧ᵢ (∧ₑ₁ hB) (ltI j B (∧ₑ₂ hB) (hA B (∧ₑ₁ hB)))) }
   { assume h;
@@ -2762,9 +2762,9 @@ begin
   refine ∨ₑ (Ord_set_cases X hX) _ _
   { assume hX0;
     have hjU : π (j ∈ Union X) { refine ind_eq hU (λ w, j ∈ w) (succI1 j) };
-    refine ∃ₑ (UnionE j X hjU) _;
+    refine ∃ₑ (UnionE_bex j X hjU) _;
     assume B hB;
-    refine ⊥ₑ (emptyE B (ind_eq (eq_sym hX0) (λ w, B ∈ w) (∧ₑ₁ hB))) }
+    refine ⊥ₑ (not_mem_empty B (ind_eq (eq_sym hX0) (λ w, B ∈ w) (∧ₑ₁ hB))) }
   { assume h;
     refine ∨ₑ h _ _
     { assume hUX; refine ind_eq (eq_sym hU) (λ w, w ∈ X) hUX }
@@ -2786,7 +2786,7 @@ begin
     refine ne_empty (Union I) empty
       (UnionI empty i I (ltD empty i (Limit_has_0 i (hL i hi))) hi) }
   { assume y hy;
-    refine ∃ₑ (UnionE y I hy) _;
+    refine ∃ₑ (UnionE_bex y I hy) _;
     assume B hB;
     refine UnionI (succ y) B I (Limit_has_succ B y (hL B (∧ₑ₁ hB)) (∧ₑ₂ hB)) (∧ₑ₁ hB) }
 end;

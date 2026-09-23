@@ -30,7 +30,7 @@ begin
   refine λ h h1 h2, ∨ₑ (∧ₑ₁ (cons_iff a b A) h) h1 h2
 end;
 
-// ZF_Base.thy UnionE:  ⟦A ∈ ⋃(C); ⋀B.⟦A ∈ B; B ∈ C⟧ ⟹ R⟧ ⟹ R
+// ZF_Base.thy UnionE_bex:  ⟦A ∈ ⋃(C); ⋀B.⟦A ∈ B; B ∈ C⟧ ⟹ R⟧ ⟹ R
 private opaque symbol UnionE_h (A C : τ ι) (R : Prop) :
   π (A ∈ Union C) → (Π (B : τ ι), π (A ∈ B) → π (B ∈ C) → π R) → π R ≔
 begin
@@ -158,10 +158,10 @@ begin
   rewrite (∧ₑ₂ hy); rewrite hax; rewrite hby; reflexivity
 end;
 
-// NOTE: Isabelle's converseE is an elimination rule; this ∃-valued form is
+// NOTE: Isabelle's converseE_ex is an elimination rule; this ∃-valued form is
 // the port's historical shape (used by many modules).  The Isabelle-shaped
 // rule is the private converseE_h below.
-opaque symbol converseE (z r : τ ι) :
+opaque symbol converseE_ex (z r : τ ι) :
   π (z ∈ converse r) →
   π (`∃ (x : τ ι), `∃ (y : τ ι), z = Pair x y ∧ Pair y x ∈ r) ≔
 begin
@@ -175,20 +175,30 @@ begin
   refine ∃ᵢ y (∃ᵢ x (∧ᵢ (∧ₑ₂ hy) (ind_eq (eq_sym (∧ₑ₁ hy)) (λ s, s ∈ r) hw)))
 end;
 
-// Isabelle converseE:  ⟦yx ∈ converse(r); ⋀x y.⟦yx=⟨y,x⟩; ⟨x,y⟩∈r⟧ ⟹ P⟧ ⟹ P
+opaque symbol converseE (yx r : τ ι) (P : Prop) :
+  π (yx ∈ converse r) →
+  (Π (x y : τ ι), π (yx = Pair y x) → π (Pair x y ∈ r) → π P) → π P ≔
+begin
+  assume yx r P h hP;
+  refine ∃ₑ (converseE_ex yx r h) _; assume y hy;
+  refine ∃ₑ hy _; assume x hx;
+  refine hP x y (∧ₑ₁ hx) (∧ₑ₂ hx)
+end;
+
+// Isabelle converseE_ex:  ⟦yx ∈ converse(r); ⋀x y.⟦yx=⟨y,x⟩; ⟨x,y⟩∈r⟧ ⟹ P⟧ ⟹ P
 private opaque symbol converseE_h (yx r : τ ι) (P : Prop) :
   π (yx ∈ converse r) →
   (Π (x y : τ ι), π (yx = Pair y x) → π (Pair x y ∈ r) → π P) → π P ≔
 begin
   assume yx r P;
-  refine λ h k, ∃ₑ (converseE yx r h) (λ y hy, ∃ₑ hy (λ x hx, k x y (∧ₑ₁ hx) (∧ₑ₂ hx)))
+  refine λ h k, ∃ₑ (converseE_ex yx r h) (λ y hy, ∃ₑ hy (λ x hx, k x y (∧ₑ₁ hx) (∧ₑ₂ hx)))
 end;
 
 opaque symbol converseD (a b r : τ ι) :
   π (Pair a b ∈ converse r) → π (Pair b a ∈ r) ≔
 begin
   assume a b r h;
-  refine ∃ₑ (converseE (Pair a b) r h) _; assume x hx;
+  refine ∃ₑ (converseE_ex (Pair a b) r h) _; assume x hx;
   refine ∃ₑ hx _; assume y hy;
   have hax : π (a = x) { refine Pair_inject1 a b x y (∧ₑ₁ hy) };
   have hby : π (b = y) { refine Pair_inject2 a b x y (∧ₑ₁ hy) };
@@ -229,7 +239,7 @@ end;
 opaque symbol converse_empty : π (converse empty = empty) ≔
 begin
   refine equals0I (converse empty)
-      (λ z hz, converseE_h z empty ⊥ hz (λ x y _ hxy, emptyE (Pair x y) hxy))
+      (λ z hz, converseE_h z empty ⊥ hz (λ x y _ hxy, not_mem_empty (Pair x y) hxy))
 end;
 
 opaque symbol converse_subset_iff (A X : τ ι) (Y : τ ι → τ ι) (B : τ ι) :
@@ -919,7 +929,7 @@ begin
   { assume h;
     have hdisj : π (x ∈ empty ∨ x ∈ A) { refine UnD x empty A h };
     refine ∨ₑ hdisj _ _
-    { assume he; refine ⊥ₑ (emptyE x he) }
+    { assume he; refine ⊥ₑ (not_mem_empty x he) }
     { assume hA; apply hA } }
   { assume h; refine UnI2 x empty A h }
 end;
@@ -935,7 +945,7 @@ begin
     have hdisj : π (x ∈ A ∨ x ∈ empty) { refine UnD x A empty h };
     refine ∨ₑ hdisj _ _
     { assume hA; apply hA }
-    { assume he; refine ⊥ₑ (emptyE x he) } }
+    { assume he; refine ⊥ₑ (not_mem_empty x he) } }
   { assume h; refine UnI1 x A empty h }
 end;
 
@@ -943,8 +953,8 @@ opaque symbol Un_empty (A B : τ ι) :
   π ((Un A B = empty) ⇔ (A = empty ∧ B = empty)) ≔
 begin
   assume A B;
-  refine ∧ᵢ (λ e, ∧ᵢ (equals0I A (λ y hy, emptyE y (ind_eq (eq_sym e) (λ w, y ∈ w) (UnI1 y A B hy))))
-                (equals0I B (λ y hy, emptyE y (ind_eq (eq_sym e) (λ w, y ∈ w) (UnI2 y A B hy)))))
+  refine ∧ᵢ (λ e, ∧ᵢ (equals0I A (λ y hy, not_mem_empty y (ind_eq (eq_sym e) (λ w, y ∈ w) (UnI1 y A B hy))))
+                (equals0I B (λ y hy, not_mem_empty y (ind_eq (eq_sym e) (λ w, y ∈ w) (UnI2 y A B hy)))))
        (λ h, ind_eq (∧ₑ₁ h) (λ w, Un w B = empty)
                (ind_eq (∧ₑ₂ h) (λ w, Un empty w = empty) (Un_absorb empty)))
 end;
@@ -1015,7 +1025,7 @@ end;
 opaque symbol empty_Diff (A : τ ι) : π (Diff empty A = empty) ≔
 begin
   assume A;
-  refine equals0I (Diff empty A) (λ y hy, emptyE y (DiffD1 y empty A hy))
+  refine equals0I (Diff empty A) (λ y hy, not_mem_empty y (DiffD1 y empty A hy))
 end;
 
 // A \ empty = A   (port name; = Diff_0)
@@ -1026,7 +1036,7 @@ begin
   assume x;
   apply ∧ᵢ
   { assume h; refine DiffD1 x A empty h }
-  { assume h; refine DiffI x A empty h (emptyE x) }
+  { assume h; refine DiffI x A empty h (not_mem_empty x) }
 end;
 
 opaque symbol Diff_0 (A : τ ι) : π (Diff A empty = A) ≔
@@ -1539,7 +1549,7 @@ end;
 opaque symbol UN_0 (A : τ ι → τ ι) : π (Union (RepFun empty A) = empty) ≔
 begin
   assume A;
-  refine equals0I (Union (RepFun empty A)) (λ y hy, UN_E y empty A ⊥ hy (λ x hx _, emptyE x hx))
+  refine equals0I (Union (RepFun empty A)) (λ y hy, UN_E y empty A ⊥ hy (λ x hx _, not_mem_empty x hx))
 end;
 
 opaque symbol UN_singleton (A : τ ι) : π (Union (RepFun A (λ x, singleton x)) = A) ≔
@@ -2189,10 +2199,10 @@ begin
     refine SigmaE_h z A' (λ _, B') _ hz _;
     assume x y hx hy e;
     refine ∨ₑ h _ _
-    { assume eA; refine ⊥ₑ (emptyE x (ind_eq (eq_sym eA) (λ w, x ∈ w) hx)) }
+    { assume eA; refine ⊥ₑ (not_mem_empty x (ind_eq (eq_sym eA) (λ w, x ∈ w) hx)) }
     { assume h2;
       refine ∨ₑ h2 _ _
-      { assume eB; refine ⊥ₑ (emptyE y (ind_eq (eq_sym eB) (λ w, y ∈ w) hy)) }
+      { assume eB; refine ⊥ₑ (not_mem_empty y (ind_eq (eq_sym eB) (λ w, y ∈ w) hy)) }
       { assume h3;
         rewrite e;
         refine SigmaI x y A (λ _, B) (∧ₑ₁ h3 x hx) (∧ₑ₂ h3 y hy) } } }
@@ -2255,22 +2265,29 @@ begin
   refine ∧ₑ₂ (domain_iff a r) (∃ᵢ b h)
 end;
 
-// NOTE: Isabelle's domainE is an elimination rule; ∃-valued port shape
+// NOTE: Isabelle's domainE_ex is an elimination rule; ∃-valued port shape
 // (used by many modules).  The Isabelle-shaped rule is the private
 // domainE_h below.
-opaque symbol domainE (a r : τ ι) :
+opaque symbol domainE_ex (a r : τ ι) :
   π (a ∈ domain r) → π (`∃ (b : τ ι), Pair a b ∈ r) ≔
 begin
   assume a r h;
   refine ∧ₑ₁ (domain_iff a r) h
 end;
 
-// Isabelle domainE:  ⟦a ∈ domain(r); ⋀y. ⟨a,y⟩∈ r ⟹ P⟧ ⟹ P
+opaque symbol domainE (a r : τ ι) (P : Prop) :
+  π (a ∈ domain r) → (Π (y : τ ι), π (Pair a y ∈ r) → π P) → π P ≔
+begin
+  assume a r P ha hP;
+  refine ∃ₑ (domainE_ex a r ha) _; assume y hy; refine hP y hy
+end;
+
+// Isabelle domainE_ex:  ⟦a ∈ domain(r); ⋀y. ⟨a,y⟩∈ r ⟹ P⟧ ⟹ P
 private opaque symbol domainE_h (a r : τ ι) (P : Prop) :
   π (a ∈ domain r) → (Π (y : τ ι), π (Pair a y ∈ r) → π P) → π P ≔
 begin
   assume a r P;
-  refine λ h k, ∃ₑ (domainE a r h) k
+  refine λ h k, ∃ₑ (domainE_ex a r h) k
 end;
 
 opaque symbol domain_subset (A : τ ι) (B : τ ι → τ ι) : π (domain (Sigma A B) ⊆ A) ≔
@@ -2291,7 +2308,7 @@ end;
 
 opaque symbol domain_0 : π (domain empty = empty) ≔
 begin
-  refine equals0I (domain empty) (λ y hy, domainE_h y empty ⊥ hy (λ z hz, emptyE (Pair y z) hz))
+  refine equals0I (domain empty) (λ y hy, domainE_h y empty ⊥ hy (λ z hz, not_mem_empty (Pair y z) hz))
 end;
 
 opaque symbol domain_cons (a b r : τ ι) :
@@ -2384,26 +2401,33 @@ begin
   refine domainI b a (converse r) (converseI a b r h)
 end;
 
-// NOTE: Isabelle's rangeE is an elimination rule; ∃-valued port shape
+// NOTE: Isabelle's rangeE_ex is an elimination rule; ∃-valued port shape
 // (used by many modules).  The Isabelle-shaped rule is the private
 // rangeE_h below.
-opaque symbol rangeE (b r : τ ι) :
+opaque symbol rangeE_ex (b r : τ ι) :
   π (b ∈ range r) → π (`∃ a : τ ι, Pair a b ∈ r) ≔
 begin
   assume b r h;
   have hd : π (b ∈ domain (converse r))
     { refine ind_eq (eq_sym (range_def r)) (λ s, b ∈ s) h };
-  refine ∃ₑ (domainE b (converse r) hd) _;
+  refine ∃ₑ (domainE_ex b (converse r) hd) _;
   assume a ha;
   refine ∃ᵢ a (converseD b a r ha)
 end;
 
-// Isabelle rangeE:  ⟦b ∈ range(r); ⋀x. ⟨x,b⟩∈ r ⟹ P⟧ ⟹ P
+opaque symbol rangeE (b r : τ ι) (P : Prop) :
+  π (b ∈ range r) → (Π (x : τ ι), π (Pair x b ∈ r) → π P) → π P ≔
+begin
+  assume b r P hb hP;
+  refine ∃ₑ (rangeE_ex b r hb) _; assume x hx; refine hP x hx
+end;
+
+// Isabelle rangeE_ex:  ⟦b ∈ range(r); ⋀x. ⟨x,b⟩∈ r ⟹ P⟧ ⟹ P
 private opaque symbol rangeE_h (b r : τ ι) (P : Prop) :
   π (b ∈ range r) → (Π (x : τ ι), π (Pair x b ∈ r) → π P) → π P ≔
 begin
   assume b r P;
-  refine λ h k, ∃ₑ (rangeE b r h) k
+  refine λ h k, ∃ₑ (rangeE_ex b r h) k
 end;
 
 opaque symbol range_subset (A B : τ ι) : π (range (cart_prod A B) ⊆ B) ≔
@@ -2424,7 +2448,7 @@ end;
 
 opaque symbol range_0 : π (range empty = empty) ≔
 begin
-  refine equals0I (range empty) (λ y hy, rangeE_h y empty ⊥ hy (λ z hz, emptyE (Pair z y) hz))
+  refine equals0I (range empty) (λ y hy, rangeE_h y empty ⊥ hy (λ z hz, not_mem_empty (Pair z y) hz))
 end;
 
 opaque symbol range_cons (a b r : τ ι) :
@@ -2581,7 +2605,7 @@ end;
 opaque symbol field_0 : π (field empty = empty) ≔
 begin
   refine equals0I (field empty) (λ y hy, fieldE y empty ⊥ hy
-      (λ x h, emptyE (Pair y x) h) (λ x h, emptyE (Pair x y) h))
+      (λ x h, not_mem_empty (Pair y x) h) (λ x h, not_mem_empty (Pair x y) h))
 end;
 
 opaque symbol field_cons (a b r : τ ι) :
@@ -2813,7 +2837,7 @@ end;
 opaque symbol image_0 (r : τ ι) : π (Image r empty = empty) ≔
 begin
   assume r;
-  refine equals0I (Image r empty) (λ y hy, imageE y r empty ⊥ hy (λ x _ hx, emptyE x hx))
+  refine equals0I (Image r empty) (λ y hy, imageE y r empty ⊥ hy (λ x _ hx, not_mem_empty x hx))
 end;
 
 opaque symbol image_Un (r A B : τ ι) :
@@ -2904,7 +2928,7 @@ end;
 opaque symbol image_0_left (A : τ ι) : π (Image empty A = empty) ≔
 begin
   assume A;
-  refine equals0I (Image empty A) (λ y hy, imageE y empty A ⊥ hy (λ x hxy _, emptyE (Pair x y) hxy))
+  refine equals0I (Image empty A) (λ y hy, imageE y empty A ⊥ hy (λ x hxy _, not_mem_empty (Pair x y) hxy))
 end;
 
 opaque symbol image_Un_left (r s A : τ ι) :
@@ -2989,7 +3013,7 @@ end;
 opaque symbol vimage_0 (r : τ ι) : π (vimage r empty = empty) ≔
 begin
   assume r;
-  refine equals0I (vimage r empty) (λ x hx, vimageE x r empty ⊥ hx (λ y _ hy, emptyE y hy))
+  refine equals0I (vimage r empty) (λ x hx, vimageE x r empty ⊥ hx (λ y _ hy, not_mem_empty y hy))
 end;
 
 opaque symbol vimage_Un (r A B : τ ι) :
@@ -3106,7 +3130,7 @@ end;
 opaque symbol vimage_0_left (A : τ ι) : π (vimage empty A = empty) ≔
 begin
   assume A;
-  refine equals0I (vimage empty A) (λ x hx, vimageE x empty A ⊥ hx (λ y hxy _, emptyE (Pair x y) hxy))
+  refine equals0I (vimage empty A) (λ x hx, vimageE x empty A ⊥ hx (λ y hxy _, not_mem_empty (Pair x y) hxy))
 end;
 
 opaque symbol vimage_Un_left (r s A : τ ι) :

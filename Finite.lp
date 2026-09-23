@@ -218,9 +218,9 @@ private opaque symbol Union_empty :
 begin
   refine equals0I (Union empty) _;
   assume u hu;
-  refine ∃ₑ (UnionE u empty hu) _;
+  refine ∃ₑ (UnionE_bex u empty hu) _;
   assume Y hY;
-  refine emptyE Y (∧ₑ₁ hY)
+  refine not_mem_empty Y (∧ₑ₁ hY)
 end;
 
 // Union(cons(a,B)) = a ∪ Union(B)
@@ -232,7 +232,7 @@ begin
   assume z;
   apply ∧ᵢ
   { assume hz;
-    refine ∃ₑ (UnionE z (cons a B) hz) _;
+    refine ∃ₑ (UnionE_bex z (cons a B) hz) _;
     assume Y hY;
     refine ∨ₑ (∧ₑ₁ (cons_iff Y a B) (∧ₑ₁ hY)) _ _
     { assume hYa;
@@ -243,7 +243,7 @@ begin
     refine ∨ₑ (UnD z a (Union B) hz) _ _
     { assume hza; refine UnionI z a (cons a B) hza (consI1 a B) }
     { assume hzU;
-      refine ∃ₑ (UnionE z B hzU) _;
+      refine ∃ₑ (UnionE_bex z B hzU) _;
       assume Y hY;
       refine UnionI z Y (cons a B) (∧ₑ₂ hY) (consI2 Y a B (∧ₑ₁ hY)) } }
 end;
@@ -254,9 +254,9 @@ private opaque symbol domain_empty :
 begin
   refine equals0I (domain empty) _;
   assume u hu;
-  refine ∃ₑ (domainE u empty hu) _;
+  refine ∃ₑ (domainE_ex u empty hu) _;
   assume v hv;
-  refine emptyE (Pair u v) hv
+  refine not_mem_empty (Pair u v) hv
 end;
 
 // domain(cons(⟨a,b⟩,r)) = cons(a, domain(r))
@@ -268,7 +268,7 @@ begin
   assume u;
   apply ∧ᵢ
   { assume hu;
-    refine ∃ₑ (domainE u (cons (Pair a b) r) hu) _;
+    refine ∃ₑ (domainE_ex u (cons (Pair a b) r) hu) _;
     assume v hv;
     refine ∨ₑ (∧ₑ₁ (cons_iff (Pair u v) (Pair a b) r) hv) _ _
     { assume heq;
@@ -281,7 +281,7 @@ begin
       refine ind_eq hua (λ w, w ∈ domain (cons (Pair a b) r))
         (domainI a b (cons (Pair a b) r) (consI1 (Pair a b) r)) }
     { assume hud;
-      refine ∃ₑ (domainE u r hud) _;
+      refine ∃ₑ (domainE_ex u r hud) _;
       assume v hv;
       refine domainI u v (cons (Pair a b) r) (consI2 (Pair u v) (Pair a b) r hv) } }
 end;
@@ -291,7 +291,7 @@ private opaque symbol domain_restrict_sub (f A : τ ι) :
   π (domain (restrict f A) ⊆ A) ≔
 begin
   assume f A u hu;
-  refine ∃ₑ (domainE u (restrict f A) hu) _;
+  refine ∃ₑ (domainE_ex u (restrict f A) hu) _;
   assume v hv;
   have hbex : π (Bex A (λ w, `∃ (t : τ ι), Pair u v = Pair w t))
     { refine ∧ₑ₂ (restrictE (Pair u v) f A hv) };
@@ -313,7 +313,7 @@ begin
   assume p hp;
   refine ∃ₑ (SigmaD p empty B (Pi_subset_Sigma f empty B hf p hp)) _;
   assume u hu;
-  refine emptyE u (∧ₑ₁ hu)
+  refine not_mem_empty u (∧ₑ₁ hu)
 end;
 
 // 0 ∈ Pi(0,B)
@@ -327,7 +327,7 @@ begin
   apply ∧ᵢ
   { refine empty_subset (domain empty) }
   { rewrite function_def;
-    assume x y h1 yp h2; refine ⊥ₑ (emptyE (Pair x y) h1) }
+    assume x y h1 yp h2; refine ⊥ₑ (not_mem_empty (Pair x y) h1) }
 end;
 
 // fun_extend3 (func.thy): f ∈ A->B ⟹ c ∉ A ⟹ b ∈ B ⟹ cons(⟨c,b⟩,f) ∈ cons(c,A)->B
@@ -368,7 +368,7 @@ begin
         refine ind_eq huc (λ w, w ∈ domain (cons (Pair c b) f))
           (domainI c b (cons (Pair c b) f) (consI1 (Pair c b) f)) }
       { assume huA;
-        refine ∃ₑ (domainE u f (hAdom u huA)) _;
+        refine ∃ₑ (domainE_ex u f (hAdom u huA)) _;
         assume v hv;
         refine domainI u v (cons (Pair c b) f) (consI2 (Pair u v) (Pair c b) f hv) } }
     { rewrite function_def;

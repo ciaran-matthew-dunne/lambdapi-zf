@@ -36,11 +36,11 @@ begin
     refine ∧ᵢ _ (∧ᵢ _ _)
     { rewrite function_def;
       assume x y hxy yp hxyp;
-      refine ⊥ₑ (emptyE (Pair x y) hxy) }
-    { assume p hp; refine ⊥ₑ (emptyE p hp) }
+      refine ⊥ₑ (not_mem_empty (Pair x y) hxy) }
+    { assume p hp; refine ⊥ₑ (not_mem_empty p hp) }
     { assume x hx;
       have hx0 : π (x ∈ empty) { refine ind_eq (eq_sym he) (λ w, x ∈ w) hx };
-      refine ⊥ₑ (emptyE x hx0) } }
+      refine ⊥ₑ (not_mem_empty x hx0) } }
   { assume hne;
     refine not_emptyE A (`∃ (z : τ ι), z ∈ Pi A B) hne _;
     assume a ha;
@@ -132,7 +132,7 @@ begin
   refine fun_weaken_type f (Diff (Pow C) (singleton empty))
     (Union (Diff (Pow C) (singleton empty))) C (∧ₑ₁ hf) _;
   assume w hw;
-  refine ∃ₑ (UnionE w (Diff (Pow C) (singleton empty)) hw) _;
+  refine ∃ₑ (UnionE_bex w (Diff (Pow C) (singleton empty)) hw) _;
   assume S hS;
   refine PowD S C (DiffD1 S (Pow C) (singleton empty) (∧ₑ₁ hS)) w (∧ₑ₂ hS)
 end;

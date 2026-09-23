@@ -53,7 +53,7 @@ begin
   // If empty = Pow(empty), then transport empty ∈ Pow(empty) along heq
   have h : π (empty ∈ empty)
     { refine ind_eq heq (λ A, empty ∈ A) empty_in_Pow_empty };
-  refine emptyE empty h
+  refine not_mem_empty empty h
 end;
 
 // Upair membership: c ∈ Upair(a,b) ⟷ (c = a ∨ c = b)
@@ -133,7 +133,7 @@ begin
   { // forward
     assume hc;
     have hbex : π (Bex (Upair A B) (λ D, c ∈ D))
-      { refine UnionE c (Upair A B) hc };
+      { refine UnionE_bex c (Upair A B) hc };
     refine ∃ₑ hbex _;
     assume D hD;
     have hDin : π (D ∈ Upair A B) { refine ∧ₑ₁ hD };
@@ -374,7 +374,7 @@ end;
 opaque symbol cons_not_0 (a B : τ ι) : π (cons a B ≠ empty) ≔
 begin
   assume a B heq;
-  refine emptyE a _;
+  refine not_mem_empty a _;
   rewrite left heq;
   refine consI1 a B
 end;
@@ -401,7 +401,7 @@ begin
       { refine ∧ₑ₁ (cons_iff c a empty) hc };
     refine ∨ₑ hdisj _ _
     { assume h; apply h }
-    { assume h; refine ⊥ₑ (emptyE c h) } }
+    { assume h; refine ⊥ₑ (not_mem_empty c h) } }
   { assume hca;
     refine ∧ₑ₂ (cons_iff c a empty) (∨ᵢ₁ hca) }
 end;
@@ -447,7 +447,7 @@ begin
   apply ∧ᵢ
   { assume hx;
     have hb : π (Bex (Replace (singleton empty) (λ _ y, P y)) (λ B, x ∈ B))
-      { refine UnionE x _ hx };
+      { refine UnionE_bex x _ hx };
     refine ∃ₑ hb _;
     assume B hB;
     have hguard : π (Bex (singleton empty)
@@ -506,7 +506,7 @@ begin
   apply ∧ᵢ
   { assume hx;
     have hb : π (Bex (Replace (singleton empty) (λ _ y, P y)) (λ B, x ∈ B))
-      { refine UnionE x _ hx };
+      { refine UnionE_bex x _ hx };
     refine ∃ₑ hb _;
     assume B hB;
     have hguard : π (Bex (singleton empty)
@@ -515,7 +515,7 @@ begin
     refine ∃ₑ hguard _;
     assume w hw;
     refine ⊥ₑ (hno (∃ᵢ B (∧ₑ₂ hw))) }
-  { assume hx; refine ⊥ₑ (emptyE x hx) }
+  { assume hx; refine ⊥ₑ (not_mem_empty x hx) }
 end;
 
 // Easier to apply than theI: conclusion has only one occurrence of P
@@ -760,7 +760,7 @@ begin
   refine ∨ₑ hfound _ _
   { // Upair A B = empty contradicts A ∈ Upair A B
     assume heq;
-    refine emptyE A _;
+    refine not_mem_empty A _;
     rewrite left heq;
     refine UpairI1 A B }
   { // a ∈-minimal x ∈ {A,B}: x = A meets B, x = B meets A
@@ -862,7 +862,7 @@ end;
 opaque symbol succ_not_0 (n : τ ι) : π (succ n ≠ empty) ≔
 begin
   assume n h;
-  refine emptyE n _;
+  refine not_mem_empty n _;
   rewrite left h;
   refine succI1 n
 end;

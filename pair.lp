@@ -230,7 +230,7 @@ end;
 opaque symbol Pair_not_0 (a b : τ ι) : π (Pair a b ≠ empty) ≔
 begin
   assume a b heq;
-  refine emptyE (singleton a) _;
+  refine not_mem_empty (singleton a) _;
   rewrite (eq_sym heq);
   rewrite Pair_eq_Upair;
   refine UpairI1 (singleton a) (Upair a b)
@@ -422,7 +422,7 @@ begin
   assume p hp;
   refine SigmaE p empty B ⊥ hp _;
   assume x y hx hy hpe;
-  refine emptyE x hx
+  refine not_mem_empty x hx
 end;
 
 opaque symbol Sigma_empty2 (A : τ ι) : π (Sigma A (λ _, empty) = empty) ≔
@@ -432,7 +432,7 @@ begin
   assume p hp;
   refine SigmaE p A (λ _, empty) ⊥ hp _;
   assume x y hx hy hpe;
-  refine emptyE y hy
+  refine not_mem_empty y hy
 end;
 
 opaque symbol Sigma_empty_iff (A B : τ ι) :
@@ -448,7 +448,7 @@ begin
       assume y hy;
       refine hnA (equals0I A _);
       assume x hx;
-      refine emptyE (Pair x y) _;
+      refine not_mem_empty (Pair x y) _;
       rewrite left h;
       refine SigmaI x y A (λ _, B) hx hy } }
   { assume h;

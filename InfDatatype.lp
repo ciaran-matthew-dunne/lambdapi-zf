@@ -72,7 +72,7 @@ begin
   assume a A i Q ha hLim hcont;
   have hU : π (a ∈ Union (RepFun i (λ j, Vfrom A j)))
     { refine ind_eq (eq_sym (Limit_Vfrom_eq A i hLim)) (λ w, a ∈ w) ha };
-  refine ∃ₑ (UnionE a (RepFun i (λ j, Vfrom A j)) hU) _;
+  refine ∃ₑ (UnionE_bex a (RepFun i (λ j, Vfrom A j)) hU) _;
   assume S hS;
   refine ∃ₑ (∧ₑ₁ (RepFun_iff S i (λ j, Vfrom A j)) (∧ₑ₁ hS)) _;
   assume x hx;

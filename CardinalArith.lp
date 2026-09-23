@@ -67,7 +67,7 @@ begin
   refine CardI (Union A) hOU _;
   assume j hj heqp;
   have hjm : π (j ∈ Union A) { refine ltD j (Union A) hj };
-  refine ∃ₑ (UnionE j A hjm) _; assume c hc;
+  refine ∃ₑ (UnionE_bex j A hjm) _; assume c hc;
   have hcA : π (c ∈ A) { refine ∧ₑ₁ hc };
   have hjc : π (j ∈ c) { refine ∧ₑ₂ hc };
   have hCc : π (Card c) { refine hA c hcA };
@@ -574,10 +574,10 @@ begin
   rewrite eqpoll_def;
   refine ∃ᵢ (Lambda (Sigma empty (λ _, A)) (λ z, z)) _;
   refine lam_bijective (Sigma empty (λ _, A)) empty (λ z, z) (λ z, z) _ _ _ _
-  { assume z hz; refine ⊥ₑ (emptyE (fst z) (fst_type z empty (λ _, A) hz)) }
-  { assume z hz; refine ⊥ₑ (emptyE z hz) }
+  { assume z hz; refine ⊥ₑ (not_mem_empty (fst z) (fst_type z empty (λ _, A) hz)) }
+  { assume z hz; refine ⊥ₑ (not_mem_empty z hz) }
   { assume z hz; reflexivity }
-  { assume z hz; refine ⊥ₑ (emptyE z hz) }
+  { assume z hz; refine ⊥ₑ (not_mem_empty z hz) }
 end;
 
 opaque symbol cmult_0 (i : τ ι) :
@@ -1074,7 +1074,7 @@ begin
     have hn0 : π (le omega empty)
       { refine ind_eq (eq_sym hK0) (λ w, le omega w) hnK };
     refine ∨ₑ (leE omega empty hn0) _ _
-    { assume hmem; refine ⊥ₑ (emptyE omega hmem) }
+    { assume hmem; refine ⊥ₑ (not_mem_empty omega hmem) }
     { assume heq; refine ⊥ₑ (nat_nonempty heq) } }
   { // K = succ(j) contradicts Card(K) via succ(j) ≈ j
     assume hbex;
@@ -2001,7 +2001,7 @@ begin
   rewrite priv_jump_cardinal_eq;
   apply ∧ᵢ
   { assume hmem;
-    refine ∃ₑ (UnionE i (RepFun (Pow K) (λ X,
+    refine ∃ₑ (UnionE_bex i (RepFun (Pow K) (λ X,
       RepFun (Collect (Pow (Sigma K (λ _, K))) (λ r, well_ord X r))
              (λ r, ordertype X r))) hmem) _;
     assume S hS;
@@ -2338,7 +2338,7 @@ begin
   { assume hna hlep;
     have h0 : π (cons a empty = empty)
       { refine lepoll_0_is_0 (cons a empty) hlep };
-    refine emptyE a (ind_eq (eq_sym h0) (λ w, a ∈ w) (consI1 a empty)) }
+    refine not_mem_empty a (ind_eq (eq_sym h0) (λ w, a ∈ w) (consI1 a empty)) }
   { assume x B hFB hnxB IH;
     assume hna hlep;
     have hnaB : π (a ∉ B) { assume haB; refine hna (consI2 a x B haB) };
@@ -2533,7 +2533,7 @@ begin
     have hUn0 : π (Un empty B = B) { refine Un_empty_left B };
     have hInt0 : π (Int empty B = empty)
       { refine equals0I (Int empty B) _;
-        assume z hz; refine emptyE z (IntD1 z empty B hz) };
+        assume z hz; refine not_mem_empty z (IntD1 z empty B hz) };
     rewrite hUn0; rewrite hInt0; rewrite cardinal_0;
     rewrite (add_0 (cardinal B) (Finite_cardinal_in_nat B hFB));
     rewrite (add_0_right (cardinal B) (Finite_cardinal_in_nat B hFB));
@@ -2592,8 +2592,8 @@ private opaque symbol priv_Union_0 :
 begin
   refine equals0I (Union empty) _;
   assume z hz;
-  refine ∃ₑ (UnionE z empty hz) _; assume B hB;
-  refine emptyE B (∧ₑ₁ hB)
+  refine ∃ₑ (UnionE_bex z empty hz) _; assume B hB;
+  refine not_mem_empty B (∧ₑ₁ hB)
 end;
 
 private opaque symbol priv_Union_cons (x C : τ ι) :
@@ -2604,7 +2604,7 @@ begin
   assume z;
   apply ∧ᵢ
   { assume hz;
-    refine ∃ₑ (UnionE z (cons x C) hz) _; assume B hB;
+    refine ∃ₑ (UnionE_bex z (cons x C) hz) _; assume B hB;
     refine ∨ₑ (∧ₑ₁ (cons_iff B x C) (∧ₑ₁ hB)) _ _
     { assume hBx;
       refine UnI1 z x (Union C)
@@ -2614,7 +2614,7 @@ begin
     refine ∨ₑ (UnD z x (Union C) hz) _ _
     { assume hzx; refine UnionI z x (cons x C) hzx (consI1 x C) }
     { assume hzU;
-      refine ∃ₑ (UnionE z C hzU) _; assume B hB;
+      refine ∃ₑ (UnionE_bex z C hzU) _; assume B hB;
       refine UnionI z B (cons x C) (∧ₑ₂ hB) (consI2 B x C (∧ₑ₁ hB)) } }
 end;
 
@@ -2645,20 +2645,20 @@ begin
     have hFUD : π (Finite (Union D))
       { refine subset_Finite (Union D) (Union (cons x D)) _ hFU;
         assume z hz;
-        refine ∃ₑ (UnionE z D hz) _; assume B hB;
+        refine ∃ₑ (UnionE_bex z D hz) _; assume B hB;
         refine UnionI z B (cons x D) (∧ₑ₂ hB) (consI2 B x D (∧ₑ₁ hB)) };
     have hxdisj : π (Int x (Union D) = empty)
       { refine equals0I (Int x (Union D)) _;
         assume z hz;
         have hzx : π (z ∈ x) { refine IntD1 z x (Union D) hz };
-        refine ∃ₑ (UnionE z D (IntD2 z x (Union D) hz)) _;
+        refine ∃ₑ (UnionE_bex z D (IntD2 z x (Union D) hz)) _;
         assume B hB;
         have hBD : π (B ∈ D) { refine ∧ₑ₁ hB };
         have hne : π (¬ (x = B))
           { assume hxB; refine hnxD (ind_eq hxB (λ w, w ∈ D) hBD) };
         have hIempty : π (Int x B = empty)
           { refine hdisj x (consI1 x D) B (consI2 B x D hBD) hne };
-        refine emptyE z (ind_eq (eq_sym hIempty) (λ w, z ∈ w)
+        refine not_mem_empty z (ind_eq (eq_sym hIempty) (λ w, z ∈ w)
           (IntI z x B hzx (∧ₑ₂ hB))) };
     have hallD : π (Ball D (λ c, cardinal c = k))
       { assume c hc; refine hall c (consI2 c x D hc) };

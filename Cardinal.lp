@@ -351,7 +351,7 @@ begin
     { refine ind_eq (eq_sym (lepoll_def A empty)) (λ p, p) h };
   refine ∃ₑ h' _; assume f hf;
   refine equals0I A _; assume y hy;
-  refine emptyE (fapply f y)
+  refine not_mem_empty (fapply f y)
     (fapply_type f y A (λ _, empty) (inj_is_fun f A empty hf) hy)
 end;
 
@@ -1412,7 +1412,7 @@ begin
   have hjeq : π (j = empty) {
     refine ∨ₑ (∧ₑ₁ (succ_iff j empty) (ltD j (succ empty) hj)) _ _
     { assume h; refine h }
-    { assume h; refine ⊥ₑ (emptyE j h) } };
+    { assume h; refine ⊥ₑ (not_mem_empty j h) } };
   refine succ_not_0 empty
     (eqpoll_0_is_0 (succ empty)
       (eqpoll_sym empty (succ empty)
@@ -1703,7 +1703,7 @@ begin
   assume a;
   have h : π (eqpoll (cons a empty) (cons empty empty))
     { refine cons_eqpoll_cong empty empty a empty (eqpoll_refl empty)
-        (emptyE a) (emptyE empty) };
+        (not_mem_empty a) (not_mem_empty empty) };
   refine ind_eq (succ_def empty) (λ w, eqpoll (singleton a) w) h
 end;
 
@@ -1727,7 +1727,7 @@ begin
   { assume x hx;
     refine ∨ₑ (∧ₑ₁ (succ_iff x empty) hx) _ _
     { assume he; refine eq_sym he }
-    { assume h0; refine ⊥ₑ (emptyE x h0) } }
+    { assume h0; refine ⊥ₑ (not_mem_empty x h0) } }
 end;
 
 opaque symbol succ_eqpoll_cong (A B : τ ι) :
@@ -1925,7 +1925,7 @@ begin
       { assume h; refine h } };
   have hrangeB : π (range f ⊆ B)
     { assume y hy;
-      refine ∃ₑ (rangeE y f hy) _;
+      refine ∃ₑ (rangeE_ex y f hy) _;
       assume a ha;
       have hS : π (Pair a y ∈ Sigma A (λ _, B))
         { refine ∧ₑ₁ (∧ₑ₂ (∧ₑ₁ (Pi_iff f A (λ _, B)) hffun)) (Pair a y) ha };
@@ -2083,7 +2083,7 @@ begin
         { refine DiffI z A (singleton a) hz _;
           assume hzs;
           refine hne (∧ₑ₁ (singleton_iff z a) hzs) };
-      refine ⊥ₑ (emptyE z (ind_eq (eq_sym hD) (λ w, z ∈ w) hzD)) } }
+      refine ⊥ₑ (not_mem_empty z (ind_eq (eq_sym hD) (λ w, z ∈ w) hzD)) } }
   { assume hz;
     refine ind_eq (∧ₑ₁ (singleton_iff z a) hz) (λ w, w ∈ A) ha }
 end;
@@ -2629,7 +2629,7 @@ begin
         assume z hz;
         refine ∃ₑ (∧ₑ₁ (RepFun_iff z empty f) hz) _;
         assume x hx;
-        refine emptyE x (∧ₑ₁ hx) };
+        refine not_mem_empty x (∧ₑ₁ hx) };
     refine ind_eq h0 (λ w, Finite w) Finite_0 }
   { assume x B hFB hnxB hFR;
     have heq : π (RepFun (cons x B) f = cons (f x) (RepFun B f))
@@ -2840,7 +2840,7 @@ begin
         Bex Z (λ x0, Ball Z (λ y, x0 ∉ y))) _ _
       { simplify rule off;
         assume Z hZsub hZne;
-        refine ⊥ₑ (hZne (equals0I Z (λ z hz, emptyE z (hZsub z hz)))) }
+        refine ⊥ₑ (hZne (equals0I Z (λ z hz, not_mem_empty z (hZsub z hz)))) }
       { assume m hm IH Z hZsub hZne;
         refine ∨ₑ (em (m ∈ Z)) _ _
         { assume hmZ;

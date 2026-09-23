@@ -62,7 +62,7 @@ begin
   assume Y A h;
   refine PowI (Union Y) A _;
   assume x hx;
-  refine ∃ₑ (UnionE x Y hx) _;
+  refine ∃ₑ (UnionE_bex x Y hx) _;
   assume B hB;
   refine PowD B A (PowD Y (Pow A) h B (∧ₑ₁ hB)) x (∧ₑ₂ hB)
 end;
@@ -83,7 +83,7 @@ begin
     assume hnot;
     refine ∨ᵢ₁ _;
     assume z hz;
-    refine ∃ₑ (UnionE z C hz) _;
+    refine ∃ₑ (UnionE_bex z C hz) _;
     assume x hx;
     refine ∨ₑ (h x (∧ₑ₁ hx)) _ _
     { assume hxA; refine hxA z (∧ₑ₂ hx) }
@@ -216,7 +216,7 @@ begin
     (`∃ (Y0 : τ ι), Y0 ∈ Pow (TFin S next) ∧ z = Union Y0)) _ _
   { refine PowI (Union Y) S _;
     assume z hz;
-    refine ∃ₑ (UnionE z Y hz) _;
+    refine ∃ₑ (UnionE_bex z Y hz) _;
     assume B hB;
     refine PowD B S (TFin_subset_Pow S next B (hY B (∧ₑ₁ hB))) z (∧ₑ₂ hB) }
   { refine ∨ᵢ₂ (∃ᵢ Y (∧ᵢ (PowI Y (TFin S next) hY) (eq_refl (Union Y)))) }
@@ -406,7 +406,7 @@ begin
     { assume h; refine h } }
   { assume Y hY hIH;
     assume z hz;
-    refine ∃ₑ (UnionE z Y hz) _;
+    refine ∃ₑ (UnionE_bex z Y hz) _;
     assume B hB;
     refine hIH B (∧ₑ₁ hB) z (∧ₑ₂ hB) }
 end;
@@ -422,7 +422,7 @@ begin
     refine subset_antisym m (Union (TFin S next)) _ _
     { assume z hz; refine UnionI z m (TFin S next) hz hm }
     { assume z hz;
-      refine ∃ₑ (UnionE z (TFin S next) hz) _;
+      refine ∃ₑ (UnionE_bex z (TFin S next) hz) _;
       assume B hB;
       refine equal_next_upper B m S next (∧ₑ₁ hB) hm heq z (∧ₑ₂ hB) } }
   { assume heq;
@@ -577,13 +577,13 @@ begin
     refine CollectI (Union Y) (Pow S) (λ F, Ball F (λ X, Ball F (λ X2, X ⊆ X2 ∨ X2 ⊆ X))) _ _
     { refine PowI (Union Y) S _;
       assume z hz;
-      refine ∃ₑ (UnionE z Y hz) _;
+      refine ∃ₑ (UnionE_bex z Y hz) _;
       assume B hB;
       refine TFin_is_subset B S next (hY B (∧ₑ₁ hB)) z (∧ₑ₂ hB) }
     { assume u hu v hv;
-      refine ∃ₑ (UnionE u Y hu) _;
+      refine ∃ₑ (UnionE_bex u Y hu) _;
       assume B hB;
-      refine ∃ₑ (UnionE v Y hv) _;
+      refine ∃ₑ (UnionE_bex v Y hv) _;
       assume C hC;
       have hBball : π (Ball B (λ X, Ball B (λ X2, X ⊆ X2 ∨ X2 ⊆ X)))
         { refine CollectD2 B (Pow S) (λ F, Ball F (λ X, Ball F (λ X2, X ⊆ X2 ∨ X2 ⊆ X)))
@@ -717,7 +717,7 @@ begin
         refine hne (subset_antisym (Union c) z hUz _);
         assume w hw;
         refine UnionI w z c hw hzc } } };
-  refine emptyE (cons z c) (ind_eq (eq_sym hsupe) (λ v, cons z c ∈ v) hsup)
+  refine not_mem_empty (cons z c) (ind_eq (eq_sym hsupe) (λ v, cons z c ∈ v) hsup)
 end;
 
 // Alternative version of Zorn's Lemma
@@ -756,7 +756,7 @@ begin
     refine ∧ᵢ _ hne_c;
     assume w hw;
     refine consI2 w z c hw };
-  refine emptyE (cons z c) (ind_eq (eq_sym hsupe) (λ v, cons z c ∈ v) hsup)
+  refine not_mem_empty (cons z c) (ind_eq (eq_sym hsupe) (λ v, cons z c ∈ v) hsup)
 end;
 
 // ===========================================================================
@@ -791,7 +791,7 @@ begin
   { assume Y hY hIH;
     assume m hm;
     assume w hw;
-    refine ∃ₑ (UnionE w Y hw) _;
+    refine ∃ₑ (UnionE_bex w Y hw) _;
     assume B hB;
     refine hIH B (∧ₑ₁ hB) m hm w (∧ₑ₂ hB) }
 end;
@@ -913,7 +913,7 @@ begin
       assume s hs;
       refine ¬¬ₑ (s ∈ X) _;
       assume hns;
-      refine emptyE s (ind_eq (eq_sym heq) (λ v, s ∈ v) (DiffI s S X hs hns)) } };
+      refine not_mem_empty s (ind_eq (eq_sym heq) (λ v, s ∈ v) (DiffI s S X hs hns)) } };
   refine fapply_type ch (Diff S X) (Diff (Pow S) (singleton empty)) (λ Y, Y) hch hmem
 end;
 
@@ -984,7 +984,7 @@ begin
           (Collect_subset (TFin S next) (λ y, x ∉ y)) };
     have hxnU : π (x ∉ Union (Collect (TFin S next) (λ y, x ∉ y)))
       { assume hxU;
-        refine ∃ₑ (UnionE x (Collect (TFin S next) (λ y, x ∉ y)) hxU) _;
+        refine ∃ₑ (UnionE_bex x (Collect (TFin S next) (λ y, x ∉ y)) hxU) _;
         assume B hB;
         refine CollectD2 B (TFin S next) (λ y, x ∉ y) (∧ₑ₁ hB) (∧ₑ₂ hB) };
     refine DiffI (Union (Collect (TFin S next) (λ y, x ∉ y))) (TFin S next) (singleton S) hUT _;
@@ -1001,7 +1001,7 @@ begin
       { refine TFin_is_subset (Union (Collect (TFin S next) (λ y, x ∉ y))) S next hUT };
     have hxnU : π (x ∉ Union (Collect (TFin S next) (λ y, x ∉ y)))
       { assume hxU;
-        refine ∃ₑ (UnionE x (Collect (TFin S next) (λ y, x ∉ y)) hxU) _;
+        refine ∃ₑ (UnionE_bex x (Collect (TFin S next) (λ y, x ∉ y)) hxU) _;
         assume B hB;
         refine CollectD2 B (TFin S next) (λ y, x ∉ y) (∧ₑ₁ hB) (∧ₑ₂ hB) };
     have hUneS : π (Union (Collect (TFin S next) (λ y, x ∉ y)) ≠ S)
@@ -1100,11 +1100,11 @@ begin
     refine ∨ₑ (UnD w (domain r) (range r)
       (ind_eq (eq_sym (field_def r)) (λ v, w ∈ v) hw)) _ _
     { assume hd;
-      refine ∃ₑ (domainE w r hd) _;
+      refine ∃ₑ (domainE_ex w r hd) _;
       assume y hy;
       refine fieldI1 w y s (hrs (Pair w y) hy) }
     { assume hr2;
-      refine ∃ₑ (rangeE w r hr2) _;
+      refine ∃ₑ (rangeE_ex w r hr2) _;
       assume x2 hx2;
       refine fieldI2 x2 w s (hrs (Pair x2 w) hx2) } };
   rewrite Chain_def;

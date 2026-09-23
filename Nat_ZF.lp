@@ -526,7 +526,7 @@ begin refine succ_in_omega (succ empty) nat_1I end;
 opaque symbol nat_nonempty : π (omega ≠ empty) ≔
 begin
   assume h;
-  refine emptyE empty (ind_eq (eq_sym h) (λ w, empty ∈ w) zero_in_omega)
+  refine not_mem_empty empty (ind_eq (eq_sym h) (λ w, empty ∈ w) zero_in_omega)
 end;
 
 // a ∈ nat ⟹ ¬ Limit(a)   (0 fails i≠0; succ x by not_succ_Limit)
@@ -929,7 +929,7 @@ begin
     { simplify rule off; assume hle;
       have hmeq : π (m = empty) {
         refine ∨ₑ (leE m empty hle) _ _
-        { assume hmin; refine ⊥ₑ (emptyE m hmin) }
+        { assume hmin; refine ⊥ₑ (not_mem_empty m hmin) }
         { assume he; refine he } };
       rewrite left hmeq; refine hbase }
     { assume k hk hIH; assume hle;
