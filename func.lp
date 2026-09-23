@@ -2,7 +2,17 @@
 //
 // Isabelle source: func.thy. function, fapply (Isabelle's `apply`), Lambda,
 // Pi, restrict, Image and vimage are defined in ZF_Base.lp exactly as in
-// Isabelle's ZF_Base.thy.
+// Isabelle's ZF_Base.thy; `update` is defined here (func.thy §10).
+//
+// Every func.thy fact is ported under its Isabelle name, in func.thy's
+// section order (a few early port helpers — LambdaI, Lambda_function, beta,
+// lam_type, Pi_iff, fapply_type, … — sit before the section that states them
+// in Isabelle, because the helpers below them are proved with them).
+// Port helpers with non-Isabelle names are kept for downstream modules:
+// Pi_function (= fun_is_function), Pi_subset_Sigma (= fun_is_rel),
+// Pi_apply_Pair / fapply_type (= apply_Pair / apply_type, other argument
+// order), LambdaI (= lamI), restrict_apply, lam_cong_Ball,
+// function_apply_iff, Image_fun_iff/Image_fun_eq/Image_mono/Image_fun_subset.
 
 require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.Sum;
 
