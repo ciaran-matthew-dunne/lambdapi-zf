@@ -106,19 +106,19 @@ begin
 end;
 
 // Form-agnostic facts about the Kuratowski pair ⟨a,b⟩ = {{a,a},{a,b}} — the
-// only places in this file that look inside Pair_def: each component lies in
+// only places in this file that look inside Pair_eq_Upair: each component lies in
 // some element of the pair, and each element of an element of ⟨a,b⟩ is a or b.
 private opaque symbol Pair_fst_mem_h (a b : τ ι) : π (Bex (Pair a b) (λ x, a ∈ x)) ≔
 begin
   assume a b;
-  rewrite Pair_def;
+  rewrite Pair_eq_Upair;
   refine ∃ᵢ (singleton a) (∧ᵢ (UpairI1 (singleton a) (Upair a b)) (singletonI a))
 end;
 
 private opaque symbol Pair_snd_mem_h (a b : τ ι) : π (Bex (Pair a b) (λ x, b ∈ x)) ≔
 begin
   assume a b;
-  rewrite Pair_def;
+  rewrite Pair_eq_Upair;
   refine ∃ᵢ (Upair a b) (∧ᵢ (UpairI2 (singleton a) (Upair a b)) (UpairI2 a b))
 end;
 
@@ -127,7 +127,7 @@ private opaque symbol Pair_elem_h (a b x y : τ ι) :
 begin
   assume a b x y hx hy;
   have hx' : π (x ∈ Upair (singleton a) (Upair a b))
-    { refine ind_eq (eq_sym (Pair_def a b)) (λ w, x ∈ w) hx };
+    { refine ind_eq (eq_sym (Pair_eq_Upair a b)) (λ w, x ∈ w) hx };
   refine ∨ₑ (UpairE x (singleton a) (Upair a b) hx') _ _
   { assume hxa;
     refine ∨ᵢ₁ (singletonE y a (ind_eq (eq_sym hxa) (λ w, y ∈ w) hy)) }

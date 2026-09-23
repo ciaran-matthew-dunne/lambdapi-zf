@@ -229,6 +229,12 @@ constant symbol partial_order_on (A r : τ ι) : Prop;
 constant symbol partial_order_on_def (A r : τ ι) :
   π (partial_order_on A r = (preorder_on A r ∧ antisym r));
 
+// Preorder(r) ≡ preorder_on(field(r), r)            (abbreviation)
+symbol Preorder (r : τ ι) : Prop ≔ preorder_on (field r) r;
+
+// Partial_order(r) ≡ partial_order_on(field(r), r)  (abbreviation)
+symbol Partial_order (r : τ ι) : Prop ≔ partial_order_on (field r) r;
+
 // ===========================================================================
 // Section: Immediate Consequences of the Definitions
 // ===========================================================================

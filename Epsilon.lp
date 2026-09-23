@@ -1017,18 +1017,18 @@ end;
 
 // Form-agnostic facts about the Kuratowski pair ⟨a,b⟩ = {{a,a},{a,b}}: each
 // component lies in some element of the pair.  These two helpers are the only
-// places in this file that look inside Pair_def.
+// places in this file that look inside Pair_eq_Upair.
 private opaque symbol Pair_fst_mem_h (a b : τ ι) : π (Bex (Pair a b) (λ x, a ∈ x)) ≔
 begin
   assume a b;
-  rewrite Pair_def;
+  rewrite Pair_eq_Upair;
   refine ∃ᵢ (singleton a) (∧ᵢ (UpairI1 (singleton a) (Upair a b)) (singletonI a))
 end;
 
 private opaque symbol Pair_snd_mem_h (a b : τ ι) : π (Bex (Pair a b) (λ x, b ∈ x)) ≔
 begin
   assume a b;
-  rewrite Pair_def;
+  rewrite Pair_eq_Upair;
   refine ∃ᵢ (Upair a b) (∧ᵢ (UpairI2 (singleton a) (Upair a b)) (UpairI2 a b))
 end;
 

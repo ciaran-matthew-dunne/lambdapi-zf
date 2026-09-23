@@ -353,6 +353,32 @@ def _mask_quotes(s):
                   s, flags=re.S)
 
 
+def _strip_ml(text):
+    """Blank out `ML ‹…›` / `ML \\<open>…\\<close>` blocks (cartouches nest),
+    keeping newlines so line numbers survive."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        m = re.compile(r"^(ML|ML_file|ML_val|ML_prf|simproc_setup[^\n]*?)\s*(\\<open>|‹)",
+                       re.M).search(text, i)
+        if not m:
+            out.append(text[i:])
+            break
+        out.append(text[i:m.start()])
+        j, depth = m.end(), 1
+        while j < n and depth:
+            if text.startswith("\\<open>", j) or text.startswith("‹", j):
+                depth += 1
+                j += 7 if text.startswith("\\<open>", j) else 1
+            elif text.startswith("\\<close>", j) or text.startswith("›", j):
+                depth -= 1
+                j += 8 if text.startswith("\\<close>", j) else 1
+            else:
+                j += 1
+        out.append("".join(c if c == "\n" else " " for c in text[m.start():j]))
+        i = j
+    return "".join(out)
+
+
 def thy_facts(path):
     """Every fact/constant a .thy introduces, as (name, kind, line).
 
@@ -362,7 +388,10 @@ def thy_facts(path):
     constants, and datatype/inductive sets with their named rules. A lemma
     with no name at all is reported as `@<line>` (port it under any name and
     tag it `// isa: @<line>`). `lemmas` bags of ≥2 facts get kind 'bundle'."""
-    lines = strip_comments(path.read_text(errors="replace")).splitlines()
+    text = strip_comments(path.read_text(errors="replace"))
+    # ML ‹…› blocks are code, not facts (their `fun`s are ML functions)
+    text = _strip_ml(text)
+    lines = text.splitlines()
     out, i, n = [], 0, len(lines)
     while i < n:
         m = FACT_CMD.match(lines[i])
@@ -433,8 +462,11 @@ def thy_facts(path):
             out += [(r.group(1), kw + "-eqn", ln) for r in
                     re.finditer(r"(" + NAME + r")\s*:(?!:)", outer)]
         else:  # datatype / codatatype / inductive / coinductive
+            q = re.match(r'\s*(?:domains\s*)?"\s*(' + NAME + r')', span)
             t = re.match(r"\s*(" + NAME + r")", outer)
-            if t:
+            if q:
+                out.append((q.group(1), kw, ln))
+            elif t and t.group(1) != "domains":
                 out.append((t.group(1), kw, ln))
             out += [(r.group(1), kw + "-rule", ln) for r in
                     re.finditer(r"(" + NAME + r")\s*:(?!:)", outer)]
@@ -564,7 +596,9 @@ def audit_module(mod):
         return None
     ported = all_ported_names()
     here = ported.get(mod, set())
-    anywhere = set().union(*ported.values())
+    # `@<line>` tags name a line of ONE .thy: only the home module's count
+    anywhere = {n for names in ported.values() for n in names
+                if not n.startswith("@")} | here
     facts = thy_facts(thy)
     src = {nm for nm, _, _ in facts}
     targets = here - src  # a symbol that IS a source name can't be a rename
@@ -785,9 +819,18 @@ def gate_checks():
     for mod in ported_modules():
         thy = ISA / f"{LP_TO_THY.get(mod, mod)}.thy"
         facts |= {nm for nm, kind, _ in thy_facts(thy) if kind != "bundle"}
-    ported_head = set().union(*(lp_ported_names(t) for t in head.values())) & facts
-    ported_wt = set().union(*(lp_ported_names(t) for t in wt.values())) & facts
-    lost = sorted(ported_head - ported_wt)
+    def ported_set(texts):  # (module, name) for @-tags, bare names otherwise
+        out = set()
+        for f, t in texts.items():
+            for n in lp_ported_names(t):
+                out.add((f[:-3], n) if n.startswith("@") else n)
+        return out
+    facts |= {(mod, nm) for mod in ported_modules()
+              for nm, kind, _ in thy_facts(ISA / f"{LP_TO_THY.get(mod, mod)}.thy")
+              if nm.startswith("@")}
+    ported_head = ported_set(head) & facts
+    ported_wt = ported_set(wt) & facts
+    lost = sorted(str(x) for x in ported_head - ported_wt)
     res.append(("no-fact-lost", not lost, ", ".join(lost) or
                 f"ok ({len(ported_wt)} facts ported)"))
     return res
