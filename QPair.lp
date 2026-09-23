@@ -297,6 +297,8 @@ constant symbol qsplit_def [a : Set] (c : τ ι → τ ι → τ a) (p : τ ι) 
   π (qsplit c p = c (qfst p) (qsnd p));
 
 // qsplit (Isabelle simp): qsplit(λx y. c(x,y), <a;b>) ≡ c(a,b)
+// (the Isabelle fact name `qsplit` is taken by the constant)
+// isa: qsplit
 opaque symbol qsplit_conv [a : Set] (c : τ ι → τ ι → τ a) (x y : τ ι) :
   π (qsplit c (QPair x y) = c x y) ≔
 begin
