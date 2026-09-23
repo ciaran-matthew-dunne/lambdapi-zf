@@ -1275,8 +1275,8 @@ end;
 // Phase 3: Additional theorems from Ordinal.thy
 // ===========================================================================
 
-// Transset_doubleton_D: Transset(C) → {a,b} ∈ C → a ∈ C ∧ b ∈ C
-opaque symbol Transset_doubleton_D (C a b : τ ι) :
+// Transset_Upair_D: Transset(C) → {a,b} ∈ C → a ∈ C ∧ b ∈ C
+opaque symbol Transset_Upair_D (C a b : τ ι) :
   π (Transset C) → π (Upair a b ∈ C) → π (a ∈ C ∧ b ∈ C) ≔
 begin
   assume C a b hTC hU;
@@ -1288,8 +1288,17 @@ begin
   { refine hUsub b (UpairI2 a b) }
 end;
 
+// Transset_doubleton_D: ⟦Transset(C); {a,b}: C⟧ ⟹ a∈C ∧ b∈C
+opaque symbol Transset_doubleton_D (C a b : τ ι) :
+  π (Transset C) → π (cons a (singleton b) ∈ C) → π (a ∈ C ∧ b ∈ C) ≔
+begin
+  assume C a b hT h;
+  refine Transset_Upair_D C a b hT (ind_eq (eq_sym (doubleton_eq_Upair a b)) (λ w, w ∈ C) h)
+end;
+
+
 // Transset_Pair_D: Transset(C) → ⟨a,b⟩ ∈ C → a ∈ C ∧ b ∈ C
-// Pair a b = {{a},{a,b}} (concrete Kuratowski), so apply Transset_doubleton_D
+// Pair a b = {{a},{a,b}} (concrete Kuratowski), so apply Transset_Upair_D
 // twice: ⟨a,b⟩∈C gives {a,b}∈C, which gives a∈C ∧ b∈C.
 opaque symbol Transset_Pair_D (C a b : τ ι) :
   π (Transset C) → π (Pair a b ∈ C) → π (a ∈ C ∧ b ∈ C) ≔
@@ -1298,8 +1307,8 @@ begin
   have hP' : π (Upair (singleton a) (Upair a b) ∈ C)
     { refine ind_eq (eq_sym (Pair_eq_Upair a b)) (λ z, z ∈ C) hP };
   have h1 : π (singleton a ∈ C ∧ Upair a b ∈ C)
-    { refine Transset_doubleton_D C (singleton a) (Upair a b) hTC hP' };
-  refine Transset_doubleton_D C a b hTC (∧ₑ₂ h1)
+    { refine Transset_Upair_D C (singleton a) (Upair a b) hTC hP' };
+  refine Transset_Upair_D C a b hTC (∧ₑ₂ h1)
 end;
 
 // Transset_Pow: Transset(i) → Transset(Pow(i))

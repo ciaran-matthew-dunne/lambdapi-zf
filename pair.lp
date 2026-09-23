@@ -106,6 +106,12 @@ begin
     { assume h; rewrite h; refine consI2 y x (cons y empty) (consI1 y empty) } }
 end;
 
+// {a,b} = cons(a,{b}) is the unordered pair Upair(a,b) (port bridge lemma)
+opaque symbol doubleton_eq_Upair (a b : τ ι) : π (cons a (singleton b) = Upair a b) ≔
+begin
+  assume a b; refine cons_doubleton_Upair a b
+end;
+
 // {a,b} = {c,d} ⟷ (a=c ∧ b=d) | (a=d ∧ b=c)
 opaque symbol doubleton_eq_iff (a b c d : τ ι) :
   π (cons a (singleton b) = cons c (singleton d) ⇔

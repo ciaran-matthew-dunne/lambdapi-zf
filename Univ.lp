@@ -395,8 +395,8 @@ begin
   refine ind_eq (singletonD z a hz) (λ w, w ∈ Vfrom A i) ha
 end;
 
-// doubleton_in_Vfrom: ⟦a ∈ Vfrom(A,i); b ∈ Vfrom(A,i)⟧ ⟹ {a,b} ∈ Vfrom(A,succ(i))
-opaque symbol doubleton_in_Vfrom (a b A i : τ ι) :
+// Upair_in_Vfrom: ⟦a ∈ Vfrom(A,i); b ∈ Vfrom(A,i)⟧ ⟹ {a,b} ∈ Vfrom(A,succ(i))
+opaque symbol Upair_in_Vfrom (a b A i : τ ι) :
   π (a ∈ Vfrom A i) → π (b ∈ Vfrom A i) → π (Upair a b ∈ Vfrom A (succ i)) ≔
 begin
   assume a b A i ha hb;
@@ -406,6 +406,13 @@ begin
   { assume hza; refine ind_eq hza (λ w, w ∈ Vfrom A i) ha }
   { assume hzb; refine ind_eq hzb (λ w, w ∈ Vfrom A i) hb }
 end;
+
+opaque symbol doubleton_in_Vfrom (a b A i : τ ι) :
+  π (a ∈ Vfrom A i) → π (b ∈ Vfrom A i) → π (cons a (singleton b) ∈ Vfrom A (succ i)) ≔
+begin
+  assume a b A i ha hb; rewrite doubleton_eq_Upair a b; refine Upair_in_Vfrom a b A i ha hb
+end;
+
 
 // Pair_in_Vfrom: ⟦a ∈ Vfrom(A,i); b ∈ Vfrom(A,i)⟧ ⟹ ⟨a,b⟩ ∈ Vfrom(A,succ(succ(i)))
 opaque symbol Pair_in_Vfrom (a b A i : τ ι) :
@@ -896,8 +903,8 @@ begin
   refine Vfrom_mono A A j (Un i j) (subset_refl A) (Un_upper2 i j) c hc
 end;
 
-// doubleton_in_VLimit: ⟦a ∈ Vfrom(A,i); b ∈ Vfrom(A,i); Limit(i)⟧ ⟹ {a,b} ∈ Vfrom(A,i)
-opaque symbol doubleton_in_VLimit (a b A i : τ ι) :
+// Upair_in_VLimit: ⟦a ∈ Vfrom(A,i); b ∈ Vfrom(A,i); Limit(i)⟧ ⟹ {a,b} ∈ Vfrom(A,i)
+opaque symbol Upair_in_VLimit (a b A i : τ ι) :
   π (a ∈ Vfrom A i) → π (b ∈ Vfrom A i) → π (Limit i) → π (Upair a b ∈ Vfrom A i) ≔
 begin
   assume a b A i ha hb hL;
@@ -906,9 +913,16 @@ begin
   refine Limit_VfromE b A i (Upair a b ∈ Vfrom A i) hb (λ _, hL) _;
   assume y hy hby;
   refine VfromI (Upair a b) A (succ (Un x y)) i
-    (doubleton_in_Vfrom a b A (Un x y) (Vfrom_UnI1 a A x y hax) (Vfrom_UnI2 b A x y hby))
+    (Upair_in_Vfrom a b A (Un x y) (Vfrom_UnI1 a A x y hax) (Vfrom_UnI2 b A x y hby))
     (priv_succ_lt_Limit (Un x y) i hL (Un_least_lt_h x y i hx hy))
 end;
+
+opaque symbol doubleton_in_VLimit (a b A i : τ ι) :
+  π (a ∈ Vfrom A i) → π (b ∈ Vfrom A i) → π (Limit i) → π (cons a (singleton b) ∈ Vfrom A i) ≔
+begin
+  assume a b A i ha hb hL; rewrite doubleton_eq_Upair a b; refine Upair_in_VLimit a b A i ha hb hL
+end;
+
 
 // Pair_in_VLimit: ⟦a ∈ Vfrom(A,i); b ∈ Vfrom(A,i); Limit(i)⟧ ⟹ ⟨a,b⟩ ∈ Vfrom(A,i)
 opaque symbol Pair_in_VLimit (a b A i : τ ι) :
@@ -1426,14 +1440,21 @@ begin
     (singleton_in_VLimit a A omega (priv_univ_in a A ha) Limit_omega)
 end;
 
-// doubleton_in_univ: ⟦a ∈ univ(A); b ∈ univ(A)⟧ ⟹ {a,b} ∈ univ(A)
-opaque symbol doubleton_in_univ (a b A : τ ι) :
+// Upair_in_univ: ⟦a ∈ univ(A); b ∈ univ(A)⟧ ⟹ {a,b} ∈ univ(A)
+opaque symbol Upair_in_univ (a b A : τ ι) :
   π (a ∈ univ A) → π (b ∈ univ A) → π (Upair a b ∈ univ A) ≔
 begin
   assume a b A ha hb;
   refine priv_univ_out (Upair a b) A
-    (doubleton_in_VLimit a b A omega (priv_univ_in a A ha) (priv_univ_in b A hb) Limit_omega)
+    (Upair_in_VLimit a b A omega (priv_univ_in a A ha) (priv_univ_in b A hb) Limit_omega)
 end;
+
+opaque symbol doubleton_in_univ (a b A : τ ι) :
+  π (a ∈ univ A) → π (b ∈ univ A) → π (cons a (singleton b) ∈ univ A) ≔
+begin
+  assume a b A ha hb; rewrite doubleton_eq_Upair a b; refine Upair_in_univ a b A ha hb
+end;
+
 
 // Pair_in_univ: ⟦a ∈ univ(A); b ∈ univ(A)⟧ ⟹ ⟨a,b⟩ ∈ univ(A)
 opaque symbol Pair_in_univ (a b A : τ ι) :
@@ -1706,9 +1727,9 @@ end;
 // (Isabelle Univ.thy:755-787)
 // ===========================================================================
 
-// doubleton_in_Vfrom_D: ⟦{a,b} ∈ Vfrom(X,succ(i)); Transset(X)⟧
+// Upair_in_Vfrom_D: ⟦{a,b} ∈ Vfrom(X,succ(i)); Transset(X)⟧
 //                       ⟹ a ∈ Vfrom(X,i) ∧ b ∈ Vfrom(X,i)
-opaque symbol doubleton_in_Vfrom_D (a b X i : τ ι) :
+opaque symbol Upair_in_Vfrom_D (a b X i : τ ι) :
   π (Upair a b ∈ Vfrom X (succ i)) → π (Transset X) →
   π (a ∈ Vfrom X i ∧ b ∈ Vfrom X i) ≔
 begin
@@ -1719,14 +1740,30 @@ begin
   refine ∧ᵢ (hs a (UpairI1 a b)) (hs b (UpairI2 a b))
 end;
 
-// Vfrom_doubleton_D = Transset_Vfrom [THEN Transset_doubleton_D]:
+opaque symbol doubleton_in_Vfrom_D (a b X i : τ ι) :
+  π (cons a (singleton b) ∈ Vfrom X (succ i)) → π (Transset X) → π (a ∈ Vfrom X i ∧ b ∈ Vfrom X i) ≔
+begin
+  assume a b X i h hT;
+  refine Upair_in_Vfrom_D a b X i (ind_eq (eq_sym (doubleton_eq_Upair a b)) (λ w, w ∈ Vfrom X (succ i)) h) hT
+end;
+
+
+// Vfrom_Upair_D = Transset_Vfrom [THEN Transset_Upair_D]:
 //   ⟦Transset(A); {a,b} ∈ Vfrom(A,i)⟧ ⟹ a ∈ Vfrom(A,i) ∧ b ∈ Vfrom(A,i)
-opaque symbol Vfrom_doubleton_D (A i a b : τ ι) :
+opaque symbol Vfrom_Upair_D (A i a b : τ ι) :
   π (Transset A) → π (Upair a b ∈ Vfrom A i) → π (a ∈ Vfrom A i ∧ b ∈ Vfrom A i) ≔
 begin
   assume A i a b hT h;
-  refine Transset_doubleton_D (Vfrom A i) a b (Transset_Vfrom A i hT) h
+  refine Transset_Upair_D (Vfrom A i) a b (Transset_Vfrom A i hT) h
 end;
+
+opaque symbol Vfrom_doubleton_D (A i a b : τ ι) :
+  π (Transset A) → π (cons a (singleton b) ∈ Vfrom A i) → π (a ∈ Vfrom A i ∧ b ∈ Vfrom A i) ≔
+begin
+  assume A i a b hT h;
+  refine Vfrom_Upair_D A i a b hT (ind_eq (eq_sym (doubleton_eq_Upair a b)) (λ w, w ∈ Vfrom A i) h)
+end;
+
 
 // Pair_in_Vfrom_D: ⟦⟨a,b⟩ ∈ Vfrom(X,succ(i)); Transset(X)⟧
 //                  ⟹ a ∈ Vfrom(X,i) ∧ b ∈ Vfrom(X,i)
