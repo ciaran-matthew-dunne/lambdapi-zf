@@ -10,7 +10,7 @@ require open ZF.ZF_Base ZF.upair ZF.pair ZF.Fixedpt ZF.equalities ZF.func
 
 // ---------------------------------------------------------------------------
 // Private helpers standing in for pair.thy facts on ⟨a,b⟩ ∈ Sigma(A,B)
-// (Isabelle's SigmaD1/SigmaD2/SigmaE2 in pair-form; the port's SigmaD1/D2
+// (Isabelle's fst_type/snd_type/SigmaE2 in pair-form; the port's fst_type/D2
 // are stated on fst/snd of an arbitrary p).
 // ---------------------------------------------------------------------------
 
@@ -18,7 +18,7 @@ private opaque symbol SigmaD1_h (a b A : τ ι) (B : τ ι → τ ι) :
   π (Pair a b ∈ Sigma A B) → π (a ∈ A) ≔
 begin
   assume a b A B h;
-  have h1 : π (fst (Pair a b) ∈ A) { refine SigmaD1 (Pair a b) A B h };
+  have h1 : π (fst (Pair a b) ∈ A) { refine fst_type (Pair a b) A B h };
   refine ind_eq (eq_sym (fst_conv a b)) (λ z, z ∈ A) h1
 end;
 
@@ -26,7 +26,7 @@ private opaque symbol SigmaD2_h (a b A : τ ι) (B : τ ι → τ ι) :
   π (Pair a b ∈ Sigma A B) → π (b ∈ B a) ≔
 begin
   assume a b A B h;
-  have h2 : π (snd (Pair a b) ∈ B (fst (Pair a b))) { refine SigmaD2 (Pair a b) A B h };
+  have h2 : π (snd (Pair a b) ∈ B (fst (Pair a b))) { refine snd_type (Pair a b) A B h };
   have h3 : π (snd (Pair a b) ∈ B a)
     { refine ind_eq (eq_sym (fst_conv a b)) (λ z, snd (Pair a b) ∈ B z) h2 };
   refine ind_eq (eq_sym (snd_conv a b)) (λ z, z ∈ B a) h3
@@ -38,7 +38,7 @@ private opaque symbol Sigma_pairE_h (p A : τ ι) (B : τ ι → τ ι) (Q : τ 
   (Π (x y : τ ι), π (x ∈ A) → π (y ∈ B x) → π (Q (Pair x y))) → π (Q p) ≔
 begin
   assume p A B Q hp h;
-  refine ∃ₑ (SigmaE p A B hp) _;
+  refine ∃ₑ (SigmaD p A B hp) _;
   assume x hx;
   refine ∃ₑ (∧ₑ₂ hx) _;
   assume y hy;
@@ -284,7 +284,7 @@ begin
   assume a r P h h1 h2;
   have h' : π (a ∈ Un (domain r) (range r))
     { refine ind_eq (eq_sym (field_def r)) (λ w, a ∈ w) h };
-  refine ∨ₑ (UnE a (domain r) (range r) h') _ _
+  refine ∨ₑ (UnD a (domain r) (range r) h') _ _
   { assume hd; refine ∃ₑ (domainE a r hd) _; assume x hx; refine h1 x hx }
   { assume hr; refine ∃ₑ (rangeE a r hr) _; assume x hx; refine h2 x hx }
 end;
@@ -396,7 +396,7 @@ opaque symbol Un_mono (A B C D : τ ι) :
   π (A ⊆ C) → π (B ⊆ D) → π (Un A B ⊆ Un C D) ≔
 begin
   assume A B C D hAC hBD x hx;
-  have hdisj : π (x ∈ A ∨ x ∈ B) { refine UnE x A B hx };
+  have hdisj : π (x ∈ A ∨ x ∈ B) { refine UnD x A B hx };
   refine ∨ₑ hdisj _ _
   { assume hA; refine UnI1 x C D (hAC x hA) }
   { assume hB; refine UnI2 x C D (hBD x hB) }
@@ -457,7 +457,7 @@ opaque symbol Sigma_mono (A C : τ ι) (B D : τ ι → τ ι) :
 begin
   assume A C B D hAC hBD p hp;
   have hbex : π (Bex A (λ x, Bex (B x) (λ y, p = Pair x y)))
-    { refine SigmaE p A B hp };
+    { refine SigmaD p A B hp };
   refine ∃ₑ hbex _;
   assume x hx;
   have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
@@ -506,7 +506,7 @@ begin
   { // h(D) ⊆ D: Un(id_rel(field(r)), rcomp(r,D)) ⊆ Sigma(field(r), λ_. field(r))
     assume p hp;
     have hdisj : π (p ∈ id_rel (field r) ∨ p ∈ rcomp r (Sigma (field r) (λ _, field r)))
-      { refine UnE p (id_rel (field r)) (rcomp r (Sigma (field r) (λ _, field r))) hp };
+      { refine UnD p (id_rel (field r)) (rcomp r (Sigma (field r) (λ _, field r))) hp };
     refine ∨ₑ hdisj _ _
     { assume hid; refine id_rel_subset (field r) p hid }
     { assume hrc; refine rcomp_field_sub r (Sigma (field r) (λ _, field r))
@@ -657,7 +657,7 @@ begin
       (rcomp r (Collect (lfp (Sigma (field r) (λ _, field r))
                              (λ s, Un (id_rel (field r)) (rcomp r s))) P)))
     { refine hp };
-  refine ∨ₑ (UnE p (id_rel (field r)) (rcomp r (Collect (lfp (Sigma (field r) (λ _, field r))
+  refine ∨ₑ (UnD p (id_rel (field r)) (rcomp r (Collect (lfp (Sigma (field r) (λ _, field r))
                              (λ s, Un (id_rel (field r)) (rcomp r s))) P)) hp') _ _
   { // p = ⟨x,x⟩ with x ∈ field(r)
     assume hid;
@@ -764,7 +764,7 @@ begin
       have hdisj : π (p ∈ id_rel (field r) ∨ p ∈ rcomp r
           (Collect (Sigma (field r) (λ _, field r))
             (λ p, `∀ (x : τ ι), `∀ (y : τ ι), p = Pair x y ⇒ Pair a x ∈ rtrancl r ⇒ Pair a y ∈ rtrancl r)))
-        { refine UnE p (id_rel (field r)) (rcomp r
+        { refine UnD p (id_rel (field r)) (rcomp r
             (Collect (Sigma (field r) (λ _, field r))
               (λ p, `∀ (x : τ ι), `∀ (y : τ ι), p = Pair x y ⇒ Pair a x ∈ rtrancl r ⇒ Pair a y ∈ rtrancl r))) hp };
       refine ∨ₑ hdisj _ _
@@ -800,9 +800,9 @@ begin
               (Collect (Sigma (field r) (λ _, field r))
                 (λ p, `∀ (x : τ ι), `∀ (y : τ ι), p = Pair x y ⇒ Pair a x ∈ rtrancl r ⇒ Pair a y ∈ rtrancl r))
               hTD p hrc };
-        // Decompose p via SigmaE to avoid fst/snd
+        // Decompose p via SigmaD to avoid fst/snd
         have hpbex : π (Bex (field r) (λ u, Bex (field r) (λ v, p = Pair u v)))
-          { refine SigmaE p (field r) (λ _, field r) hpD };
+          { refine SigmaD p (field r) (λ _, field r) hpD };
         refine ∃ₑ hpbex _;
         assume u hu;
         have huf : π (u ∈ field r) { refine ∧ₑ₁ hu };

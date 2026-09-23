@@ -18,12 +18,12 @@ begin
   assume x;
   apply ∧ᵢ
   { assume h;
-    have hdisj : π (x ∈ A ∨ x ∈ B) { refine UnE x A B h };
+    have hdisj : π (x ∈ A ∨ x ∈ B) { refine UnD x A B h };
     refine ∨ₑ hdisj _ _
     { assume hA; refine UnI2 x B A hA }
     { assume hB; refine UnI1 x B A hB } }
   { assume h;
-    have hdisj : π (x ∈ B ∨ x ∈ A) { refine UnE x B A h };
+    have hdisj : π (x ∈ B ∨ x ∈ A) { refine UnD x B A h };
     refine ∨ₑ hdisj _ _
     { assume hB; refine UnI2 x A B hB }
     { assume hA; refine UnI1 x A B hA } }
@@ -37,20 +37,20 @@ begin
   assume x;
   apply ∧ᵢ
   { assume h;
-    have h1 : π (x ∈ Un A B ∨ x ∈ C) { refine UnE x (Un A B) C h };
+    have h1 : π (x ∈ Un A B ∨ x ∈ C) { refine UnD x (Un A B) C h };
     refine ∨ₑ h1 _ _
     { assume hAB;
-      have h2 : π (x ∈ A ∨ x ∈ B) { refine UnE x A B hAB };
+      have h2 : π (x ∈ A ∨ x ∈ B) { refine UnD x A B hAB };
       refine ∨ₑ h2 _ _
       { assume hA; refine UnI1 x A (Un B C) hA }
       { assume hB; refine UnI2 x A (Un B C) (UnI1 x B C hB) } }
     { assume hC; refine UnI2 x A (Un B C) (UnI2 x B C hC) } }
   { assume h;
-    have h1 : π (x ∈ A ∨ x ∈ Un B C) { refine UnE x A (Un B C) h };
+    have h1 : π (x ∈ A ∨ x ∈ Un B C) { refine UnD x A (Un B C) h };
     refine ∨ₑ h1 _ _
     { assume hA; refine UnI1 x (Un A B) C (UnI1 x A B hA) }
     { assume hBC;
-      have h2 : π (x ∈ B ∨ x ∈ C) { refine UnE x B C hBC };
+      have h2 : π (x ∈ B ∨ x ∈ C) { refine UnD x B C hBC };
       refine ∨ₑ h2 _ _
       { assume hB; refine UnI1 x (Un A B) C (UnI2 x A B hB) }
       { assume hC; refine UnI2 x (Un A B) C hC } } }
@@ -64,7 +64,7 @@ begin
   assume x;
   apply ∧ᵢ
   { assume h;
-    have hdisj : π (x ∈ A ∨ x ∈ A) { refine UnE x A A h };
+    have hdisj : π (x ∈ A ∨ x ∈ A) { refine UnD x A A h };
     refine ∨ₑ hdisj _ _
     { assume hA; apply hA }
     { assume hA; apply hA } }
@@ -79,7 +79,7 @@ begin
   assume x;
   apply ∧ᵢ
   { assume h;
-    have hdisj : π (x ∈ empty ∨ x ∈ A) { refine UnE x empty A h };
+    have hdisj : π (x ∈ empty ∨ x ∈ A) { refine UnD x empty A h };
     refine ∨ₑ hdisj _ _
     { assume he; refine ⊥ₑ (emptyE x he) }
     { assume hA; apply hA } }
@@ -94,7 +94,7 @@ begin
   assume x;
   apply ∧ᵢ
   { assume h;
-    have hdisj : π (x ∈ A ∨ x ∈ empty) { refine UnE x A empty h };
+    have hdisj : π (x ∈ A ∨ x ∈ empty) { refine UnD x A empty h };
     refine ∨ₑ hdisj _ _
     { assume hA; apply hA }
     { assume he; refine ⊥ₑ (emptyE x he) } }
@@ -165,12 +165,12 @@ begin
   { assume h;
     have hA : π (x ∈ A) { refine IntD1 x A (Un B C) h };
     have hBC : π (x ∈ Un B C) { refine IntD2 x A (Un B C) h };
-    have hdisj : π (x ∈ B ∨ x ∈ C) { refine UnE x B C hBC };
+    have hdisj : π (x ∈ B ∨ x ∈ C) { refine UnD x B C hBC };
     refine ∨ₑ hdisj _ _
     { assume hB; refine UnI1 x (Int A B) (Int A C) (IntI x A B hA hB) }
     { assume hC; refine UnI2 x (Int A B) (Int A C) (IntI x A C hA hC) } }
   { assume h;
-    have hdisj : π (x ∈ Int A B ∨ x ∈ Int A C) { refine UnE x (Int A B) (Int A C) h };
+    have hdisj : π (x ∈ Int A B ∨ x ∈ Int A C) { refine UnD x (Int A B) (Int A C) h };
     refine ∨ₑ hdisj _ _
     { assume hAB;
       have hA : π (x ∈ A) { refine IntD1 x A B hAB };
@@ -245,7 +245,7 @@ opaque symbol Un_least (A B C : τ ι) :
   π (A ⊆ C) → π (B ⊆ C) → π (Un A B ⊆ C) ≔
 begin
   assume A B C hAC hBC x hx;
-  have hdisj : π (x ∈ A ∨ x ∈ B) { refine UnE x A B hx };
+  have hdisj : π (x ∈ A ∨ x ∈ B) { refine UnD x A B hx };
   refine ∨ₑ hdisj _ _
   { assume hA; refine hAC x hA }
   { assume hB; refine hBC x hB }
@@ -293,7 +293,7 @@ begin
   assume w;
   apply ∧ᵢ
   { assume hw;
-    refine ∨ₑ (UnE w (cons x y) c hw) _ _
+    refine ∨ₑ (UnD w (cons x y) c hw) _ _
     { assume hcons;
       refine ∨ₑ (∧ₑ₁ (cons_iff w x y) hcons) _ _
       { assume hwx; rewrite hwx; refine consI1 x (Un y c) }
@@ -303,7 +303,7 @@ begin
     refine ∨ₑ (∧ₑ₁ (cons_iff w x (Un y c)) hw) _ _
     { assume hwx; rewrite hwx; refine UnI1 x (cons x y) c (consI1 x y) }
     { assume hwUn;
-      refine ∨ₑ (UnE w y c hwUn) _ _
+      refine ∨ₑ (UnD w y c hwUn) _ _
       { assume hwy; refine UnI1 w (cons x y) c (consI2 w x y hwy) }
       { assume hwc; refine UnI2 w (cons x y) c hwc } } }
 end;
@@ -601,7 +601,7 @@ begin
   have hx' : π (x ∈ Un (domain r) (range r))
     { refine ind_eq (eq_sym (field_def r)) (λ s, x ∈ s) hx };
   have hor : π (x ∈ domain r ∨ x ∈ range r)
-    { refine UnE x (domain r) (range r) hx' };
+    { refine UnD x (domain r) (range r) hx' };
   refine ∨ₑ hor _ _
   { // x ∈ domain r : ∃b. Pair x b ∈ r ⊆ A*A, so fst = x ∈ A
     assume hdom;
@@ -609,12 +609,12 @@ begin
     assume b hb;
     have hS : π (Pair x b ∈ Sigma A (λ _, A)) { refine hsub (Pair x b) hb };
     refine ind_eq (eq_sym (fst_conv x b)) (λ w, w ∈ A)
-      (SigmaD1 (Pair x b) A (λ _, A) hS) }
+      (fst_type (Pair x b) A (λ _, A) hS) }
   { // x ∈ range r : ∃a. Pair a x ∈ r ⊆ A*A, so snd = x ∈ A
     assume hran;
     refine ∃ₑ (rangeE x r hran) _;
     assume a ha;
     have hS : π (Pair a x ∈ Sigma A (λ _, A)) { refine hsub (Pair a x) ha };
     refine ind_eq (eq_sym (snd_conv a x)) (λ w, w ∈ A)
-      (SigmaD2 (Pair a x) A (λ _, A) hS) }
+      (snd_type (Pair a x) A (λ _, A) hS) }
 end;

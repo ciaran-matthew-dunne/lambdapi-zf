@@ -280,7 +280,7 @@ end;
 // succ(m) = succ(n) → m = n
 // Proof: m ∈ succ(m) = succ(n), so m = n ∨ m ∈ n.
 //        n ∈ succ(n) = succ(m), so n = m ∨ n ∈ m.
-//        If m ∈ n and n ∈ m, contradiction by mem_asym.
+//        If m ∈ n and n ∈ m, contradiction by mem_asymD.
 opaque symbol succ_inject (m n : τ ι) :
   π (succ m = succ n) → π (m = n) ≔
 begin
@@ -309,9 +309,9 @@ begin
     refine ∨ₑ hdisj2 _ _
     { // n = m: so m = n
       assume hn_m; symmetry; apply hn_m }
-    { // n ∈ m: contradiction with mem_asym
+    { // n ∈ m: contradiction with mem_asymD
       assume hn_m;
-      refine ⊥ₑ (mem_asym m n hm_n hn_m) } }
+      refine ⊥ₑ (mem_asymD m n hm_n hn_m) } }
 end;
 
 // ===========================================================================
@@ -370,7 +370,7 @@ begin
     refine ∃ₑ h _;
     assume x hx;
     have habs : π (empty = succ x) { refine ∧ₑ₁ hx };
-    refine ⊥ₑ (succ_neq_0 x (eq_sym habs)) }
+    refine ⊥ₑ (succ_not_0 x (eq_sym habs)) }
 end;
 
 // nat_case(a, b, succ(n)) = b(n)
@@ -390,7 +390,7 @@ begin
   refine ∨ₑ hy _ _
   { assume h;
     have habs : π (succ n = empty) { refine ∧ₑ₁ h };
-    refine ⊥ₑ (succ_neq_0 n habs) }
+    refine ⊥ₑ (succ_not_0 n habs) }
   { assume h;
     refine ∃ₑ h _;
     assume x hx;
@@ -491,7 +491,7 @@ opaque symbol succ_natD (i : τ ι) : π (succ i ∈ omega) → π (i ∈ omega)
 begin
   assume i hsi;
   refine natE (succ i) (i ∈ omega) hsi _ _
-  { assume heq; refine ⊥ₑ (succ_neq_0 i heq) }
+  { assume heq; refine ⊥ₑ (succ_not_0 i heq) }
   { assume x hx heq;
     have hix : π (i = x) { refine succ_inject i x heq };
     rewrite hix; refine hx }
@@ -763,13 +763,13 @@ begin
     { assume hpa; refine ∧ᵢ _ _
       { assume he; refine hpa }
       { refine ∧ᵢ _ _
-        { assume x hx; refine ⊥ₑ (succ_neq_0 x (eq_sym hx)) }
+        { assume x hx; refine ⊥ₑ (succ_not_0 x (eq_sym hx)) }
         { assume h; refine ⊥ₑ (h quasinat_0) } } }
     { assume hrhs; refine ∧ₑ₁ hrhs (eq_refl empty) } }
   { assume y hky; rewrite hky; rewrite (nat_case_succ a b y);
     refine ∧ᵢ _ _
     { assume hpby; refine ∧ᵢ _ _
-      { assume h; refine ⊥ₑ (succ_neq_0 y h) }
+      { assume h; refine ⊥ₑ (succ_not_0 y h) }
       { refine ∧ᵢ _ _
         { assume x hx; rewrite left (succ_inject y x hx); refine hpby }
         { assume h; refine ⊥ₑ (h (quasinat_succ y)) } } }
@@ -818,10 +818,10 @@ begin
       { refine CollectD1 (Pair x y) (Sigma omega (λ _, omega)) (λ p, le (fst p) (snd p)) h };
     have hx : π (x ∈ omega)
       { refine ind_eq (eq_sym (fst_conv x y)) (λ w, w ∈ omega)
-          (SigmaD1 (Pair x y) omega (λ _, omega) hsig) };
+          (fst_type (Pair x y) omega (λ _, omega) hsig) };
     have hy : π (y ∈ omega)
       { refine ind_eq (eq_sym (snd_conv x y)) (λ w, w ∈ omega)
-          (SigmaD2 (Pair x y) omega (λ _, omega) hsig) };
+          (snd_type (Pair x y) omega (λ _, omega) hsig) };
     have hc : π (le (fst (Pair x y)) (snd (Pair x y)))
       { refine CollectD2 (Pair x y) (Sigma omega (λ _, omega)) (λ p, le (fst p) (snd p)) h };
     have hle : π (le x y)

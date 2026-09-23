@@ -240,11 +240,11 @@ begin
       have hsing : π (singleton x ∈ Pow (Vfrom A (Un i j)))
         { refine PowI (singleton x) (Vfrom A (Un i j)) _;
           assume z hz;
-          refine ind_eq (singletonE z x hz) (λ w, w ∈ Vfrom A (Un i j)) hxk };
+          refine ind_eq (singletonD z x hz) (λ w, w ∈ Vfrom A (Un i j)) hxk };
       have hup : π (Upair x y ∈ Pow (Vfrom A (Un i j)))
         { refine PowI (Upair x y) (Vfrom A (Un i j)) _;
           assume z hz;
-          refine ∨ₑ (UpairE z x y hz) _ _
+          refine ∨ₑ (UpairD z x y hz) _ _
           { assume hzx; refine ind_eq hzx (λ w, w ∈ Vfrom A (Un i j)) hxk }
           { assume hzy; refine ind_eq hzy (λ w, w ∈ Vfrom A (Un i j)) hyk } };
       have hVs1 : π (Vfrom A (succ (Un i j)) = Un A (Pow (Vfrom A (Un i j))))
@@ -259,7 +259,7 @@ begin
       have hpair_sub : π (Pair x y ⊆ Vfrom A (succ (Un i j)))
         { refine ind_eq (Pair_eq_Upair x y) (λ w, w ⊆ Vfrom A (succ (Un i j))) _;
           assume z hz;
-          refine ∨ₑ (UpairE z (singleton x) (Upair x y) hz) _ _
+          refine ∨ₑ (UpairD z (singleton x) (Upair x y) hz) _ _
           { assume h1; refine ind_eq h1 (λ w, w ∈ Vfrom A (succ (Un i j))) hsing1 }
           { assume h2; refine ind_eq h2 (λ w, w ∈ Vfrom A (succ (Un i j))) hup1 } };
       have hVs2 : π (Vfrom A (succ (succ (Un i j))) =
@@ -283,20 +283,20 @@ begin
     (Sigma (singleton one) (λ _, b)) (Vfrom A omega) _ _
   { assume p hp;
     have hbex : π (Bex (singleton empty) (λ x, Bex a (λ y, p = Pair x y)))
-      { refine SigmaE p (singleton empty) (λ _, a) hp };
+      { refine SigmaD p (singleton empty) (λ _, a) hp };
     refine ∃ₑ hbex _; assume x hx;
     refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
     have hxV : π (x ∈ Vfrom A omega)
-      { refine ind_eq (singletonE x empty (∧ₑ₁ hx)) (λ w, w ∈ Vfrom A omega) h0V };
+      { refine ind_eq (singletonD x empty (∧ₑ₁ hx)) (λ w, w ∈ Vfrom A omega) h0V };
     refine ind_eq (∧ₑ₂ hy) (λ w, w ∈ Vfrom A omega)
       (hPairV x y hxV (ha' y (∧ₑ₁ hy))) }
   { assume p hp;
     have hbex : π (Bex (singleton one) (λ x, Bex b (λ y, p = Pair x y)))
-      { refine SigmaE p (singleton one) (λ _, b) hp };
+      { refine SigmaD p (singleton one) (λ _, b) hp };
     refine ∃ₑ hbex _; assume x hx;
     refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
     have hxV : π (x ∈ Vfrom A omega)
-      { refine ind_eq (singletonE x one (∧ₑ₁ hx)) (λ w, w ∈ Vfrom A omega) h1V };
+      { refine ind_eq (singletonD x one (∧ₑ₁ hx)) (λ w, w ∈ Vfrom A omega) h1V };
     refine ind_eq (∧ₑ₂ hy) (λ w, w ∈ Vfrom A omega)
       (hPairV x y hxV (hb' y (∧ₑ₁ hy))) }
 end;
@@ -478,7 +478,7 @@ begin
     { assume z hz;
       have hz' : π (z ∈ Un X (Pow (Vfrom X i)))
         { refine ind_eq (eq_sym hVs) (λ w, z ∈ w) hz };
-      refine ∨ₑ (UnE z X (Pow (Vfrom X i)) hz') _ _
+      refine ∨ₑ (UnD z X (Pow (Vfrom X i)) hz') _ _
       { assume hzX;
         refine subset_trans z X (Vfrom X i) (TranssetD X z hTX hzX) hXV }
       { assume hzP; refine PowD z (Vfrom X i) hzP } };

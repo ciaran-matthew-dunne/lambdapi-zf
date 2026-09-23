@@ -66,7 +66,7 @@ begin
   assume a b f A B hmem hfPi;
   have hsub : π (f ⊆ Sigma A B) { refine Pi_subset_Sigma f A B hfPi };
   have hSig : π (Pair a b ∈ Sigma A B) { refine subsetD f (Sigma A B) (Pair a b) hsub hmem };
-  refine ind_eq (eq_sym (fst_conv a b)) (λ w, w ∈ A) (SigmaD1 (Pair a b) A B hSig)
+  refine ind_eq (eq_sym (fst_conv a b)) (λ w, w ∈ A) (fst_type (Pair a b) A B hSig)
 end;
 
 // range_type (func.thy): ⟦⟨a,b⟩ ∈ f; f ∈ Pi(A,B)⟧ ⟹ b ∈ B(a)
@@ -76,7 +76,7 @@ begin
   assume a b f A B hmem hfPi;
   have hsub : π (f ⊆ Sigma A B) { refine Pi_subset_Sigma f A B hfPi };
   have hSig : π (Pair a b ∈ Sigma A B) { refine subsetD f (Sigma A B) (Pair a b) hsub hmem };
-  have h2 : π (snd (Pair a b) ∈ B (fst (Pair a b))) { refine SigmaD2 (Pair a b) A B hSig };
+  have h2 : π (snd (Pair a b) ∈ B (fst (Pair a b))) { refine snd_type (Pair a b) A B hSig };
   have h3 : π (b ∈ B (fst (Pair a b)))
     { refine ind_eq (eq_sym (snd_conv a b)) (λ w, w ∈ B (fst (Pair a b))) h2 };
   refine ind_eq (eq_sym (fst_conv a b)) (λ w, b ∈ B w) h3
@@ -103,7 +103,7 @@ begin
   { assume hz;
     have hzS : π (z ∈ Sigma A B) { refine hsub z hz };
     have hbex : π (Bex A (λ x, Bex (B x) (λ y, z = Pair x y)))
-      { refine SigmaE z A B hzS };
+      { refine SigmaD z A B hzS };
     refine ∃ₑ hbex _;
     assume x hx;
     refine ∃ₑ (∧ₑ₂ hx) _;
@@ -125,7 +125,7 @@ private opaque symbol SigmaD1_pair_h (a b A : τ ι) (B : τ ι → τ ι) :
   π (Pair a b ∈ Sigma A B) → π (a ∈ A) ≔
 begin
   assume a b A B h;
-  refine ind_eq (eq_sym (fst_conv a b)) (λ w, w ∈ A) (SigmaD1 (Pair a b) A B h)
+  refine ind_eq (eq_sym (fst_conv a b)) (λ w, w ∈ A) (fst_type (Pair a b) A B h)
 end;
 
 // pair.thy: ⟨a,b⟩ ∈ Sigma(A,B) ⟹ b ∈ B(a)
@@ -133,7 +133,7 @@ private opaque symbol SigmaD2_pair_h (a b A : τ ι) (B : τ ι → τ ι) :
   π (Pair a b ∈ Sigma A B) → π (b ∈ B a) ≔
 begin
   assume a b A B h;
-  have h2 : π (snd (Pair a b) ∈ B (fst (Pair a b))) { refine SigmaD2 (Pair a b) A B h };
+  have h2 : π (snd (Pair a b) ∈ B (fst (Pair a b))) { refine snd_type (Pair a b) A B h };
   have h3 : π (b ∈ B (fst (Pair a b)))
     { refine ind_eq (eq_sym (snd_conv a b)) (λ w, w ∈ B (fst (Pair a b))) h2 };
   refine ind_eq (eq_sym (fst_conv a b)) (λ w, b ∈ B w) h3
@@ -232,7 +232,7 @@ begin
       refine SigmaI c b (cons c A) (λ _, cons b B) (consI1 c A) (consI1 b B) }
     { assume hpf;
       have hpS : π (p ∈ Sigma A (λ _, B)) { refine Pi_subset_Sigma f A (λ _, B) hf p hpf };
-      refine ∃ₑ (SigmaE p A (λ _, B) hpS) _; assume x hx;
+      refine ∃ₑ (SigmaD p A (λ _, B) hpS) _; assume x hx;
       refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
       rewrite (∧ₑ₂ hy);
       refine SigmaI x y (cons c A) (λ _, cons b B)
@@ -291,7 +291,7 @@ begin
     assume p hp;
     have hpS : π (p ∈ Sigma A B) { refine hsub p hp };
     have hbex : π (Bex A (λ x, Bex (B x) (λ y, p = Pair x y)))
-      { refine SigmaE p A B hpS };
+      { refine SigmaD p A B hpS };
     refine ∃ₑ hbex _; assume x hx;
     refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
     have hpeq : π (p = Pair x y) { refine ∧ₑ₂ hy };
@@ -304,7 +304,7 @@ begin
     have haS : π (Pair a y ∈ Sigma A B) { refine hsub (Pair a y) ha };
     have haA : π (a ∈ A)
       { refine ind_eq (eq_sym (fst_conv a y)) (λ w, w ∈ A)
-          (SigmaD1 (Pair a y) A B haS) };
+          (fst_type (Pair a y) A B haS) };
     refine ∃ᵢ a (∧ᵢ haA (function_apply_equality a y f ha hfun)) }
 end;
 
@@ -322,7 +322,7 @@ begin
     refine ∃ₑ (rangeE y f hy) _; assume a hay;
     have hSig : π (Pair a y ∈ Sigma A (λ _, B))
       { refine subsetD f (Sigma A (λ _, B)) (Pair a y) hsub hay };
-    refine ind_eq (eq_sym (snd_conv a y)) (λ w, w ∈ B) (SigmaD2 (Pair a y) A (λ _, B) hSig) }
+    refine ind_eq (eq_sym (snd_conv a y)) (λ w, w ∈ B) (snd_type (Pair a y) A (λ _, B) hSig) }
   { // B ⊆ range f
     assume y hy;
     refine ∃ₑ (hmem y hy) _; assume x hx;
@@ -1069,7 +1069,7 @@ begin
     rewrite hpeq; rewrite left (∧ₑ₁ hyz'); refine hxy }
   { assume hp;
     have hpS : π (p ∈ Sigma A (λ _, B)) { refine hr p hp };
-    refine ∃ₑ (SigmaE p A (λ _, B) hpS) _; assume x hx;
+    refine ∃ₑ (SigmaD p A (λ _, B) hpS) _; assume x hx;
     refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
     have hpeq : π (p = Pair x y) { refine ∧ₑ₂ hy };
     have hxy : π (Pair x y ∈ r) { refine ind_eq (eq_sym hpeq) (λ w, w ∈ r) hp };
@@ -1094,7 +1094,7 @@ begin
     rewrite hpeq; rewrite (∧ₑ₁ hxy'); refine hyz }
   { assume hp;
     have hpS : π (p ∈ Sigma A (λ _, B)) { refine hr p hp };
-    refine ∃ₑ (SigmaE p A (λ _, B) hpS) _; assume x hx;
+    refine ∃ₑ (SigmaD p A (λ _, B) hpS) _; assume x hx;
     refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
     have hpeq : π (p = Pair x y) { refine ∧ₑ₂ hy };
     have hxy : π (Pair x y ∈ r) { refine ind_eq (eq_sym hpeq) (λ w, w ∈ r) hp };
@@ -1455,16 +1455,16 @@ begin
   have hdg : π (domain g = C) { refine domain_of_fun g C (λ _, D) hg };
   rewrite function_def;
   assume x y hxy yp hxyp;
-  refine ∨ₑ (UnE (Pair x y) f g hxy) _ _
+  refine ∨ₑ (UnD (Pair x y) f g hxy) _ _
   { assume h1;
-    refine ∨ₑ (UnE (Pair x yp) f g hxyp) _ _
+    refine ∨ₑ (UnD (Pair x yp) f g hxyp) _ _
     { assume h2; refine functionD f hffunc x y yp h1 h2 }
     { assume h2;
       have hxA : π (x ∈ A) { refine ind_eq (eq_sym hdf) (λ w, x ∈ w) (domainI x y f h1) };
       have hxC : π (x ∈ C) { refine ind_eq (eq_sym hdg) (λ w, x ∈ w) (domainI x yp g h2) };
       refine ⊥ₑ (equals0D (Int A C) x hAC (IntI x A C hxA hxC)) } }
   { assume h1;
-    refine ∨ₑ (UnE (Pair x yp) f g hxyp) _ _
+    refine ∨ₑ (UnD (Pair x yp) f g hxyp) _ _
     { assume h2;
       have hxA : π (x ∈ A) { refine ind_eq (eq_sym hdf) (λ w, x ∈ w) (domainI x yp f h2) };
       have hxC : π (x ∈ C) { refine ind_eq (eq_sym hdg) (λ w, x ∈ w) (domainI x y g h1) };
@@ -1517,7 +1517,7 @@ begin
       apply ∧ᵢ
       { assume hy;
         refine ∧ₑ₂ (image_singleton_iff y a f) _;
-        refine ∨ₑ (UnE (Pair a y) f g (∧ₑ₁ (image_singleton_iff y a (Un f g)) hy)) _ _
+        refine ∨ₑ (UnD (Pair a y) f g (∧ₑ₁ (image_singleton_iff y a (Un f g)) hy)) _ _
         { assume h; refine h }
         { assume h; refine ⊥ₑ (ha (domainI a y g h)) } }
       { assume hy;
@@ -1540,7 +1540,7 @@ begin
       apply ∧ᵢ
       { assume hy;
         refine ∧ₑ₂ (image_singleton_iff y c g) _;
-        refine ∨ₑ (UnE (Pair c y) f g (∧ₑ₁ (image_singleton_iff y c (Un f g)) hy)) _ _
+        refine ∨ₑ (UnD (Pair c y) f g (∧ₑ₁ (image_singleton_iff y c (Un f g)) hy)) _ _
         { assume h; refine ⊥ₑ (hc (domainI c y f h)) }
         { assume h; refine h } }
       { assume hy;
@@ -1566,10 +1566,10 @@ begin
   refine ∧ₑ₂ (Pi_iff (Un f g) (Un A C) (λ _, Un B D)) _;
   refine ∧ᵢ (function_Un_disjoint f g A B C D hf hg hAC) (∧ᵢ _ _)
   { assume p hp;
-    refine ∨ₑ (UnE p f g hp) _ _
+    refine ∨ₑ (UnD p f g hp) _ _
     { assume h1;
       have hpS : π (p ∈ Sigma A (λ _, B)) { refine ∧ₑ₁ (∧ₑ₂ hfparts) p h1 };
-      refine ∃ₑ (SigmaE p A (λ _, B) hpS) _;
+      refine ∃ₑ (SigmaD p A (λ _, B) hpS) _;
       assume x hx;
       refine ∃ₑ (∧ₑ₂ hx) _;
       assume y hy;
@@ -1579,7 +1579,7 @@ begin
         (UnI1 x A C (∧ₑ₁ hx)) (UnI1 y B D (∧ₑ₁ hy)) }
     { assume h1;
       have hpS : π (p ∈ Sigma C (λ _, D)) { refine ∧ₑ₁ (∧ₑ₂ hgparts) p h1 };
-      refine ∃ₑ (SigmaE p C (λ _, D) hpS) _;
+      refine ∃ₑ (SigmaD p C (λ _, D) hpS) _;
       assume x hx;
       refine ∃ₑ (∧ₑ₂ hx) _;
       assume y hy;
@@ -1588,7 +1588,7 @@ begin
       refine SigmaI x y (Un A C) (λ _, Un B D)
         (UnI2 x A C (∧ₑ₁ hx)) (UnI2 y B D (∧ₑ₁ hy)) } }
   { assume x hx;
-    refine ∨ₑ (UnE x A C hx) _ _
+    refine ∨ₑ (UnD x A C hx) _ _
     { assume hxA;
       refine ∃ₑ (domainE x f (∧ₑ₂ (∧ₑ₂ hfparts) x hxA)) _;
       assume b hb;
@@ -1610,7 +1610,7 @@ begin
   have hgfun : π (g ∈ Pi C (λ _, D)) { refine inj_is_fun g C D hg };
   have hC : Π (x : τ ι), π (x ∈ Un A C) → π (x ∉ A) → π (x ∈ C)
     { assume x hx hxA;
-      refine ∨ₑ (UnE x A C hx) _ _
+      refine ∨ₑ (UnD x A C hx) _ _
       { assume h; refine ⊥ₑ (hxA h) }
       { assume h; refine h } };
   refine lam_injective (Un A C) (Un B D) (λ a, If (a ∈ A) (fapply f a) (fapply g a))
@@ -1618,18 +1618,18 @@ begin
   { assume x hx;
     refine ∨ₑ (em (x ∈ A)) _ _
     { assume hxA;
-      refine ind_eq (If_P (x ∈ A) (fapply f x) (fapply g x) hxA) (λ w, w ∈ Un B D)
+      refine ind_eq (if_P (x ∈ A) (fapply f x) (fapply g x) hxA) (λ w, w ∈ Un B D)
         (UnI1 (fapply f x) B D (fapply_type f x A (λ _, B) hffun hxA)) }
     { assume hxA;
-      refine ind_eq (If_not_P (x ∈ A) (fapply f x) (fapply g x) hxA) (λ w, w ∈ Un B D)
+      refine ind_eq (if_not_P (x ∈ A) (fapply f x) (fapply g x) hxA) (λ w, w ∈ Un B D)
         (UnI2 (fapply g x) B D (fapply_type g x C (λ _, D) hgfun (hC x hx hxA))) } }
   { assume x hx;
     refine ∨ₑ (em (x ∈ A)) _ _
     { assume hxA;
       have hfxB : π (fapply f x ∈ B) { refine fapply_type f x A (λ _, B) hffun hxA };
-      refine ind_eq (If_P (x ∈ A) (fapply f x) (fapply g x) hxA)
+      refine ind_eq (if_P (x ∈ A) (fapply f x) (fapply g x) hxA)
         (λ w, If (w ∈ B) (fapply (converse f) w) (fapply (converse g) w) = x) _;
-      refine ind_eq (If_P (fapply f x ∈ B) (fapply (converse f) (fapply f x))
+      refine ind_eq (if_P (fapply f x ∈ B) (fapply (converse f) (fapply f x))
           (fapply (converse g) (fapply f x)) hfxB)
         (λ w, w = x) (left_inverse f A B x hf hxA) }
     { assume hxA;
@@ -1638,9 +1638,9 @@ begin
       have hgxB : π (fapply g x ∉ B)
         { assume hgxB;
           refine equals0D (Int B D) (fapply g x) hBD (IntI (fapply g x) B D hgxB hgxD) };
-      refine ind_eq (If_not_P (x ∈ A) (fapply f x) (fapply g x) hxA)
+      refine ind_eq (if_not_P (x ∈ A) (fapply f x) (fapply g x) hxA)
         (λ w, If (w ∈ B) (fapply (converse f) w) (fapply (converse g) w) = x) _;
-      refine ind_eq (If_not_P (fapply g x ∈ B) (fapply (converse f) (fapply g x))
+      refine ind_eq (if_not_P (fapply g x ∈ B) (fapply (converse f) (fapply g x))
           (fapply (converse g) (fapply g x)) hgxB)
         (λ w, w = x) (left_inverse g C D x hg hxC) } }
 end;
@@ -1663,7 +1663,7 @@ begin
     (λ h, Ball (Un B D) (λ y, Bex (Un A C) (λ x, fapply h x = y)))
     (fun_disjoint_Un f g A B C D hffun hgfun hAC) _;
   assume y hy;
-  refine ∨ₑ (UnE y B D hy) _ _
+  refine ∨ₑ (UnD y B D hy) _ _
   { assume hyB;
     refine ∃ₑ (surj_memD f A B hf y hyB) _;
     assume x hx;
@@ -1709,9 +1709,9 @@ begin
   refine CollectI (Un f g) (Pi (Un A C) (λ _, Un B D))
     (λ h, Ball (Un A C) (λ w, Ball (Un A C) (λ x, fapply h w = fapply h x ⇒ w = x))) hUfun _;
   assume w hw x hx heq;
-  refine ∨ₑ (UnE w A C hw) _ _
+  refine ∨ₑ (UnD w A C hw) _ _
   { assume hwA;
-    refine ∨ₑ (UnE x A C hx) _ _
+    refine ∨ₑ (UnD x A C hx) _ _
     { assume hxA;
       have hfeq : π (fapply f w = fapply f x)
         { rewrite left (happ1 w hwA); rewrite left (happ1 x hxA); apply heq };
@@ -1725,7 +1725,7 @@ begin
       refine ⊥ₑ (equals0D (Int B D) (fapply f w) hBD
         (IntI (fapply f w) B D hfwB hfwD)) } }
   { assume hwC;
-    refine ∨ₑ (UnE x A C hx) _ _
+    refine ∨ₑ (UnD x A C hx) _ _
     { assume hxA;
       have hgwD : π (fapply g w ∈ D) { refine fapply_type g w C (λ _, D) hgfun hwC };
       have hfxB : π (fapply f x ∈ B) { refine fapply_type f x A (λ _, B) hffun hxA };
@@ -1755,7 +1755,7 @@ begin
       refine ∧ᵢ (∧ₑ₁ hparts) (∧ᵢ _ (∧ₑ₂ (∧ₑ₂ hparts)));
       assume p hp;
       have hpS : π (p ∈ Sigma A B) { refine ∧ₑ₁ (∧ₑ₂ hparts) p hp };
-      refine ∃ₑ (SigmaE p A B hpS) _; assume x hx;
+      refine ∃ₑ (SigmaD p A B hpS) _; assume x hx;
       refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
       have hpeq : π (p = Pair x y) { refine ∧ₑ₂ hy };
       have hxy : π (Pair x y ∈ f) { refine ind_eq (eq_sym hpeq) (λ w, w ∈ f) hp };
@@ -1892,7 +1892,7 @@ begin
   have hfx : π (fapply f x = y) { refine apply_equality x y f (succ m) (λ _, A) hxy hfun };
   have hxm_eq : π (x = m)
     { refine inj_apply_equality f (succ m) A x m hinj (eq_trans hfx hyfm) hxs (succI1 m) };
-  refine mem_irrefl m (ind_eq (eq_sym hxm_eq) (λ w, w ∈ m) hxm)
+  refine mem_not_refl m (ind_eq (eq_sym hxm_eq) (λ w, w ∈ m) hxm)
 end;
 
 opaque symbol inj_extend (f A B a b : τ ι) :

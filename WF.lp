@@ -165,7 +165,7 @@ begin
   // Transport p ∈ rtrancl(r) to p ∈ Un(id_rel(field(r)), rcomp(r, rtrancl(r)))
   have hp2 : π (p ∈ Un (id_rel (field r)) (rcomp r (rtrancl r)))
     { refine ind_eq (eq_sym hunfold) (λ z, p ∈ z) hp };
-  refine UnE p (id_rel (field r)) (rcomp r (rtrancl r)) hp2
+  refine UnD p (id_rel (field r)) (rcomp r (rtrancl r)) hp2
 end;
 
 // Downward closure: r-predecessors of elements of A are in A
@@ -1285,7 +1285,7 @@ begin
         { refine IntD2 (Pair y u) r (Sigma A (λ _, A)) hyR };
       have huA : π (u ∈ A)
         { refine ind_eq (eq_sym (snd_conv y u)) (λ w, w ∈ A)
-            (SigmaD2 (Pair y u) A (λ _, A) hSig) };
+            (snd_type (Pair y u) A (λ _, A) hSig) };
       refine emptyE u (ind_eq (eq_sym hInt) (λ s, u ∈ s) (IntI u Z A huZ huA)) }
     { assume hIntne;
       have hsub : π (Int Z A ⊆ A) { assume w hw; refine IntD2 w Z A hw };
@@ -1300,6 +1300,6 @@ begin
         { refine IntD2 (Pair y x) r (Sigma A (λ _, A)) hyR };
       have hyA : π (y ∈ A)
         { refine ind_eq (eq_sym (fst_conv y x)) (λ w, w ∈ A)
-            (SigmaD1 (Pair y x) A (λ _, A) hSig) };
+            (fst_type (Pair y x) A (λ _, A) hSig) };
       refine (∧ₑ₂ hx) y (IntI y Z A hyZ hyA) hyr } }
 end;

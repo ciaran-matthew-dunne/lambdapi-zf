@@ -123,7 +123,7 @@ end;
 // 1 ≠ 0
 opaque symbol one_not_0 : π (one ≠ empty) ≔
 begin
-  refine succ_neq_0 empty
+  refine succ_not_0 empty
 end;
 
 // 0 ≠ 1   (port-internal, used downstream)
@@ -157,7 +157,7 @@ opaque symbol cond_1 (c d : τ ι) : π (cond one c d = c) ≔
 begin
   assume c d;
   rewrite cond_def;
-  refine If_P (one = one) c d (eq_refl one)
+  refine if_P (one = one) c d (eq_refl one)
 end;
 
 // cond(0,c,d) = d   (0 means false)
@@ -165,7 +165,7 @@ opaque symbol cond_0 (c d : τ ι) : π (cond empty c d = d) ≔
 begin
   assume c d;
   rewrite cond_def;
-  refine If_not_P (empty = one) c d zero_ne_one
+  refine if_not_P (empty = one) c d zero_ne_one
 end;
 
 // ⟦b ∈ bool; c ∈ A(1); d ∈ A(0)⟧ ⟹ cond(b,c,d) ∈ A(b)
@@ -456,7 +456,7 @@ constant symbol bool_of_o_def (P : Prop) : π (bool_of_o P = If P one empty);
 opaque symbol bool_of_o_True : π (bool_of_o ⊤ = one) ≔
 begin
   rewrite bool_of_o_def;
-  refine If_P ⊤ one empty ⊤ᵢ
+  refine if_P ⊤ one empty ⊤ᵢ
 end;
 
 // bool_of_o(False) = 0
@@ -464,7 +464,7 @@ end;
 opaque symbol bool_of_o_False : π (bool_of_o ⊥ = empty) ≔
 begin
   rewrite bool_of_o_def;
-  refine If_not_P ⊥ one empty (λ h, h)
+  refine if_not_P ⊥ one empty (λ h, h)
 end;
 
 // bool_of_o(P) ∈ bool
@@ -474,8 +474,8 @@ begin
   assume P;
   rewrite bool_of_o_def;
   refine ∨ₑ (em P) _ _
-  { assume hP; rewrite (If_P P one empty hP); refine bool_1I }
-  { assume hnP; rewrite (If_not_P P one empty hnP); refine bool_0I }
+  { assume hP; rewrite (if_P P one empty hP); refine bool_1I }
+  { assume hnP; rewrite (if_not_P P one empty hnP); refine bool_0I }
 end;
 
 // (bool_of_o(P) = 1) ⟷ P
@@ -490,9 +490,9 @@ begin
     { assume hP; refine hP }
     { assume hnP;
       have h0 : π (empty = one)
-        { rewrite left (If_not_P P one empty hnP); refine h };
+        { rewrite left (if_not_P P one empty hnP); refine h };
       refine ⊥ₑ (zero_ne_one h0) } }
-  { assume hP; refine If_P P one empty hP }
+  { assume hP; refine if_P P one empty hP }
 end;
 
 // (bool_of_o(P) = 0) ⟷ ¬P
@@ -504,9 +504,9 @@ begin
   apply ∧ᵢ
   { assume h hP;
     have h1 : π (one = empty)
-      { rewrite left (If_P P one empty hP); refine h };
+      { rewrite left (if_P P one empty hP); refine h };
     refine one_not_0 h1 }
-  { assume hnP; refine If_not_P P one empty hnP }
+  { assume hnP; refine if_not_P P one empty hnP }
 end;
 
 // ---------------------------------------------------------------------------

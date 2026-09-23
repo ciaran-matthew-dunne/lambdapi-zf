@@ -102,11 +102,11 @@ begin
   have hsing : π (singleton x ∈ Pow (Vfrom A (Un i j)))
     { refine PowI (singleton x) (Vfrom A (Un i j)) _;
       assume z hz;
-      refine ind_eq (singletonE z x hz) (λ w, w ∈ Vfrom A (Un i j)) hxk };
+      refine ind_eq (singletonD z x hz) (λ w, w ∈ Vfrom A (Un i j)) hxk };
   have hup : π (Upair x y ∈ Pow (Vfrom A (Un i j)))
     { refine PowI (Upair x y) (Vfrom A (Un i j)) _;
       assume z hz;
-      refine ∨ₑ (UpairE z x y hz) _ _
+      refine ∨ₑ (UpairD z x y hz) _ _
       { assume hzx; refine ind_eq hzx (λ w, w ∈ Vfrom A (Un i j)) hxk }
       { assume hzy; refine ind_eq hzy (λ w, w ∈ Vfrom A (Un i j)) hyk } };
   have hVs1 : π (Vfrom A (succ (Un i j)) = Un A (Pow (Vfrom A (Un i j))))
@@ -120,7 +120,7 @@ begin
   have hpair_sub : π (Pair x y ⊆ Vfrom A (succ (Un i j)))
     { refine ind_eq (Pair_eq_Upair x y) (λ w, w ⊆ Vfrom A (succ (Un i j))) _;
       assume z hz;
-      refine ∨ₑ (UpairE z (singleton x) (Upair x y) hz) _ _
+      refine ∨ₑ (UpairD z (singleton x) (Upair x y) hz) _ _
       { assume h1; refine ind_eq h1 (λ w, w ∈ Vfrom A (succ (Un i j))) hsing1 }
       { assume h2; refine ind_eq h2 (λ w, w ∈ Vfrom A (succ (Un i j))) hup1 } };
   have hVs2 : π (Vfrom A (succ (succ (Un i j))) =
@@ -170,13 +170,13 @@ begin
   refine sumE u (singleton empty) (Sigma B (λ _, X)) (u ∈ univ A) hu _ _
   { assume x hx hueq;
     have hxu : π (x ∈ univ A)
-      { refine ind_eq (singletonE x empty hx) (λ w, w ∈ univ A) (zero_in_univ A) };
+      { refine ind_eq (singletonD x empty hx) (λ w, w ∈ univ A) (zero_in_univ A) };
     have hu2 : π (u = Pair empty x) { rewrite hueq; refine Inl_def x };
     refine ind_eq hu2 (λ w, w ∈ univ A)
       (Pair_in_univ empty x A (zero_in_univ A) hxu) }
   { assume p hp hueq;
     have hbex : π (Bex B (λ a, Bex X (λ l, p = Pair a l)))
-      { refine SigmaE p B (λ _, X) hp };
+      { refine SigmaD p B (λ _, X) hp };
     refine ∃ₑ hbex _; assume a ha;
     refine ∃ₑ (∧ₑ₂ ha) _; assume l hl;
     have hpu : π (p ∈ univ A)
@@ -201,7 +201,7 @@ begin
       (InlI x (singleton empty) (Sigma A (λ _, X)) hx) }
   { assume p hp hueq;
     have hbex : π (Bex A (λ a, Bex W (λ l, p = Pair a l)))
-      { refine SigmaE p A (λ _, W) hp };
+      { refine SigmaD p A (λ _, W) hp };
     refine ∃ₑ hbex _; assume a ha;
     refine ∃ₑ (∧ₑ₂ ha) _; assume l hl;
     have hpX : π (p ∈ Sigma A (λ _, X))
@@ -263,7 +263,7 @@ begin
   have hp : π (Pair a l ∈ Sigma A (λ _, list A))
     { refine InrD (Pair a l) (singleton empty) (Sigma A (λ _, list A)) hsum };
   have hbex : π (Bex A (λ x, Bex (list A) (λ y, Pair a l = Pair x y)))
-    { refine SigmaE (Pair a l) A (λ _, list A) hp };
+    { refine SigmaD (Pair a l) A (λ _, list A) hp };
   refine ∃ₑ hbex _; assume x hx;
   refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
   have hax : π (a = x) { refine Pair_inject1 a l x y (∧ₑ₂ hy) };
@@ -323,11 +323,11 @@ begin
   refine sumE x (singleton empty) (Sigma A (λ _, Collect (list A) P)) (P x) hx _ _
   { assume y hy hxeq;
     have hxNil : π (x = Nil)
-      { rewrite hxeq; rewrite (singletonE y empty hy); reflexivity };
+      { rewrite hxeq; rewrite (singletonD y empty hy); reflexivity };
     refine ind_eq hxNil P hNil }
   { assume p hp hxeq;
     have hbex : π (Bex A (λ a, Bex (Collect (list A) P) (λ y, p = Pair a y)))
-      { refine SigmaE p A (λ _, Collect (list A) P) hp };
+      { refine SigmaD p A (λ _, Collect (list A) P) hp };
     refine ∃ₑ hbex _; assume a ha;
     refine ∃ₑ (∧ₑ₂ ha) _; assume y hy;
     have hyl : π (y ∈ list A) { refine CollectD1 y (list A) P (∧ₑ₁ hy) };
@@ -429,7 +429,7 @@ begin
     assume x y hx hy hIH;
     refine ⊥ₑ (emptyE x hx) }
   { assume l hl;
-    refine ind_eq (singletonE l Nil hl) (λ w, w ∈ list empty) (list_0I empty) }
+    refine ind_eq (singletonD l Nil hl) (λ w, w ∈ list empty) (list_0I empty) }
 end;
 
 // port-internal helper — Epsilon.thy's rank_pair2 lifted to Cons:
@@ -1380,8 +1380,8 @@ begin
     have hle : π (le i j) { refine leI i j hij hOj };
     have hnle : π (¬ (le j i))
       { assume hle2; refine le_imp_not_lt i j hle2 (ltI i j hij hOj) };
-    rewrite (If_P (le i j) i j hle);
-    rewrite (If_not_P (le j i) j i hnle);
+    rewrite (if_P (le i j) i j hle);
+    rewrite (if_not_P (le j i) j i hnle);
     reflexivity }
   { assume hrest;
     refine ∨ₑ hrest _ _
@@ -1390,8 +1390,8 @@ begin
       have hle : π (le j i) { refine leI j i hji hOi };
       have hnle : π (¬ (le i j))
         { assume hle2; refine le_imp_not_lt j i hle2 (ltI j i hji hOi) };
-      rewrite (If_not_P (le i j) i j hnle);
-      rewrite (If_P (le j i) j i hle);
+      rewrite (if_not_P (le i j) i j hnle);
+      rewrite (if_P (le j i) j i hle);
       reflexivity } }
 end;
 
@@ -1400,15 +1400,15 @@ begin
   assume i j hi hj;
   rewrite min_def;
   refine ∨ₑ (em (le i j)) _ _
-  { assume h; rewrite (If_P (le i j) i j h); refine hi }
-  { assume h; rewrite (If_not_P (le i j) i j h); refine hj }
+  { assume h; rewrite (if_P (le i j) i j h); refine hi }
+  { assume h; rewrite (if_not_P (le i j) i j h); refine hj }
 end;
 
 opaque symbol min_0 (i : τ ι) : π (i ∈ omega) → π (min empty i = empty) ≔
 begin
   assume i hi;
   rewrite min_def;
-  rewrite (If_P (le empty i) empty i (Ord_0_le i (nat_into_Ord i hi)));
+  rewrite (if_P (le empty i) empty i (Ord_0_le i (nat_into_Ord i hi)));
   reflexivity
 end;
 
@@ -1417,8 +1417,8 @@ begin
   assume i hi;
   rewrite min_def;
   refine ∨ₑ (em (le i empty)) _ _
-  { assume h; rewrite (If_P (le i empty) i empty h); refine le0D i h }
-  { assume h; rewrite (If_not_P (le i empty) i empty h); reflexivity }
+  { assume h; rewrite (if_P (le i empty) i empty h); refine le0D i h }
+  { assume h; rewrite (if_not_P (le i empty) i empty h); reflexivity }
 end;
 
 opaque symbol lt_min_iff (i j k : τ ι) :
@@ -1431,13 +1431,13 @@ begin
   rewrite min_def;
   refine ∨ₑ (em (le j k)) _ _
   { assume h;
-    rewrite (If_P (le j k) j k h);
+    rewrite (if_P (le j k) j k h);
     apply ∧ᵢ
     { assume hlt;
       refine ∧ᵢ hlt (lt_trans2 i j k hlt h) }
     { assume hconj; refine ∧ₑ₁ hconj } }
   { assume h;
-    rewrite (If_not_P (le j k) j k h);
+    rewrite (if_not_P (le j k) j k h);
     have hkj : π (lt k j)
       { refine succ_leE k j (not_lt_imp_le j (succ k) hOj (Ord_succ k hOk) h) };
     apply ∧ᵢ
@@ -1456,14 +1456,14 @@ begin
   { assume h;
     have hles : π (le (succ i) (succ j))
       { refine succ_leI i (succ j) (Ord_succ j hOj) (ltD i (succ j) h) };
-    rewrite (If_P (le (succ i) (succ j)) (succ i) (succ j) hles);
-    rewrite (If_P (le i j) i j h);
+    rewrite (if_P (le (succ i) (succ j)) (succ i) (succ j) hles);
+    rewrite (if_P (le i j) i j h);
     reflexivity }
   { assume h;
     have hnles : π (¬ (le (succ i) (succ j)))
       { assume h2; refine h (succ_leE i (succ j) h2) };
-    rewrite (If_not_P (le (succ i) (succ j)) (succ i) (succ j) hnles);
-    rewrite (If_not_P (le i j) i j h);
+    rewrite (if_not_P (le (succ i) (succ j)) (succ i) (succ j) hnles);
+    rewrite (if_not_P (le i j) i j h);
     reflexivity }
 end;
 
@@ -1496,13 +1496,13 @@ begin
     rewrite hIH;
     refine ∨ₑ (em (P x)) _ _
     { assume hP;
-      rewrite (If_P (P x) (Cons x (app (filter P y) (filter P ys))) (app (filter P y) (filter P ys)) hP);
-      rewrite (If_P (P x) (Cons x (filter P y)) (filter P y) hP);
+      rewrite (if_P (P x) (Cons x (app (filter P y) (filter P ys))) (app (filter P y) (filter P ys)) hP);
+      rewrite (if_P (P x) (Cons x (filter P y)) (filter P y) hP);
       rewrite (app_Cons x (filter P y) (filter P ys));
       reflexivity }
     { assume hnP;
-      rewrite (If_not_P (P x) (Cons x (app (filter P y) (filter P ys))) (app (filter P y) (filter P ys)) hnP);
-      rewrite (If_not_P (P x) (Cons x (filter P y)) (filter P y) hnP);
+      rewrite (if_not_P (P x) (Cons x (app (filter P y) (filter P ys))) (app (filter P y) (filter P ys)) hnP);
+      rewrite (if_not_P (P x) (Cons x (filter P y)) (filter P y) hnP);
       reflexivity } }
 end;
 
@@ -1516,10 +1516,10 @@ begin
     refine ind_eq (filter_Cons P x y) (λ w, w ∈ list A) _;
     refine ∨ₑ (em (P x)) _ _
     { assume hP;
-      refine ind_eq (If_P (P x) (Cons x (filter P y)) (filter P y) hP)
+      refine ind_eq (if_P (P x) (Cons x (filter P y)) (filter P y) hP)
         (λ w, w ∈ list A) (list_consI x (filter P y) A hx hIH) }
     { assume hnP;
-      refine ind_eq (If_not_P (P x) (Cons x (filter P y)) (filter P y) hnP)
+      refine ind_eq (if_not_P (P x) (Cons x (filter P y)) (filter P y) hnP)
         (λ w, w ∈ list A) hIH } }
 end;
 
@@ -1538,12 +1538,12 @@ begin
     rewrite (length_Cons x y);
     refine ∨ₑ (em (P x)) _ _
     { assume hP;
-      rewrite (If_P (P x) (Cons x (filter P y)) (filter P y) hP);
+      rewrite (if_P (P x) (Cons x (filter P y)) (filter P y) hP);
       rewrite (length_Cons x (filter P y));
       refine succ_leI (length (filter P y)) (succ (length y))
         (Ord_succ (length y) hOly) (ltD (length (filter P y)) (succ (length y)) hIH) }
     { assume hnP;
-      rewrite (If_not_P (P x) (Cons x (filter P y)) (filter P y) hnP);
+      rewrite (if_not_P (P x) (Cons x (filter P y)) (filter P y) hnP);
       refine lt_trans (length (filter P y)) (succ (length y)) (succ (succ (length y)))
         hIH (le_refl (succ (length y)) (Ord_succ (length y) hOly)) } }
 end;
@@ -1563,7 +1563,7 @@ begin
       { refine ∨ₑ (em (P x)) _ _
         { assume hP;
           have hz3 : π (z ∈ set_of_list (Cons x (filter P y)))
-            { refine ind_eq (eq_sym (If_P (P x) (Cons x (filter P y)) (filter P y) hP))
+            { refine ind_eq (eq_sym (if_P (P x) (Cons x (filter P y)) (filter P y) hP))
                 (λ w, z ∈ set_of_list w) hz2 };
           have hz4 : π (z ∈ cons x (set_of_list (filter P y)))
             { refine ind_eq (eq_sym (set_of_list_Cons x (filter P y)))
@@ -1576,7 +1576,7 @@ begin
             refine consI2 z x (set_of_list y) (hIH z hzin) } }
         { assume hnP;
           have hz3 : π (z ∈ set_of_list (filter P y))
-            { refine ind_eq (eq_sym (If_not_P (P x) (Cons x (filter P y)) (filter P y) hnP))
+            { refine ind_eq (eq_sym (if_not_P (P x) (Cons x (filter P y)) (filter P y) hnP))
                 (λ w, z ∈ set_of_list w) hz2 };
           refine consI2 z x (set_of_list y) (hIH z hz3) } };
     refine ind_eq (set_of_list_Cons x y) (λ w, z ∈ w) hgoal }
@@ -1591,7 +1591,7 @@ begin
     rewrite (filter_Cons (λ p, ⊥) x y);
     simplify rule off;
     have hnP : π (¬ ⊥) { assume h; refine h };
-    rewrite (If_not_P ⊥ (Cons x (filter (λ p, ⊥) y)) (filter (λ p, ⊥) y) hnP);
+    rewrite (if_not_P ⊥ (Cons x (filter (λ p, ⊥) y)) (filter (λ p, ⊥) y) hnP);
     refine hIH }
 end;
 
@@ -1603,7 +1603,7 @@ begin
   { assume x y hx hy hIH;
     rewrite (filter_Cons (λ p, ⊤) x y);
     simplify rule off;
-    rewrite (If_P ⊤ (Cons x (filter (λ p, ⊤) y)) (filter (λ p, ⊤) y) ⊤ᵢ);
+    rewrite (if_P ⊤ (Cons x (filter (λ p, ⊤) y)) (filter (λ p, ⊤) y) ⊤ᵢ);
     rewrite hIH;
     reflexivity }
 end;
@@ -1623,7 +1623,7 @@ begin
     { assume h;
       have h2 : π (succ (length y) = empty)
         { refine ind_eq (eq_sym (length_Cons x y)) (λ w, w = empty) h };
-      refine ⊥ₑ (succ_neq_0 (length y) h2) }
+      refine ⊥ₑ (succ_not_0 (length y) h2) }
     { assume h; refine ⊥ₑ (Nil_Cons_iff x y (eq_sym h)) } }
 end;
 
@@ -1682,7 +1682,7 @@ begin
     { assume h;
       have h2 : π (succ n = empty)
         { refine eq_sym (ind_eq (eq_sym length_Nil) (λ w, w = succ n) h) };
-      refine ⊥ₑ (succ_neq_0 n h2) }
+      refine ⊥ₑ (succ_not_0 n h2) }
     { assume hex;
       refine ∃ₑ hex _; assume z hz;
       refine ∃ₑ hz _; assume zs hzs;
@@ -1861,7 +1861,7 @@ begin
               have h2 : π (length (Cons x y) = empty)
                 { rewrite left length_Nil; refine h1 };
               refine ind_eq (eq_sym (length_Cons x y)) (λ w, w = empty) h2 };
-          refine ⊥ₑ (succ_neq_0 (length y) h0) }
+          refine ⊥ₑ (succ_not_0 (length y) h0) }
         { assume hex;
           refine ∃ₑ hex _; assume b hb;
           refine ∃ₑ hb _; assume z hz;
@@ -2637,7 +2637,7 @@ begin
           have h02 : π (succ (length y) = empty)
             { refine ind_eq (eq_sym (length_Cons x y)) (λ w, w = empty)
                 (le0D (length (Cons x y)) hle3) };
-          refine ⊥ₑ (succ_neq_0 (length y) h02) }
+          refine ⊥ₑ (succ_not_0 (length y) h02) }
         { assume m hm heq;
           rewrite heq;
           rewrite (nth_Cons m x y hm);
@@ -2662,7 +2662,7 @@ begin
       { assume n2 hn2;
         rewrite (app_Nil ys);
         rewrite length_Nil;
-        rewrite (If_not_P (lt n2 empty) (nth n2 Nil) (nth (diff n2 empty) ys)
+        rewrite (if_not_P (lt n2 empty) (nth n2 Nil) (nth (diff n2 empty) ys)
           (not_lt0 n2));
         rewrite (diff_0 n2);
         rewrite (natify_ident n2 hn2);
@@ -2679,7 +2679,7 @@ begin
           rewrite (app_Cons x y ys);
           rewrite (nth_0 x (app y ys));
           rewrite (length_Cons x y);
-          rewrite (If_P (lt empty (succ (length y))) (nth empty (Cons x y))
+          rewrite (if_P (lt empty (succ (length y))) (nth empty (Cons x y))
             (nth (diff empty (succ (length y))) ys) (Ord_0_le (length y) hOly));
           refine eq_sym (nth_0 x y) }
         { assume m hm heq;
@@ -2692,16 +2692,16 @@ begin
           rewrite diff_succ_succ;
           refine ∨ₑ (em (lt m (length y))) _ _
           { assume hp;
-            rewrite (If_P (lt m (length y)) (nth m y) (nth (diff m (length y)) ys) hp);
-            rewrite (If_P (lt (succ m) (succ (length y))) (nth m y)
+            rewrite (if_P (lt m (length y)) (nth m y) (nth (diff m (length y)) ys) hp);
+            rewrite (if_P (lt (succ m) (succ (length y))) (nth m y)
               (nth (diff m (length y)) ys) (succ_lt_mono m (length y) hp));
             reflexivity }
           { assume hnp;
             have hnp2 : π (¬ (lt (succ m) (succ (length y))))
               { assume h2; refine hnp (succ_leE m (length y) h2) };
-            rewrite (If_not_P (lt m (length y)) (nth m y)
+            rewrite (if_not_P (lt m (length y)) (nth m y)
               (nth (diff m (length y)) ys) hnp);
-            rewrite (If_not_P (lt (succ m) (succ (length y))) (nth m y)
+            rewrite (if_not_P (lt (succ m) (succ (length y))) (nth m y)
               (nth (diff m (length y)) ys) hnp2);
             reflexivity } } } };
   refine hmain n hn
@@ -2819,7 +2819,7 @@ begin
           have hcontra : π (succ w = empty)
             { refine le0D (succ w) (ind_eq (eq_sym length_Nil) (λ z, le (succ w) z)
                 (ind_eq (eq_sym hNilx) (λ z, le (succ w) (length z)) hlex2)) };
-          refine ⊥ₑ (succ_neq_0 w hcontra) }
+          refine ⊥ₑ (succ_not_0 w hcontra) }
         { assume hexx;
           refine ∃ₑ hexx _; assume a hxa;
           refine ∃ₑ hxa _; assume l hxl;
@@ -2828,7 +2828,7 @@ begin
             have hcontra : π (succ w = empty)
               { refine le0D (succ w) (ind_eq (eq_sym length_Nil) (λ z, le (succ w) z)
                   (ind_eq (eq_sym hNily) (λ z, le (succ w) (length z)) hley2)) };
-            refine ⊥ₑ (succ_neq_0 w hcontra) }
+            refine ⊥ₑ (succ_not_0 w hcontra) }
           { assume hexy;
             refine ∃ₑ hexy _; assume b hyb;
             refine ∃ₑ hyb _; assume m hym;
@@ -3453,7 +3453,7 @@ begin
       { assume y l hy hl hIH xs2 hxs2 hlen2;
         refine ∨ₑ (list_cases xs2 A hxs2) _ _
         { assume hNil;
-          refine ⊥ₑ (succ_neq_0 (length l) _);
+          refine ⊥ₑ (succ_not_0 (length l) _);
           rewrite left (length_Cons y l);
           rewrite left hlen2;
           rewrite hNil;
@@ -3633,7 +3633,7 @@ begin
       { rewrite hnthzip;
         rewrite left hfst;
         rewrite left hsnd;
-        refine eq_sym (Pair_fst_snd p A (λ _, B) hpS) };
+        refine eq_sym (Pair_fst_snd_eq p A (λ _, B) hpS) };
     refine bexI omega
       (λ i2b, lt i2b (min (length xs) (length ys)) ∧ p = nth i2b (zip xs ys)) i2
       (∧ᵢ hlt hpeq) hi2 }
@@ -3783,14 +3783,14 @@ begin
           { assume h0j;
             rewrite h0j;
             rewrite (nth_0 x l);
-            rewrite (If_P (empty = empty) x (nth empty (Cons a l)) (eq_refl empty));
+            rewrite (if_P (empty = empty) x (nth empty (Cons a l)) (eq_refl empty));
             reflexivity }
           { assume k hk heqj;
             rewrite heqj;
             rewrite (nth_Cons k x l hk);
             have hne : π (¬ (empty = succ k))
-              { assume h2; refine succ_neq_0 k (eq_sym h2) };
-            rewrite (If_not_P (empty = succ k) x (nth (succ k) (Cons a l)) hne);
+              { assume h2; refine succ_not_0 k (eq_sym h2) };
+            rewrite (if_not_P (empty = succ k) x (nth (succ k) (Cons a l)) hne);
             refine eq_sym (nth_Cons k a l hk) } }
         { assume m hm heqi;
           rewrite heqi;
@@ -3805,8 +3805,8 @@ begin
           { assume h0j;
             rewrite h0j;
             rewrite (nth_0 a (list_update l m x));
-            have hne : π (¬ (succ m = empty)) { refine succ_neq_0 m };
-            rewrite (If_not_P (succ m = empty) x (nth empty (Cons a l)) hne);
+            have hne : π (¬ (succ m = empty)) { refine succ_not_0 m };
+            rewrite (if_not_P (succ m = empty) x (nth empty (Cons a l)) hne);
             refine eq_sym (nth_0 a l) }
           { assume k hk heqj;
             rewrite heqj;
@@ -3815,15 +3815,15 @@ begin
             rewrite (nth_Cons k a l hk);
             refine ∨ₑ (em (m = k)) _ _
             { assume heqmk;
-              rewrite (If_P (m = k) x (nth k l) heqmk);
+              rewrite (if_P (m = k) x (nth k l) heqmk);
               have heqs : π (succ m = succ k) { rewrite heqmk; reflexivity };
-              rewrite (If_P (succ m = succ k) x (nth k l) heqs);
+              rewrite (if_P (succ m = succ k) x (nth k l) heqs);
               reflexivity }
             { assume hnemk;
-              rewrite (If_not_P (m = k) x (nth k l) hnemk);
+              rewrite (if_not_P (m = k) x (nth k l) hnemk);
               have hnes : π (¬ (succ m = succ k))
                 { assume h2; refine hnemk (succ_inject m k h2) };
-              rewrite (If_not_P (succ m = succ k) x (nth k l) hnes);
+              rewrite (if_not_P (succ m = succ k) x (nth k l) hnes);
               reflexivity } } } } };
   refine hmain i hi j hj hlt
 end;
@@ -3835,7 +3835,7 @@ begin
   have hi : π (i ∈ omega)
     { refine lt_nat_in_nat i (length xs) hlt (length_type xs A hxs) };
   rewrite (nth_list_update xs A i i x hxs hi hi hlt);
-  refine If_P (i = i) x (nth i xs) (eq_refl i)
+  refine if_P (i = i) x (nth i xs) (eq_refl i)
 end;
 
 opaque symbol nth_list_update_neq (xs A i j x : τ ι) :
@@ -3987,11 +3987,11 @@ begin
         rewrite (zip_Nil Nil A (list_0I A));
         reflexivity }
       { assume y l hy hl hIH i2 hi2 xy2 hxy2 xs2 hxs2 hlen2;
-        have hfstxy : π (fst xy2 ∈ A) { refine SigmaD1 xy2 A (λ _, B) hxy2 };
-        have hsndxy : π (snd xy2 ∈ B) { refine SigmaD2 xy2 A (λ _, B) hxy2 };
+        have hfstxy : π (fst xy2 ∈ A) { refine fst_type xy2 A (λ _, B) hxy2 };
+        have hsndxy : π (snd xy2 ∈ B) { refine snd_type xy2 A (λ _, B) hxy2 };
         refine ∨ₑ (list_cases xs2 A hxs2) _ _
         { assume hNil;
-          refine ⊥ₑ (succ_neq_0 (length l) _);
+          refine ⊥ₑ (succ_not_0 (length l) _);
           rewrite left (length_Cons y l);
           rewrite left hlen2;
           rewrite hNil;
@@ -4019,7 +4019,7 @@ begin
             rewrite (list_update_Cons_0 y l (snd xy2));
             rewrite (zip_Cons_Cons xs3 A l B (fst xy2) (snd xy2) (∧ₑ₂ (∧ₑ₂ hxs3)) hl
               hfstxy hsndxy);
-            rewrite (Pair_fst_snd xy2 A (λ _, B) hxy2);
+            rewrite (Pair_fst_snd_eq xy2 A (λ _, B) hxy2);
             reflexivity }
           { assume k hk hik;
             rewrite hik;
@@ -4120,31 +4120,31 @@ begin
   refine nat_induct (λ w, upt i w = If (lt i w) (Cons i (upt (succ i) w)) Nil) _ _ j hj
   { simplify rule off;
     rewrite (upt_0_h i);
-    rewrite (If_not_P (lt i empty) (Cons i (upt (succ i) empty)) Nil (not_lt0 i));
+    rewrite (if_not_P (lt i empty) (Cons i (upt (succ i) empty)) Nil (not_lt0 i));
     reflexivity }
   { assume j2 hj2 hIH;
     have hOj2 : π (Ord j2) { refine nat_into_Ord j2 hj2 };
     rewrite (upt_succ_h i j2 hj2);
     refine ∨ₑ (em (le i j2)) _ _
     { assume hle;
-      rewrite (If_P (le i j2) (app (upt i j2) (Cons j2 Nil)) Nil hle);
-      rewrite (If_P (lt i (succ j2)) (Cons i (upt (succ i) (succ j2))) Nil hle);
+      rewrite (if_P (le i j2) (app (upt i j2) (Cons j2 Nil)) Nil hle);
+      rewrite (if_P (lt i (succ j2)) (Cons i (upt (succ i) (succ j2))) Nil hle);
       rewrite (upt_succ_h (succ i) j2 hj2);
       refine ∨ₑ (leE i j2 hle) _ _
       { assume hmem;
         have hlt : π (lt i j2) { refine ltI i j2 hmem hOj2 };
         have hIH2 : π (upt i j2 = Cons i (upt (succ i) j2))
           { rewrite hIH;
-            refine If_P (lt i j2) (Cons i (upt (succ i) j2)) Nil hlt };
+            refine if_P (lt i j2) (Cons i (upt (succ i) j2)) Nil hlt };
         have hles : π (le (succ i) j2) { refine succ_leI i j2 hOj2 hmem };
         rewrite hIH2;
         rewrite (app_Cons i (upt (succ i) j2) (Cons j2 Nil));
-        rewrite (If_P (le (succ i) j2) (app (upt (succ i) j2) (Cons j2 Nil)) Nil hles);
+        rewrite (if_P (le (succ i) j2) (app (upt (succ i) j2) (Cons j2 Nil)) Nil hles);
         reflexivity }
       { assume heq;
         have hIH2 : π (upt i j2 = Nil)
           { rewrite hIH;
-            refine If_not_P (lt i j2) (Cons i (upt (succ i) j2)) Nil _;
+            refine if_not_P (lt i j2) (Cons i (upt (succ i) j2)) Nil _;
             assume hlt;
             refine lt_irrefl j2 (ind_eq (eq_sym heq) (λ w, lt w j2) hlt) };
         have hnles : π (¬ (le (succ i) j2))
@@ -4153,13 +4153,13 @@ begin
               (ind_eq (eq_sym heq) (λ w, lt w j2) (succ_leE i j2 h2)) };
         rewrite hIH2;
         rewrite (app_Nil (Cons j2 Nil));
-        rewrite (If_not_P (le (succ i) j2)
+        rewrite (if_not_P (le (succ i) j2)
           (app (upt (succ i) j2) (Cons j2 Nil)) Nil hnles);
         rewrite heq;
         reflexivity } }
     { assume hnle;
-      rewrite (If_not_P (le i j2) (app (upt i j2) (Cons j2 Nil)) Nil hnle);
-      rewrite (If_not_P (lt i (succ j2)) (Cons i (upt (succ i) (succ j2))) Nil hnle);
+      rewrite (if_not_P (le i j2) (app (upt i j2) (Cons j2 Nil)) Nil hnle);
+      rewrite (if_not_P (lt i (succ j2)) (Cons i (upt (succ i) (succ j2))) Nil hnle);
       reflexivity } }
 end;
 
@@ -4172,7 +4172,7 @@ begin
   { assume m hm heq;
     rewrite heq;
     rewrite (upt_succ_h i m hm);
-    refine If_not_P (le i m) (app (upt i m) (Cons m Nil)) Nil _;
+    refine if_not_P (le i m) (app (upt i m) (Cons m Nil)) Nil _;
     assume h2;
     have hle2 : π (le (succ m) i) { refine ind_eq (eq_sym heq) (λ w, le w i) hle };
     refine lt_irrefl m (succ_leE m m (le_trans (succ m) i m hle2 h2)) }
@@ -4184,7 +4184,7 @@ opaque symbol upt_succ_append (i j : τ ι) :
 begin
   assume i j hle hj;
   rewrite (upt_succ_h i j hj);
-  refine If_P (le i j) (app (upt i j) (Cons j Nil)) Nil hle
+  refine if_P (le i j) (app (upt i j) (Cons j Nil)) Nil hle
 end;
 
 opaque symbol upt_conv_Cons (i j : τ ι) :
@@ -4192,7 +4192,7 @@ opaque symbol upt_conv_Cons (i j : τ ι) :
 begin
   assume i j hlt hj;
   rewrite (upt_rec i j hj);
-  refine If_P (lt i j) (Cons i (upt (succ i) j)) Nil hlt
+  refine if_P (lt i j) (Cons i (upt (succ i) j)) Nil hlt
 end;
 
 opaque symbol upt_type (i j : τ ι) : π (j ∈ omega) → π (upt i j ∈ list omega) ≔
@@ -4204,12 +4204,12 @@ begin
     refine ind_eq (upt_succ_h i j2 hj2) (λ w, w ∈ list omega) _;
     refine ∨ₑ (em (le i j2)) _ _
     { assume h;
-      refine ind_eq (If_P (le i j2) (app (upt i j2) (Cons j2 Nil)) Nil h)
+      refine ind_eq (if_P (le i j2) (app (upt i j2) (Cons j2 Nil)) Nil h)
         (λ w, w ∈ list omega)
         (app_type (upt i j2) (Cons j2 Nil) omega hIH
           (list_consI j2 Nil omega hj2 (list_0I omega))) }
     { assume h;
-      refine ind_eq (If_not_P (le i j2) (app (upt i j2) (Cons j2 Nil)) Nil h)
+      refine ind_eq (if_not_P (le i j2) (app (upt i j2) (Cons j2 Nil)) Nil h)
         (λ w, w ∈ list omega) (list_0I omega) } }
 end;
 
@@ -4248,7 +4248,7 @@ begin
     rewrite (upt_succ_h i j2 hj2);
     refine ∨ₑ (em (le i j2)) _ _
     { assume h;
-      rewrite (If_P (le i j2) (app (upt i j2) (Cons j2 Nil)) Nil h);
+      rewrite (if_P (le i j2) (app (upt i j2) (Cons j2 Nil)) Nil h);
       rewrite (length_app (upt i j2) (Cons j2 Nil) omega (upt_type i j2 hj2)
         (list_consI j2 Nil omega hj2 (list_0I omega)));
       rewrite hIH;
@@ -4258,7 +4258,7 @@ begin
       rewrite (add_0_right (diff j2 i) (diff_type j2 i));
       refine eq_sym (diff_succ i j2 h hj2) }
     { assume h;
-      rewrite (If_not_P (le i j2) (app (upt i j2) (Cons j2 Nil)) Nil h);
+      rewrite (if_not_P (le i j2) (app (upt i j2) (Cons j2 Nil)) Nil h);
       rewrite length_Nil;
       have hle2 : π (le (succ j2) i)
         { refine not_lt_imp_le i (succ j2) (nat_into_Ord i hi)
@@ -4346,8 +4346,8 @@ begin
     rewrite (map_Nil succ);
     rewrite (upt_succ_h (succ m) empty zero_in_omega);
     have hn0 : π (¬ (le (succ m) empty))
-      { assume h2; refine succ_neq_0 m (le0D (succ m) h2) };
-    rewrite (If_not_P (le (succ m) empty)
+      { assume h2; refine succ_not_0 m (le0D (succ m) h2) };
+    rewrite (if_not_P (le (succ m) empty)
       (app (upt (succ m) empty) (Cons empty Nil)) Nil hn0);
     reflexivity }
   { assume n2 hn2 hIH;
@@ -4355,11 +4355,11 @@ begin
     rewrite (upt_succ_h (succ m) (succ n2) (succ_in_omega n2 hn2));
     refine ∨ₑ (em (le m n2)) _ _
     { assume h;
-      rewrite (If_P (le m n2) (app (upt m n2) (Cons n2 Nil)) Nil h);
+      rewrite (if_P (le m n2) (app (upt m n2) (Cons n2 Nil)) Nil h);
       have hles : π (le (succ m) (succ n2))
         { refine succ_leI m (succ n2)
             (Ord_succ n2 (nat_into_Ord n2 hn2)) (ltD m (succ n2) h) };
-      rewrite (If_P (le (succ m) (succ n2))
+      rewrite (if_P (le (succ m) (succ n2))
         (app (upt (succ m) (succ n2)) (Cons (succ n2) Nil)) Nil hles);
       rewrite (map_app_distrib (upt m n2) omega (Cons n2 Nil) succ
         (upt_type m n2 hn2));
@@ -4368,10 +4368,10 @@ begin
       rewrite (map_Nil succ);
       reflexivity }
     { assume h;
-      rewrite (If_not_P (le m n2) (app (upt m n2) (Cons n2 Nil)) Nil h);
+      rewrite (if_not_P (le m n2) (app (upt m n2) (Cons n2 Nil)) Nil h);
       have hnles : π (¬ (le (succ m) (succ n2)))
         { assume h2; refine h (succ_leE m (succ n2) h2) };
-      rewrite (If_not_P (le (succ m) (succ n2))
+      rewrite (if_not_P (le (succ m) (succ n2))
         (app (upt (succ m) (succ n2)) (Cons (succ n2) Nil)) Nil hnles);
       refine map_Nil succ } }
 end;
@@ -4438,7 +4438,7 @@ begin
   { assume x l hx hl hIH;
     rewrite (filter_Cons (λ p, snd p ∈ empty) x l);
     simplify rule off;
-    rewrite (If_not_P (snd x ∈ empty) (Cons x (filter (λ p, snd p ∈ empty) l))
+    rewrite (if_not_P (snd x ∈ empty) (Cons x (filter (λ p, snd p ∈ empty) l))
       (filter (λ p, snd p ∈ empty) l) (emptyE (snd x)));
     refine hIH }
 end;
@@ -4558,8 +4558,8 @@ begin
     rewrite (filter_Nil (λ p, snd p ∈ omega ∧ add (snd p) i ∈ A));
     refine ∨ₑ (em (add i (length y) ∈ A)) _ _
     { assume hin;
-      rewrite (If_P (add i (length y) ∈ A) (Cons (Pair x (add i (length y))) Nil) Nil hin);
-      rewrite (If_P (length y ∈ omega ∧ add (length y) i ∈ A)
+      rewrite (if_P (add i (length y) ∈ A) (Cons (Pair x (add i (length y))) Nil) Nil hin);
+      rewrite (if_P (length y ∈ omega ∧ add (length y) i ∈ A)
         (Cons (Pair x (length y)) Nil) Nil
         (∧ᵢ hn (ind_eq (eq_sym (add_commute i (length y))) (λ z, z ∈ A) hin)));
       rewrite (map_Cons fst (Pair x (add i (length y))) Nil);
@@ -4569,9 +4569,9 @@ begin
       rewrite (fst_conv x (length y));
       reflexivity }
     { assume hnin;
-      rewrite (If_not_P (add i (length y) ∈ A) (Cons (Pair x (add i (length y))) Nil) Nil
+      rewrite (if_not_P (add i (length y) ∈ A) (Cons (Pair x (add i (length y))) Nil) Nil
         hnin);
-      rewrite (If_not_P (length y ∈ omega ∧ add (length y) i ∈ A)
+      rewrite (if_not_P (length y ∈ omega ∧ add (length y) i ∈ A)
         (Cons (Pair x (length y)) Nil) Nil
         (λ hconj, hnin (ind_eq (add_commute i (length y)) (λ z, z ∈ A) (∧ₑ₂ hconj))));
       rewrite (map_Nil fst);
@@ -4588,7 +4588,7 @@ begin
       (λ p, snd p ∈ A)
       (zip_type xs B (upt empty (length xs)) omega hxs
         (upt_type empty (length xs) (length_type xs B hxs))) }
-  { assume p hp; refine SigmaD1 p B (λ _, omega) hp }
+  { assume p hp; refine fst_type p B (λ _, omega) hp }
 end;
 
 opaque symbol upt_add_eq_append2 (i j : τ ι) :
@@ -4613,13 +4613,13 @@ begin
     rewrite (filter_Cons Q x l);
     refine ∨ₑ (em (P x)) _ _
     { assume hpx;
-      rewrite (If_P (P x) (Cons x (filter P l)) (filter P l) hpx);
-      rewrite (If_P (Q x) (Cons x (filter Q l)) (filter Q l) (∧ₑ₁ (hPQ x) hpx));
+      rewrite (if_P (P x) (Cons x (filter P l)) (filter P l) hpx);
+      rewrite (if_P (Q x) (Cons x (filter Q l)) (filter Q l) (∧ₑ₁ (hPQ x) hpx));
       rewrite hIH;
       reflexivity }
     { assume hnpx;
-      rewrite (If_not_P (P x) (Cons x (filter P l)) (filter P l) hnpx);
-      rewrite (If_not_P (Q x) (Cons x (filter Q l)) (filter Q l)
+      rewrite (if_not_P (P x) (Cons x (filter P l)) (filter P l) hnpx);
+      rewrite (if_not_P (Q x) (Cons x (filter Q l)) (filter Q l)
         (λ hqx, hnpx (∧ₑ₂ (hPQ x) hqx)));
       rewrite hIH;
       reflexivity } }
@@ -4716,15 +4716,15 @@ begin
       rewrite (filter_Nil (λ p, snd p ∈ A));
       refine ∨ₑ (em (empty ∈ A)) _ _
       { assume hin;
-        rewrite (If_P (empty ∈ A) (Cons (Pair x empty) Nil) Nil hin);
-        rewrite (If_P (empty ∈ A) (Cons x Nil) Nil hin);
+        rewrite (if_P (empty ∈ A) (Cons (Pair x empty) Nil) Nil hin);
+        rewrite (if_P (empty ∈ A) (Cons x Nil) Nil hin);
         rewrite (map_Cons fst (Pair x empty) Nil);
         rewrite (map_Nil fst);
         rewrite (fst_conv x empty);
         reflexivity }
       { assume hnin;
-        rewrite (If_not_P (empty ∈ A) (Cons (Pair x empty) Nil) Nil hnin);
-        rewrite (If_not_P (empty ∈ A) (Cons x Nil) Nil hnin);
+        rewrite (if_not_P (empty ∈ A) (Cons (Pair x empty) Nil) Nil hnin);
+        rewrite (if_not_P (empty ∈ A) (Cons x Nil) Nil hnin);
         rewrite (map_Nil fst);
         reflexivity } };
   have hcons : π (Cons x xs = app (Cons x Nil) xs)
@@ -4757,15 +4757,15 @@ begin
   rewrite (filter_Nil (λ p, snd p ∈ A));
   refine ∨ₑ (em (empty ∈ A)) _ _
   { assume hin;
-    rewrite (If_P (empty ∈ A) (Cons (Pair x empty) Nil) Nil hin);
-    rewrite (If_P (empty ∈ A) (Cons x Nil) Nil hin);
+    rewrite (if_P (empty ∈ A) (Cons (Pair x empty) Nil) Nil hin);
+    rewrite (if_P (empty ∈ A) (Cons x Nil) Nil hin);
     rewrite (map_Cons fst (Pair x empty) Nil);
     rewrite (map_Nil fst);
     rewrite (fst_conv x empty);
     reflexivity }
   { assume hnin;
-    rewrite (If_not_P (empty ∈ A) (Cons (Pair x empty) Nil) Nil hnin);
-    rewrite (If_not_P (empty ∈ A) (Cons x Nil) Nil hnin);
+    rewrite (if_not_P (empty ∈ A) (Cons (Pair x empty) Nil) Nil hnin);
+    rewrite (if_not_P (empty ∈ A) (Cons x Nil) Nil hnin);
     rewrite (map_Nil fst);
     reflexivity }
 end;
@@ -4802,7 +4802,7 @@ begin
                   (ltD (succ c) (succ m) (succ_lt_mono c m hltcm)) } };
           rewrite hnm;
           rewrite (sublist_Cons l A a (succ m) hl ha);
-          rewrite (If_P (empty ∈ succ m) (Cons a Nil) Nil
+          rewrite (if_P (empty ∈ succ m) (Cons a Nil) Nil
             (ltD empty (succ m) (Ord_0_le m (nat_into_Ord m hm))));
           rewrite hCollM;
           rewrite (hIH m hm);
@@ -4829,22 +4829,22 @@ begin
     rewrite (filter_Cons (λ p, snd p ∈ Int A omega) x l);
     rewrite (filter_Cons (λ p, snd p ∈ A) x l);
     simplify rule off;
-    have hsndω : π (snd x ∈ omega) { refine SigmaD2 x C (λ _, omega) hx };
+    have hsndω : π (snd x ∈ omega) { refine snd_type x C (λ _, omega) hx };
     refine ∨ₑ (em (snd x ∈ A)) _ _
     { assume hin;
-      rewrite (If_P (snd x ∈ Int A omega)
+      rewrite (if_P (snd x ∈ Int A omega)
         (Cons x (filter (λ p, snd p ∈ Int A omega) l))
         (filter (λ p, snd p ∈ Int A omega) l) (IntI (snd x) A omega hin hsndω));
-      rewrite (If_P (snd x ∈ A) (Cons x (filter (λ p, snd p ∈ A) l))
+      rewrite (if_P (snd x ∈ A) (Cons x (filter (λ p, snd p ∈ A) l))
         (filter (λ p, snd p ∈ A) l) hin);
       rewrite hIH;
       reflexivity }
     { assume hnin;
-      rewrite (If_not_P (snd x ∈ Int A omega)
+      rewrite (if_not_P (snd x ∈ Int A omega)
         (Cons x (filter (λ p, snd p ∈ Int A omega) l))
         (filter (λ p, snd p ∈ Int A omega) l)
         (λ h, hnin (IntD1 (snd x) A omega h)));
-      rewrite (If_not_P (snd x ∈ A) (Cons x (filter (λ p, snd p ∈ A) l))
+      rewrite (if_not_P (snd x ∈ A) (Cons x (filter (λ p, snd p ∈ A) l))
         (filter (λ p, snd p ∈ A) l) hnin);
       rewrite hIH;
       reflexivity } }

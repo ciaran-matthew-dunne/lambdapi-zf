@@ -41,7 +41,7 @@ begin
       refine ⊥ₑ _;
       refine ∨ₑ (leE (succ y) empty hle0) _ _
       { assume hmem; refine emptyE (succ y) hmem }
-      { assume heq; refine succ_neq_0 y heq } }
+      { assume heq; refine succ_not_0 y heq } }
     { assume x y hx hy hIH hles;
       have hyx : π (le y x) { refine succ_leE y (succ x) hles };
       rewrite (diff_succ_succ x y);
@@ -75,7 +75,7 @@ begin
       refine ⊥ₑ _;
       refine ∨ₑ (leE (succ y) empty hle0) _ _
       { assume hmem; refine emptyE (succ y) hmem }
-      { assume heq; refine succ_neq_0 y heq } }
+      { assume heq; refine succ_not_0 y heq } }
     { assume x y hx hy hIH hles;
       have hyx : π (le y x) { refine succ_leE y (succ x) hles };
       rewrite (diff_succ_succ (succ x) y);
@@ -167,7 +167,7 @@ begin
       refine ⊥ₑ _;
       refine ∨ₑ (leE (succ y) empty hle') _ _
       { assume hmem; refine emptyE (succ y) hmem }
-      { assume heq; refine succ_neq_0 y heq } }
+      { assume heq; refine succ_not_0 y heq } }
     { assume x y hx hy hIH h0' hle';
       rewrite (diff_succ_succ x y);
       refine diff_le_self x y hx }
@@ -210,11 +210,11 @@ begin
   rewrite (raw_mod_unfold x n);
   refine ∨ₑ (em (lt x n ∨ (n = empty))) _ _
   { assume hcond;
-    rewrite (If_P (lt x n ∨ (n = empty)) x
+    rewrite (if_P (lt x n ∨ (n = empty)) x
       (fapply (Lambda x (λ z, raw_mod z n)) (diff x n)) hcond);
     refine hx }
   { assume hncond;
-    rewrite (If_not_P (lt x n ∨ (n = empty)) x
+    rewrite (if_not_P (lt x n ∨ (n = empty)) x
       (fapply (Lambda x (λ z, raw_mod z n)) (diff x n)) hncond);
     have hne : π (n ≠ empty) { assume he; refine hncond (∨ᵢ₂ he) };
     have h0n : π (lt empty n) { refine Ord_0_lt n (nat_into_Ord n hn) hne };
@@ -240,7 +240,7 @@ begin
   assume a;
   rewrite div_def; rewrite natify_0;
   rewrite (raw_div_unfold (natify a) empty);
-  refine If_P (lt (natify a) empty ∨ (empty = empty)) empty
+  refine if_P (lt (natify a) empty ∨ (empty = empty)) empty
     (succ (fapply (Lambda (natify a) (λ x, raw_div x empty)) (diff (natify a) empty)))
     (∨ᵢ₂ (eq_refl empty))
 end;
@@ -250,7 +250,7 @@ begin
   assume a;
   rewrite mod_def; rewrite natify_0;
   rewrite (raw_mod_unfold (natify a) empty);
-  refine If_P (lt (natify a) empty ∨ (empty = empty)) (natify a)
+  refine if_P (lt (natify a) empty ∨ (empty = empty)) (natify a)
     (fapply (Lambda (natify a) (λ x, raw_mod x empty)) (diff (natify a) empty))
     (∨ᵢ₂ (eq_refl empty))
 end;
@@ -259,7 +259,7 @@ opaque symbol raw_mod_less (m n : τ ι) : π (lt m n) → π (raw_mod m n = m) 
 begin
   assume m n hlt;
   rewrite (raw_mod_unfold m n);
-  refine If_P (lt m n ∨ (n = empty)) m
+  refine if_P (lt m n ∨ (n = empty)) m
     (fapply (Lambda m (λ x, raw_mod x n)) (diff m n)) (∨ᵢ₁ hlt)
 end;
 
@@ -287,7 +287,7 @@ begin
   have hmem : π (diff m n ∈ m)
     { refine ltD (diff m n) m (div_termination n m h0n hle hm) };
   rewrite (raw_mod_unfold m n);
-  rewrite (If_not_P (lt m n ∨ (n = empty)) m
+  rewrite (if_not_P (lt m n ∨ (n = empty)) m
     (fapply (Lambda m (λ x, raw_mod x n)) (diff m n)) hncond);
   refine beta m (λ x, raw_mod x n) (diff m n) hmem
 end;
@@ -325,11 +325,11 @@ begin
   rewrite (raw_div_unfold x n);
   refine ∨ₑ (em (lt x n ∨ (n = empty))) _ _
   { assume hcond;
-    rewrite (If_P (lt x n ∨ (n = empty)) empty
+    rewrite (if_P (lt x n ∨ (n = empty)) empty
       (succ (fapply (Lambda x (λ z, raw_div z n)) (diff x n))) hcond);
     refine zero_in_omega }
   { assume hncond;
-    rewrite (If_not_P (lt x n ∨ (n = empty)) empty
+    rewrite (if_not_P (lt x n ∨ (n = empty)) empty
       (succ (fapply (Lambda x (λ z, raw_div z n)) (diff x n))) hncond);
     have hne : π (n ≠ empty) { assume he; refine hncond (∨ᵢ₂ he) };
     have h0n : π (lt empty n) { refine Ord_0_lt n (nat_into_Ord n hn) hne };
@@ -353,7 +353,7 @@ opaque symbol raw_div_less (m n : τ ι) : π (lt m n) → π (raw_div m n = emp
 begin
   assume m n hlt;
   rewrite (raw_div_unfold m n);
-  refine If_P (lt m n ∨ (n = empty)) empty
+  refine if_P (lt m n ∨ (n = empty)) empty
     (succ (fapply (Lambda m (λ x, raw_div x n)) (diff m n))) (∨ᵢ₁ hlt)
 end;
 
@@ -381,7 +381,7 @@ begin
   have hmem : π (diff m n ∈ m)
     { refine ltD (diff m n) m (div_termination n m h0n hle hm) };
   rewrite (raw_div_unfold m n);
-  rewrite (If_not_P (lt m n ∨ (n = empty)) empty
+  rewrite (if_not_P (lt m n ∨ (n = empty)) empty
     (succ (fapply (Lambda m (λ x, raw_div x n)) (diff m n))) hncond);
   rewrite (beta m (λ x, raw_div x n) (diff m n) hmem);
   reflexivity
@@ -479,8 +479,8 @@ begin
     rewrite (mod_less x n hxn hn);
     have hne : π (¬ (succ x = n))
       { assume he;
-        refine mem_irrefl n (ind_eq (eq_sym he) (λ w, w ∈ n) (ltD (succ x) n hA)) };
-    rewrite (If_not_P (succ x = n) empty (succ x) hne);
+        refine mem_not_refl n (ind_eq (eq_sym he) (λ w, w ∈ n) (ltD (succ x) n hA)) };
+    rewrite (if_not_P (succ x = n) empty (succ x) hne);
     reflexivity }
   { assume hnlt;
     have hB : π (le n (succ x))
@@ -498,12 +498,12 @@ begin
       rewrite heq;
       have hOsx : π (Ord (succ x)) { refine Ord_succ x hOx };
       have hxsx : π (lt x (succ x)) { refine lt_succ x hOx };
-      have h0sx : π (lt empty (succ x)) { refine Ord_0_lt (succ x) hOsx (succ_neq_0 x) };
+      have h0sx : π (lt empty (succ x)) { refine Ord_0_lt (succ x) hOsx (succ_not_0 x) };
       rewrite (mod_geq (succ x) (succ x) (le_refl (succ x) hOsx) hsx);
       rewrite (diff_self_eq_0 (succ x));
       rewrite (mod_less empty (succ x) h0sx hsx);
       rewrite (mod_less x (succ x) hxsx hsx);
-      rewrite (If_P (succ x = succ x) empty (succ x) (eq_refl (succ x)));
+      rewrite (if_P (succ x = succ x) empty (succ x) (eq_refl (succ x)));
       reflexivity } }
 end;
 
@@ -517,8 +517,8 @@ begin
     rewrite (DIVISION_BY_ZERO_MOD (succ m));
     rewrite (DIVISION_BY_ZERO_MOD m);
     rewrite (natify_succ m);
-    rewrite (If_not_P (succ (natify m) = empty) empty (succ (natify m))
-      (succ_neq_0 (natify m)));
+    rewrite (if_not_P (succ (natify m) = empty) empty (succ (natify m))
+      (succ_not_0 (natify m)));
     reflexivity }
   { assume hne;
     have h0n : π (lt empty n) { refine Ord_0_lt n (nat_into_Ord n hn) hne };
@@ -567,7 +567,7 @@ begin
   assume b k hb;
   have h02 : π (lt empty (succ (succ empty)))
     { refine Ord_0_lt (succ (succ empty))
-        (nat_into_Ord (succ (succ empty)) nat_2I) (succ_neq_0 (succ empty)) };
+        (nat_into_Ord (succ (succ empty)) nat_2I) (succ_not_0 (succ empty)) };
   have hmem : π (mod k (succ (succ empty)) ∈ succ (succ empty))
     { refine ltD (mod k (succ (succ empty))) (succ (succ empty))
         (mod_less_divisor (succ (succ empty)) k h02 nat_2I) };
@@ -593,11 +593,11 @@ begin
   refine ∨ₑ hbcases _ _
   { assume hb0; rewrite hb0;
     have hcond : π (¬ (empty = succ empty))
-      { assume he; refine succ_neq_0 empty (eq_sym he) };
-    rewrite (If_not_P (empty = succ empty) empty (succ empty) hcond);
+      { assume he; refine succ_not_0 empty (eq_sym he) };
+    rewrite (if_not_P (empty = succ empty) empty (succ empty) hcond);
     refine hcases }
   { assume hb1; rewrite hb1;
-    rewrite (If_P (succ empty = succ empty) empty (succ empty) (eq_refl (succ empty)));
+    rewrite (if_P (succ empty = succ empty) empty (succ empty) (eq_refl (succ empty)));
     refine ∨ₑ hcases _ _
     { assume h; refine ∨ᵢ₂ h }
     { assume h; refine ∨ᵢ₁ h } }
@@ -609,7 +609,7 @@ begin
   assume m;
   have h02 : π (lt empty (succ (succ empty)))
     { refine Ord_0_lt (succ (succ empty))
-        (nat_into_Ord (succ (succ empty)) nat_2I) (succ_neq_0 (succ empty)) };
+        (nat_into_Ord (succ (succ empty)) nat_2I) (succ_not_0 (succ empty)) };
   have hmem : π (mod m (succ (succ empty)) ∈ succ (succ empty))
     { refine ltD (mod m (succ (succ empty))) (succ (succ empty))
         (mod_less_divisor (succ (succ empty)) m h02 nat_2I) };
@@ -624,19 +624,19 @@ begin
   };
   have h1ne2 : π (¬ (succ empty = succ (succ empty)))
     { assume he;
-      refine succ_neq_0 empty (eq_sym (succ_inject empty (succ empty) he)) };
+      refine succ_not_0 empty (eq_sym (succ_inject empty (succ empty) he)) };
   rewrite (mod_succ (succ (succ empty)) (succ m) nat_2I);
   rewrite (mod_succ (succ (succ empty)) m nat_2I);
   refine ∨ₑ hcases _ _
   { assume h0; rewrite h0;
-    rewrite (If_not_P (succ empty = succ (succ empty)) empty (succ empty) h1ne2);
-    rewrite (If_P (succ (succ empty) = succ (succ empty)) empty (succ (succ empty))
+    rewrite (if_not_P (succ empty = succ (succ empty)) empty (succ empty) h1ne2);
+    rewrite (if_P (succ (succ empty) = succ (succ empty)) empty (succ (succ empty))
       (eq_refl (succ (succ empty))));
     reflexivity }
   { assume h1; rewrite h1;
-    rewrite (If_P (succ (succ empty) = succ (succ empty)) empty (succ (succ empty))
+    rewrite (if_P (succ (succ empty) = succ (succ empty)) empty (succ (succ empty))
       (eq_refl (succ (succ empty))));
-    rewrite (If_not_P (succ empty = succ (succ empty)) empty (succ empty) h1ne2);
+    rewrite (if_not_P (succ empty = succ (succ empty)) empty (succ empty) h1ne2);
     reflexivity }
 end;
 
@@ -674,7 +674,7 @@ begin
   assume m;
   have h02 : π (lt empty (succ (succ empty)))
     { refine Ord_0_lt (succ (succ empty))
-        (nat_into_Ord (succ (succ empty)) nat_2I) (succ_neq_0 (succ empty)) };
+        (nat_into_Ord (succ (succ empty)) nat_2I) (succ_not_0 (succ empty)) };
   have h3 : π (add (add m m) empty = add m m)
     { refine eq_trans (add_0_right_natify (add m m)) (natify_ident (add m m) (add_type m m)) };
   rewrite left h3;
@@ -785,8 +785,8 @@ begin
   { assume x hx heqm; rewrite heqm;
     rewrite (add_succ x (natify n));
     refine ∧ᵢ _ _
-    { assume h; refine ⊥ₑ (succ_neq_0 (add x (natify n)) h) }
-    { assume h; refine ⊥ₑ (succ_neq_0 x (∧ₑ₁ h)) } }
+    { assume h; refine ⊥ₑ (succ_not_0 (add x (natify n)) h) }
+    { assume h; refine ⊥ₑ (succ_not_0 x (∧ₑ₁ h)) } }
 end;
 
 opaque symbol zero_lt_mult_iff (m n : τ ι) :
@@ -814,14 +814,14 @@ begin
       refine ∧ᵢ _ _
       { assume h;
         refine ∧ᵢ
-          (Ord_0_lt (succ x) (nat_into_Ord (succ x) (succ_in_omega x hx)) (succ_neq_0 x))
-          (Ord_0_lt (succ y) (nat_into_Ord (succ y) (succ_in_omega y hy)) (succ_neq_0 y)) }
+          (Ord_0_lt (succ x) (nat_into_Ord (succ x) (succ_in_omega x hx)) (succ_not_0 x))
+          (Ord_0_lt (succ y) (nat_into_Ord (succ y) (succ_in_omega y hy)) (succ_not_0 y)) }
       { assume h;
         have hz : π (succ (add y (mult x (succ y))) ∈ omega)
           { refine succ_in_omega (add y (mult x (succ y))) (add_type y (mult x (succ y))) };
         refine Ord_0_lt (succ (add y (mult x (succ y))))
           (nat_into_Ord (succ (add y (mult x (succ y)))) hz)
-          (succ_neq_0 (add y (mult x (succ y)))) } } }
+          (succ_not_0 (add y (mult x (succ y)))) } } }
 end;
 
 opaque symbol mult_eq_1_iff (m n : τ ι) :
@@ -834,15 +834,15 @@ begin
   { assume heqm; rewrite heqm;
     rewrite (mult_0 (natify n));
     refine ∧ᵢ _ _
-    { assume h; refine ⊥ₑ (succ_neq_0 empty (eq_sym h)) }
-    { assume h; refine ⊥ₑ (succ_neq_0 empty (eq_sym (∧ₑ₁ h))) } }
+    { assume h; refine ⊥ₑ (succ_not_0 empty (eq_sym h)) }
+    { assume h; refine ⊥ₑ (succ_not_0 empty (eq_sym (∧ₑ₁ h))) } }
   { assume x hx heqm; rewrite heqm;
     refine natE (natify n) _ (natify_in_nat n) _ _
     { assume heqn; rewrite heqn;
       rewrite (mult_0_right (succ x));
       refine ∧ᵢ _ _
-      { assume h; refine ⊥ₑ (succ_neq_0 empty (eq_sym h)) }
-      { assume h; refine ⊥ₑ (succ_neq_0 empty (eq_sym (∧ₑ₂ h))) } }
+      { assume h; refine ⊥ₑ (succ_not_0 empty (eq_sym h)) }
+      { assume h; refine ⊥ₑ (succ_not_0 empty (eq_sym (∧ₑ₂ h))) } }
     { assume y hy heqn; rewrite heqn;
       rewrite (mult_succ x (succ y));
       rewrite (add_succ y (mult x (succ y)));
@@ -891,7 +891,7 @@ begin
         have h3 : π (succ (add y (mult x (succ y))) = empty)
           { refine eq_trans (eq_sym (add_succ y (mult x (succ y))))
               (eq_trans (eq_sym (mult_succ x (succ y))) h2) };
-        refine succ_neq_0 (add y (mult x (succ y))) h3 } } }
+        refine succ_not_0 (add y (mult x (succ y))) h3 } } }
   { assume h;
     refine ∨ₑ h _ _
     { assume heqm; rewrite heqm; refine mult_0 n }

@@ -7,7 +7,7 @@
 // of transrec3's successor case; Arith.lp defines it too, but ZF.lp keeps a
 // local copy rather than importing Arith.
 //
-// Reuses: transrec/def_transrec (Epsilon.lp), If/If_P/If_not_P (upair.lp),
+// Reuses: transrec/def_transrec (Epsilon.lp), If/if_P/if_not_P (upair.lp),
 // nat_case/nat_case_0/nat_case_succ (Nat_ZF.lp), not_succ_Limit/Limit_nonzero
 // (Ordinal.lp), beta/lam_cong (func.lp).
 
@@ -77,7 +77,7 @@ opaque symbol transrec3_0 (a : τ ι) (b c : τ ι → τ ι → τ ι) :
 begin
   assume a b c;
   rewrite transrec3_unfold empty a b c;
-  refine If_P (empty = empty) a _ (eq_refl empty)
+  refine if_P (empty = empty) a _ (eq_refl empty)
 end;
 
 // transrec3(succ(i), a, b, c) = b(i, transrec3(i, a, b, c))   (ZF.thy:59, simp)
@@ -86,8 +86,8 @@ opaque symbol transrec3_succ (i a : τ ι) (b c : τ ι → τ ι → τ ι) :
 begin
   assume i a b c;
   rewrite transrec3_unfold (succ i) a b c;
-  rewrite If_not_P (succ i = empty) _ _ (succ_neq_0 i);
-  rewrite If_not_P (Limit (succ i)) _ _ (not_succ_Limit i);
+  rewrite if_not_P (succ i = empty) _ _ (succ_not_0 i);
+  rewrite if_not_P (Limit (succ i)) _ _ (not_succ_Limit i);
   rewrite pred_succ_eq i;
   rewrite beta (succ i) (λ x, transrec3 x a b c) i (succI1 i);
   reflexivity
@@ -101,8 +101,8 @@ opaque symbol transrec3_Limit (i a : τ ι) (b c : τ ι → τ ι → τ ι) :
 begin
   assume i a b c hLim;
   rewrite transrec3_unfold i a b c;
-  rewrite If_not_P (i = empty) _ _ (Limit_nonzero i hLim);
-  rewrite If_P (Limit i) _ _ hLim;
+  rewrite if_not_P (i = empty) _ _ (Limit_nonzero i hLim);
+  rewrite if_P (Limit i) _ _ hLim;
   refine feq (c i) _;
   refine lam_cong i i (λ y, fapply (Lambda i (λ x, transrec3 x a b c)) y)
     (λ j, transrec3 j a b c) (eq_refl i) _;

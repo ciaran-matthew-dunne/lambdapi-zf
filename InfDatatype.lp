@@ -97,7 +97,7 @@ begin
   assume a b A i ha hb;
   refine priv_subset_mem_Vfrom_succ (Upair a b) A i _;
   assume z hz;
-  refine ∨ₑ (UpairE z a b hz) _ _
+  refine ∨ₑ (UpairD z a b hz) _ _
   { assume hza; rewrite hza; refine ha }
   { assume hzb; rewrite hzb; refine hb }
 end;
@@ -177,7 +177,7 @@ begin
   refine ∧ᵢ (∧ₑ₁ hparts) (∧ᵢ _ (∧ₑ₂ (∧ₑ₂ hparts)));
   assume p hp;
   have hpS : π (p ∈ Sigma A B) { refine ∧ₑ₁ (∧ₑ₂ hparts) p hp };
-  refine ∃ₑ (SigmaE p A B hpS) _;
+  refine ∃ₑ (SigmaD p A B hpS) _;
   assume x hx;
   refine ∃ₑ (∧ₑ₂ hx) _;
   assume y hy;
@@ -285,7 +285,7 @@ begin
   // every pair of f lands in Vfrom(A, succ(succ(j ∪ ja)))
   have hfsub : π (f ⊆ Vfrom A (succ (succ (Un j ja))))
     { assume p hp;
-      refine ∃ₑ (SigmaE p D (λ _, Vfrom A j) (hrel p hp)) _;
+      refine ∃ₑ (SigmaD p D (λ _, Vfrom A j) (hrel p hp)) _;
       assume x hx;
       refine ∃ₑ (∧ₑ₂ hx) _;
       assume y hy;
