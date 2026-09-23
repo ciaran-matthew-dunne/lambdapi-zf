@@ -6,22 +6,18 @@
 
 require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.func ZF.Fixedpt ZF.Trancl ZF.WF ZF.Perm ZF.Bool_ZF ZF.Sum ZF.Ordinal ZF.OrdQuant ZF.Nat_ZF ZF.Order ZF.OrderArith;
 
-// ===========================================================================
-// Lt — defined in Isabelle's Nat.thy (Lt ≡ {⟨x,y⟩ ∈ nat*nat. x<y}).  Nat_ZF.lp
-// now also declares Lt/Lt_def (identical definition); this local transparent
-// copy (with nat = omega) shadows it so the *_Lt lemmas below have a referent
-// and compiles cleanly.
-// ===========================================================================
-symbol Lt : τ ι ≔ Collect (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z));
+// Lt (the *_Lt lemmas below) is Nat.thy's Lt ≡ {⟨x,y⟩:nat*nat. x<y}, i.e.
+// Nat_ZF.lp's Lt / Lt_def.
 
 // ===========================================================================
 // Definitions
 // ===========================================================================
 
 constant symbol ordermap (A r : τ ι) : τ ι;
+// ordermap(A,r) ≡ λx∈A. wfrec[A](r, x, λx f. f `` pred(A,x,r))
 constant symbol ordermap_def (A r : τ ι) :
   π (ordermap A r =
-     Lambda A (λ x, wfrec (Int r (Sigma A (λ _, A))) x (λ x2 f, Image f (pred A x2 r))));
+     Lambda A (λ x, wfrec_on A r x (λ x2 f, Image f (pred A x2 r))));
 
 // ordermap is a λ-abstraction, hence a function (port helper).
 opaque symbol ordermap_function (A r : τ ι) : π (function (ordermap A r)) ≔
@@ -194,34 +190,22 @@ end;
 // Private abbreviation for the wfrec body of ordermap: ordermap A r is
 // definitionally Lambda A (ombody A r).
 private symbol ombody (A r y : τ ι) : τ ι ≔
-  wfrec (Int r (Sigma A (λ _, A))) y (λ x2 f, Image f (pred A x2 r));
+  wfrec_on A r y (λ x2 f, Image f (pred A x2 r));
 
-// The vimage of {x} under r ∩ A×A is exactly pred(A,x,r), for x ∈ A.
+// (r-``{x}) ∩ A is exactly pred(A,x,r).
 private opaque symbol pred_eq_vimage (A r x : τ ι) :
-  π (x ∈ A) →
-  π (vimage_singleton (Int r (Sigma A (λ _, A))) x = pred A x r) ≔
+  π (Int (vimage_singleton r x) A = pred A x r) ≔
 begin
-  assume A r x hxA;
-  refine equality_iffI (vimage_singleton (Int r (Sigma A (λ _, A))) x)
-    (pred A x r) _;
+  assume A r x;
+  refine equality_iffI (Int (vimage_singleton r x) A) (pred A x r) _;
   assume y;
   apply ∧ᵢ
   { assume hy;
-    have hR : π (Pair y x ∈ Int r (Sigma A (λ _, A)))
-      { refine vimage_singletonD y x (Int r (Sigma A (λ _, A))) hy };
-    have hSig : π (Pair y x ∈ Sigma A (λ _, A))
-      { refine IntD2 (Pair y x) r (Sigma A (λ _, A)) hR };
-    have hyA : π (y ∈ A)
-      { refine ind_eq (eq_sym (fst_conv y x)) (λ w, w ∈ A)
-          (fst_type (Pair y x) A (λ _, A) hSig) };
-    refine predI y A x r      (IntD1 (Pair y x) r (Sigma A (λ _, A)) hR) hyA
- }
+    refine predI y A x r (underD y x r (IntD1 y (vimage_singleton r x) A hy))
+      (IntD2 y (vimage_singleton r x) A hy) }
   { assume hy;
-    have hyA : π (y ∈ A) { refine pred_subset A x r y hy };
-    have hyr : π (Pair y x ∈ r) { refine ∧ₑ₁ (∧ₑ₁ (pred_iff y A x r) hy) };
-    refine vimage_singletonI y x (Int r (Sigma A (λ _, A)))
-      (IntI (Pair y x) r (Sigma A (λ _, A)) hyr
-        (SigmaI y x A (λ _, A) hyA hxA)) }
+    refine IntI y (vimage_singleton r x) A
+      (underI y x r (∧ₑ₁ (∧ₑ₁ (pred_iff y A x r) hy))) (pred_subset A x r y hy) }
 end;
 
 // Int (pred A x r) (domain (ordermap A r)) = pred A x r  (pred ⊆ A ⊆ domain).
@@ -246,13 +230,11 @@ begin
   have hbeta : π (fapply (ordermap A r) x = ombody A r x)
     { rewrite ordermap_def; refine beta A (ombody A r) x hx };
   have hunf : π (ombody A r x
-      = Image (Lambda (vimage_singleton (Int r (Sigma A (λ _, A))) x)
-               (ombody A r))
+      = Image (Lambda (Int (vimage_singleton r x) A) (ombody A r))
               (pred A x r))
-    { refine wfrec_eq (Int r (Sigma A (λ _, A))) x
-        (λ x2 f, Image f (pred A x2 r)) (wf_on_imp_wf_Int A r hwf) };
-  have hdom : π (vimage_singleton (Int r (Sigma A (λ _, A))) x = pred A x r)
-    { refine pred_eq_vimage A r x hx };
+    { refine wfrec_on_eq A r x (λ x2 f, Image f (pred A x2 r)) hwf hx };
+  have hdom : π (Int (vimage_singleton r x) A = pred A x r)
+    { refine pred_eq_vimage A r x };
   have hunf2 : π (fapply (ordermap A r) x
       = Image (Lambda (pred A x r) (ombody A r)) (pred A x r))
     { refine ind_eq (eq_sym hdom)
@@ -1167,10 +1149,11 @@ begin
     hwoP
 end;
 
-// pred_Inr_bij (Isabelle OrderType.thy): the identity on A+pred(B,b,s) is a
-// bijection onto pred(A+B, Inr b, radd) — every Inl precedes Inr b, and the
-// Inr's below Inr b are exactly the Inr images of pred(B,b,s).
-opaque symbol pred_Inr_bij (b A r B s : τ ι) :
+// pred_Inr_bij_lam (port form of pred_Inr_bij, with id unfolded to λz∈_. z):
+// the identity on A+pred(B,b,s) is a bijection onto pred(A+B, Inr b, radd) —
+// every Inl precedes Inr b, and the Inr's below Inr b are exactly the Inr
+// images of pred(B,b,s).
+opaque symbol pred_Inr_bij_lam (b A r B s : τ ι) :
   π (b ∈ B) →
   π (Lambda (sum A (pred B b s)) (λ z, z)
      ∈ bij (sum A (pred B b s)) (pred (sum A B) (Inr b) (radd A r B s))) ≔
@@ -1215,6 +1198,18 @@ begin
   { assume z hz; reflexivity }
 end;
 
+// pred_Inr_bij: b ∈ B ⟹
+//   id(A+pred(B,b,s)) ∈ bij(A+pred(B,b,s), pred(A+B, Inr(b), radd(A,r,B,s)))
+opaque symbol pred_Inr_bij (b A r B s : τ ι) :
+  π (b ∈ B) →
+  π (id_fun (sum A (pred B b s))
+     ∈ bij (sum A (pred B b s)) (pred (sum A B) (Inr b) (radd A r B s))) ≔
+begin
+  assume b A r B s hbB;
+  rewrite id_fun_def;
+  refine pred_Inr_bij_lam b A r B s hbB
+end;
+
 // ordertype_pred_Inr_eq (Isabelle OrderType.thy): the predecessors of Inr b
 // in A+B under radd(A,r,B,s) have the same ordertype as A+pred(B,b,s) under
 // radd(A,r,pred(B,b,s),s).
@@ -1230,7 +1225,7 @@ begin
     { refine ord_isoI (Lambda (sum A (pred B b s)) (λ z, z))
         (sum A (pred B b s)) (radd A r (pred B b s) s)
         (pred (sum A B) (Inr b) (radd A r B s)) (radd A r B s)
-        (pred_Inr_bij b A r B s hbB) _;
+        (pred_Inr_bij_lam b A r B s hbB) _;
       assume x hx y hy;
       rewrite (beta (sum A (pred B b s)) (λ z, z) x hx);
       rewrite (beta (sum A (pred B b s)) (λ z, z) y hy);
@@ -2158,12 +2153,13 @@ begin
         (lt_trans x (oadd i j) (oadd i (succ j)) hltx hltmono) } }
 end;
 
-opaque symbol oadd_UN (A i a : τ ι) (jf : τ ι → τ ι) :
-  π (Ball A (λ x, Ord (jf x))) → π (a ∈ A) →
+// oadd_UN: ⟦⋀x. x ∈ A ⟹ Ord(j(x)); a ∈ A⟧ ⟹ i ++ (⋃x∈A. j(x)) = (⋃x∈A. i++j(x))
+opaque symbol oadd_UN (A : τ ι) (jf : τ ι → τ ι) (a i : τ ι) :
+  (Π (x : τ ι), π (x ∈ A) → π (Ord (jf x))) → π (a ∈ A) →
   π (oadd i (Union (RepFun A (λ x, jf x)))
      = Union (RepFun A (λ x, oadd i (jf x)))) ≔
 begin
-  assume A i a jf hBord haA;
+  assume A jf a i hBord haA;
   have hOU : π (Ord (Union (RepFun A (λ x, jf x))))
     { refine Ord_Union (RepFun A (λ x, jf x))
         (ballI (RepFun A (λ x, jf x)) (λ z, Ord z) _);
@@ -3728,8 +3724,9 @@ begin
   refine eq_trans (eq_sym step1) (eq_trans step2 step3)
 end;
 
+// omult_UN: ⟦Ord(i); ⋀x. x ∈ A ⟹ Ord(j(x))⟧ ⟹ i ** (⋃x∈A. j(x)) = (⋃x∈A. i**j(x))
 opaque symbol omult_UN (i A : τ ι) (jf : τ ι → τ ι) :
-  π (Ord i) → π (Ball A (λ x, Ord (jf x))) →
+  π (Ord i) → (Π (x : τ ι), π (x ∈ A) → π (Ord (jf x))) →
   π (omult i (Union (RepFun A (λ x, jf x)))
      = Union (RepFun A (λ x, omult i (jf x)))) ≔
 begin
@@ -4022,15 +4019,24 @@ end;
 // The Relation Lt
 // ===========================================================================
 
-// port-internal helper: introduction/elimination for the local relation Lt.
+// port-internal helpers: introduction/elimination for Nat.thy's relation Lt,
+// the only places that unfold Lt_def.
 private opaque symbol LtI (x y : τ ι) :
   π (x ∈ omega) → π (y ∈ omega) → π (lt x y) → π (Pair x y ∈ Lt) ≔
 begin
   assume x y hx hy hlt;
+  rewrite Lt_def;
   refine CollectI (Pair x y) (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z))
     (SigmaI x y omega (λ _, omega) hx hy)
     (ind_eq (fst_conv x y) (λ w, lt w (snd (Pair x y)))
       (ind_eq (snd_conv x y) (λ w, lt x w) hlt))
+end;
+
+private opaque symbol Lt_subset_h : π (Lt ⊆ Sigma omega (λ _, omega)) ≔
+begin
+  assume p hp;
+  refine CollectD1 p (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z))
+    (ind_eq (eq_sym Lt_def) (λ w, p ∈ w) hp)
 end;
 
 // port-internal helper: the order component of Lt membership.
@@ -4040,7 +4046,8 @@ begin
   assume x y h;
   refine ind_eq (eq_sym (snd_conv x y)) (λ w, lt x w)
     (ind_eq (eq_sym (fst_conv x y)) (λ w, lt w (snd (Pair x y)))
-      (CollectD2 (Pair x y) (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z)) h))
+      (CollectD2 (Pair x y) (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z))
+        (ind_eq (eq_sym Lt_def) (λ w, Pair x y ∈ w) h)))
 end;
 
 // port-internal helper: first domain component of Lt membership.
@@ -4049,8 +4056,7 @@ private opaque symbol LtD1 (x y : τ ι) :
 begin
   assume x y h;
   refine ind_eq (eq_sym (fst_conv x y)) (λ w, w ∈ omega)
-    (fst_type (Pair x y) omega (λ _, omega)
-      (CollectD1 (Pair x y) (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z)) h))
+    (fst_type (Pair x y) omega (λ _, omega) (Lt_subset_h (Pair x y) h))
 end;
 
 // port-internal helper: second domain component of Lt membership.
@@ -4059,33 +4065,23 @@ private opaque symbol LtD2 (x y : τ ι) :
 begin
   assume x y h;
   refine ind_eq (eq_sym (snd_conv x y)) (λ w, w ∈ omega)
-    (snd_type (Pair x y) omega (λ _, omega)
-      (CollectD1 (Pair x y) (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z)) h))
+    (snd_type (Pair x y) omega (λ _, omega) (Lt_subset_h (Pair x y) h))
 end;
 
 opaque symbol wf_Lt : π (wf Lt) ≔
 begin
   refine wf_subset (Memrel omega) Lt (wf_Memrel omega) _;
   assume p hp;
-  have hSig : π (p ∈ Sigma omega (λ _, omega))
-    { refine CollectD1 p (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z)) hp };
-  have hltp : π (lt (fst p) (snd p))
-    { refine CollectD2 p (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z)) hp };
   have hbex : π (Bex omega (λ x, Bex ((λ _, omega) x) (λ y, p = Pair x y)))
-    { refine SigmaD p omega (λ _, omega) hSig };
+    { refine SigmaD p omega (λ _, omega) (Lt_subset_h p hp) };
   refine ∃ₑ hbex _;
   assume a ha;
-  have haom : π (a ∈ omega) { refine ∧ₑ₁ ha };
   refine ∃ₑ (∧ₑ₂ ha) _;
   assume b hb;
-  have hbom : π (b ∈ omega) { refine ∧ₑ₁ hb };
   have hpeq : π (p = Pair a b) { refine ∧ₑ₂ hb };
-  have hltab : π (lt a b)
-    { refine ind_eq (eq_sym (snd_conv a b)) (λ w, lt a w)
-        (ind_eq (eq_sym (fst_conv a b)) (λ w, lt w (snd (Pair a b)))
-          (ind_eq (eq_sym hpeq) (λ w, lt (fst w) (snd w)) hltp)) };
+  have hab : π (Pair a b ∈ Lt) { refine ind_eq (eq_sym hpeq) (λ w, w ∈ Lt) hp };
   refine ind_eq hpeq (λ w, w ∈ Memrel omega)
-    (MemrelI a b omega (ltD a b hltab) haom hbom)
+    (MemrelI a b omega (ltD a b (LtD_lt a b hab)) (∧ₑ₁ ha) (∧ₑ₁ hb))
 end;
 
 opaque symbol irrefl_Lt (A : τ ι) : π (irrefl_on A Lt) ≔
