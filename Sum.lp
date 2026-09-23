@@ -26,13 +26,12 @@ constant symbol Inr_def (b : τ ι) : π (Inr b = Pair one b);
 
 // case(c,d) ≡ (λ⟨y,z⟩. cond(y, d(z), c(z)))
 // Isabelle's pattern-λ `λ⟨y,z⟩. t` is `split(λy z. t)`; `case` is a Lambdapi
-// keyword, hence the name case_sum.
+// keyword, hence the name case.
 // When y=0 (Inl): cond(0,d(z),c(z)) = c(z)   [since 0 ≠ 1]
 // When y=1 (Inr): cond(1,d(z),c(z)) = d(z)   [since 1 = 1]
-// isa: case
-constant symbol case_sum (c d : τ ι → τ ι) (p : τ ι) : τ ι;
-constant symbol case_sum_def (c d : τ ι → τ ι) (p : τ ι) :
-  π (case_sum c d p = split (λ y z, cond y (d z) (c z)) p);
+constant symbol case (c d : τ ι → τ ι) (p : τ ι) : τ ι;
+constant symbol case_def (c d : τ ι → τ ι) (p : τ ι) :
+  π (case c d p = split (λ y z, cond y (d z) (c z)) p);
 
 // port-internal: split on a concrete pair (pair.thy's `split` simp lemma,
 // not available upstream under a usable name)
@@ -487,17 +486,17 @@ begin
 end;
 
 // ===========================================================================
-// The Eliminator: case_sum
+// The Eliminator: case
 // ===========================================================================
 
 // case_Inl: case(c, d, Inl(a)) = c(a)
-// Inl(a) = ⟨0,a⟩; case_sum c d ⟨0,a⟩ = split(…)⟨0,a⟩ = cond(0, d a, c a),
+// Inl(a) = ⟨0,a⟩; case c d ⟨0,a⟩ = split(…)⟨0,a⟩ = cond(0, d a, c a),
 // then cond_0.
 opaque symbol case_Inl (c d : τ ι → τ ι) (a : τ ι) :
-  π (case_sum c d (Inl a) = c a) ≔
+  π (case c d (Inl a) = c a) ≔
 begin
   assume c d a;
-  rewrite case_sum_def;
+  rewrite case_def;
   rewrite Inl_def;
   rewrite split_Pair_h;
   refine cond_0 (d a) (c a)
@@ -505,10 +504,10 @@ end;
 
 // case_Inr: case(c, d, Inr(b)) = d(b)   (symmetric, cond_1)
 opaque symbol case_Inr (c d : τ ι → τ ι) (b : τ ι) :
-  π (case_sum c d (Inr b) = d b) ≔
+  π (case c d (Inr b) = d b) ≔
 begin
   assume c d b;
-  rewrite case_sum_def;
+  rewrite case_def;
   rewrite Inr_def;
   rewrite split_Pair_h;
   refine cond_1 (d b) (c b)
@@ -523,10 +522,10 @@ opaque symbol case_type (u A B : τ ι) (c d : τ ι → τ ι)
   π (u ∈ sum A B) →
   (Π (x : τ ι), π (x ∈ A) → π (c x ∈ C (Inl x))) →
   (Π (y : τ ι), π (y ∈ B) → π (d y ∈ C (Inr y))) →
-  π (case_sum c d u ∈ C u) ≔
+  π (case c d u ∈ C u) ≔
 begin
   assume u A B c d C hu hc hd;
-  refine sumE u A B (case_sum c d u ∈ C u) hu _ _
+  refine sumE u A B (case c d u ∈ C u) hu _ _
   { assume x hxA hueq;
     rewrite hueq;
     rewrite (case_Inl c d x);
@@ -541,7 +540,7 @@ end;
 //   R(case(c,d,u)) ⟷ ((∀x∈A. u = Inl(x) ⟶ R(c(x))) ∧ (∀y∈B. u = Inr(y) ⟶ R(d(y))))
 opaque symbol expand_case (u A B : τ ι) (c d : τ ι → τ ι) (R : τ ι → Prop) :
   π (u ∈ sum A B) →
-  π (R (case_sum c d u) ⇔
+  π (R (case c d u) ⇔
      (Ball A (λ x, u = Inl x ⇒ R (c x)) ∧ Ball B (λ y, u = Inr y ⇒ R (d y)))) ≔
 begin
   assume u A B c d R hu;
@@ -557,7 +556,7 @@ begin
       rewrite left huy;
       refine hR } }
   { assume hconj;
-    refine sumE u A B (R (case_sum c d u)) hu _ _
+    refine sumE u A B (R (case c d u)) hu _ _
     { assume x hx hux; rewrite hux; rewrite (case_Inl c d x);
       refine ∧ₑ₁ hconj x hx hux }
     { assume y hy huy; rewrite huy; rewrite (case_Inr c d y);
@@ -570,10 +569,10 @@ opaque symbol case_cong (z A B : τ ι) (c c' d d' : τ ι → τ ι) :
   π (z ∈ sum A B) →
   (Π (x : τ ι), π (x ∈ A) → π (c x = c' x)) →
   (Π (y : τ ι), π (y ∈ B) → π (d y = d' y)) →
-  π (case_sum c d z = case_sum c' d' z) ≔
+  π (case c d z = case c' d' z) ≔
 begin
   assume z A B c c' d d' hz hc hd;
-  refine sumE z A B (case_sum c d z = case_sum c' d' z) hz _ _
+  refine sumE z A B (case c d z = case c' d' z) hz _ _
   { assume x hx hzx; rewrite hzx;
     rewrite (case_Inl c d x); rewrite (case_Inl c' d' x);
     refine hc x hx }
@@ -587,8 +586,8 @@ end;
 //   case(λx. c(c'(x)), λy. d(d'(y)), z)
 opaque symbol case_case (z A B : τ ι) (c d c' d' : τ ι → τ ι) :
   π (z ∈ sum A B) →
-  π (case_sum c d (case_sum (λ x, Inl (c' x)) (λ y, Inr (d' y)) z) =
-     case_sum (λ x, c (c' x)) (λ y, d (d' y)) z) ≔
+  π (case c d (case (λ x, Inl (c' x)) (λ y, Inr (d' y)) z) =
+     case (λ x, c (c' x)) (λ y, d (d' y)) z) ≔
 begin
   assume z A B c d c' d' hz;
   refine sumE z A B _ hz _ _

@@ -166,7 +166,7 @@ fake a proof, never use `--no-sr-check`, and never `admit` something easy.
   downstream). Put a fact in its home module whenever the dependency order
   allows; the census lists facts living elsewhere.
 - When Lambdapi forces a different name (e.g. Isabelle's `apply` is a tactic
-  keyword → `fapply`; `case` → `case_sum`), tag the port symbol
+  keyword → `fapply`; `repeat` is a tactical → `list_repeat`), tag the port symbol
   `// isa: <isabelle_name>`. Use the Isabelle name in every other case.
 - Only `lemmas` bags of ≥2 facts (`lemmas foo_rls = a b c`) are skipped. A
   one-fact `lemmas foo = bar [THEN baz]` is a genuine statement to port.
@@ -182,8 +182,8 @@ fake a proof, never use `--no-sr-check`, and never `admit` something easy.
    here. The dashboard's READY line (`./check.py`) lists un-ported `.thy` whose
    deps are met.
 2. **Read** `isabelle-src/Foo.thy` and **all** dependency `.lp` files (to know the
-   available symbol names — they differ from Isabelle's; e.g. `id_fun` not `id_bij`,
-   `case_sum` not `case`).
+   available symbol names — they are Isabelle's except where Lambdapi forces a
+   change (tagged `// isa:`).
 3. **Translate** definitions first, then notations, then lemmas easy→hard. Use the
    type table below. Keep statements faithful (§4.1).
 4. **Iterate** with `lambdapi check Foo.lp` (the hook also reports on each edit).

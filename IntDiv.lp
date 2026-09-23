@@ -281,7 +281,7 @@ begin
       refine zless_not_sym Int0 k hpos hlt };
   refine ∃ₑ (not_zneg_int_of k hk hnneg) _;
   assume n hn_and;
-  have hnω : π (n ∈ omega) { refine ∧ₑ₁ hn_and };
+  have hnω : π (n ∈ nat) { refine ∧ₑ₁ hn_and };
   have hkeq : π (k = int_of n) { refine ∧ₑ₂ hn_and };
   have hmag : π (zmagnitude k = natify n)
     { rewrite hkeq; refine zmagnitude_int_of n };
@@ -319,11 +319,11 @@ begin
     { refine intify_ident (zadd z (int_of (succ m))) (zadd_type z (int_of (succ m))) };
   apply ∧ᵢ
   { assume hlt;
-    have hex : π (Bex omega (λ n, zadd w (int_of (succ n)) = intify (zadd z (int_of (succ m)))))
+    have hex : π (Bex nat (λ n, zadd w (int_of (succ n)) = intify (zadd z (int_of (succ m)))))
       { refine zless_imp_succ_zadd w (zadd z (int_of (succ m))) hlt };
     refine ∃ₑ hex _;
     assume n hn_and;
-    have hnω : π (n ∈ omega) { refine ∧ₑ₁ hn_and };
+    have hnω : π (n ∈ nat) { refine ∧ₑ₁ hn_and };
     have heq2 : π (zadd w (int_of (succ n)) = zadd z (int_of (succ m)))
       { refine ind_eq (eq_sym hZSint) (λ v, zadd w (int_of (succ n)) = v) (∧ₑ₂ hn_and) };
     refine natE n (zless w (zadd z (int_of m)) ∨ intify w = zadd z (int_of m)) hnω _ _
@@ -358,11 +358,11 @@ begin
   { assume hor;
     refine ∨ₑ hor _ _
     { assume hr1;
-      have hex : π (Bex omega (λ n, zadd w (int_of (succ n)) = intify (zadd z (int_of m))))
+      have hex : π (Bex nat (λ n, zadd w (int_of (succ n)) = intify (zadd z (int_of m))))
         { refine zless_imp_succ_zadd w (zadd z (int_of m)) hr1 };
       refine ∃ₑ hex _;
       assume k hk_and;
-      have hk : π (k ∈ omega) { refine ∧ₑ₁ hk_and };
+      have hk : π (k ∈ nat) { refine ∧ₑ₁ hk_and };
       have hkeq : π (zadd w (int_of (succ k)) = zadd z (int_of m))
         { refine ind_eq (eq_sym (intify_ident (zadd z (int_of m)) hZ))
             (λ v, zadd w (int_of (succ k)) = v) (∧ₑ₂ hk_and) };
@@ -534,7 +534,7 @@ end;
 // ===========================================================================
 
 opaque symbol zmult_mono_lemma (k i j : τ ι) :
-  π (k ∈ omega) → π (zle i j) → π (zle (zmult i (int_of k)) (zmult j (int_of k))) ≔
+  π (k ∈ nat) → π (zle i j) → π (zle (zmult i (int_of k)) (zmult j (int_of k))) ≔
 begin
   assume k i j hk hij;
   refine nat_induct_ball (λ n, zle (zmult i (int_of n)) (zmult j (int_of n))) _ _ k hk
@@ -620,7 +620,7 @@ end;
 
 // strict, in 1st argument; proof is by induction on k>0
 opaque symbol zmult_zless_mono2_lemma (i j k : τ ι) :
-  π (zless i j) → π (k ∈ omega) → π (lt empty k) →
+  π (zless i j) → π (k ∈ nat) → π (lt empty k) →
   π (zless (zmult (int_of k) i) (zmult (int_of k) j)) ≔
 begin
   assume i j k hij hk hpos;

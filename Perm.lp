@@ -14,19 +14,15 @@ require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.func;
 
 // composition of relations and functions; NOT Suppes's relative product
 //   r O s ≡ {xz ∈ domain(s)*range(r) . ∃x y z. xz=⟨x,z⟩ ∧ ⟨x,y⟩:s ∧ ⟨y,z⟩:r}
-// isa: comp
-constant symbol rcomp (r s : τ ι) : τ ι;
-// isa: comp_def
-constant symbol rcomp_def (r s : τ ι) :
-  π (rcomp r s = Collect (cart_prod (domain s) (range r))
+constant symbol comp (r s : τ ι) : τ ι;
+constant symbol comp_def (r s : τ ι) :
+  π (comp r s = Collect (cart_prod (domain s) (range r))
     (λ xz, `∃ (x : τ ι), `∃ (y : τ ι), `∃ (z : τ ι),
        xz = Pair x z ∧ Pair x y ∈ s ∧ Pair y z ∈ r));
 
 // the identity function for A:  id(A) ≡ (λx∈A. x)
-// isa: id
-constant symbol id_fun (A : τ ι) : τ ι;
-// isa: id_def
-constant symbol id_fun_def (A : τ ι) : π (id_fun A = Lambda A (λ x, x));
+constant symbol id (A : τ ι) : τ ι;
+constant symbol id_def (A : τ ι) : π (id A = Lambda A (λ x, x));
 
 // one-to-one functions from A to B:
 //   inj(A,B) ≡ { f ∈ A->B. ∀w∈A. ∀x∈A. f`w=f`x ⟶ w=x}
@@ -510,91 +506,91 @@ end;
 // Identity Function
 // ===========================================================================
 
-opaque symbol idI (a A : τ ι) : π (a ∈ A) → π (Pair a a ∈ id_fun A) ≔
+opaque symbol idI (a A : τ ι) : π (a ∈ A) → π (Pair a a ∈ id A) ≔
 begin
   assume a A ha;
-  rewrite id_fun_def;
+  rewrite id_def;
   refine LambdaI a A (λ x, x) ha
 end;
 
 opaque symbol idE (p A : τ ι) (P : Prop) :
-  π (p ∈ id_fun A) → (Π (x : τ ι), π (x ∈ A) → π (p = Pair x x) → π P) → π P ≔
+  π (p ∈ id A) → (Π (x : τ ι), π (x ∈ A) → π (p = Pair x x) → π P) → π P ≔
 begin
   assume p A P hp hP;
   have h1 : π (p ∈ RepFun A (λ x, Pair x x))
     { refine ind_eq (eq_sym (Lambda_def A (λ x, x))) (λ w, p ∈ w)
-        (ind_eq (eq_sym (id_fun_def A)) (λ w, p ∈ w) hp) };
+        (ind_eq (eq_sym (id_def A)) (λ w, p ∈ w) hp) };
   refine RepFunE p A (λ x, Pair x x) P h1 hP
 end;
 
-opaque symbol id_type (A : τ ι) : π (id_fun A ∈ Pi A (λ _, A)) ≔
+opaque symbol id_type (A : τ ι) : π (id A ∈ Pi A (λ _, A)) ≔
 begin
   assume A;
-  rewrite id_fun_def;
+  rewrite id_def;
   refine lam_type A (λ x, x) (λ _, A) _;
   assume x hx; refine hx
 end;
 
 opaque symbol id_conv (A x : τ ι) :
-  π (x ∈ A) → π (fapply (id_fun A) x = x) ≔
+  π (x ∈ A) → π (fapply (id A) x = x) ≔
 begin
   assume A x hx;
-  rewrite id_fun_def;
+  rewrite id_def;
   refine beta A (λ z, z) x hx
 end;
 
-opaque symbol id_mono (A B : τ ι) : π (A ⊆ B) → π (id_fun A ⊆ id_fun B) ≔
+opaque symbol id_mono (A B : τ ι) : π (A ⊆ B) → π (id A ⊆ id B) ≔
 begin
   assume A B hAB p hp;
-  refine idE p A (p ∈ id_fun B) hp _;
+  refine idE p A (p ∈ id B) hp _;
   assume x hx hpeq;
   rewrite hpeq;
   refine idI x B (hAB x hx)
 end;
 
-opaque symbol id_subset_inj (A B : τ ι) : π (A ⊆ B) → π (id_fun A ∈ inj A B) ≔
+opaque symbol id_subset_inj (A B : τ ι) : π (A ⊆ B) → π (id A ∈ inj A B) ≔
 begin
   assume A B hAB;
-  refine f_imp_injective (id_fun A) A B (λ y, y)
-    (fun_weaken_type (id_fun A) A A B (id_type A) hAB) _;
+  refine f_imp_injective (id A) A B (λ y, y)
+    (fun_weaken_type (id A) A A B (id_type A) hAB) _;
   assume x hx; refine id_conv A x hx
 end;
 
 // lemmas id_inj = subset_refl [THEN id_subset_inj]
-opaque symbol id_inj (A : τ ι) : π (id_fun A ∈ inj A A) ≔
+opaque symbol id_inj (A : τ ι) : π (id A ∈ inj A A) ≔
 begin
   assume A; refine id_subset_inj A A (subset_refl A)
 end;
 
-opaque symbol id_surj (A : τ ι) : π (id_fun A ∈ surj A A) ≔
+opaque symbol id_surj (A : τ ι) : π (id A ∈ surj A A) ≔
 begin
   assume A;
-  refine f_imp_surjective (id_fun A) A A (λ y, y) (id_type A) _ _
+  refine f_imp_surjective (id A) A A (λ y, y) (id_type A) _ _
   { assume y hy; refine hy }
   { assume y hy; refine id_conv A y hy }
 end;
 
-opaque symbol id_bij (A : τ ι) : π (id_fun A ∈ bij A A) ≔
+opaque symbol id_bij (A : τ ι) : π (id A ∈ bij A A) ≔
 begin
   assume A;
   rewrite bij_def;
-  refine IntI (id_fun A) (inj A A) (surj A A) (id_inj A) (id_surj A)
+  refine IntI (id A) (inj A A) (surj A A) (id_inj A) (id_surj A)
 end;
 
 opaque symbol subset_iff_id (A B : τ ι) :
-  π (A ⊆ B ⇔ id_fun A ∈ Pi A (λ _, B)) ≔
+  π (A ⊆ B ⇔ id A ∈ Pi A (λ _, B)) ≔
 begin
   assume A B;
   apply ∧ᵢ
-  { assume hAB; refine fun_weaken_type (id_fun A) A A B (id_type A) hAB }
+  { assume hAB; refine fun_weaken_type (id A) A A B (id_type A) hAB }
   { assume hid x hx;
     refine ind_eq (eq_sym (id_conv A x hx)) (λ w, w ∈ B)
-      (fapply_type (id_fun A) x A (λ _, B) hid hx) }
+      (fapply_type (id A) x A (λ _, B) hid hx) }
 end;
 
 // id as the identity relation
 opaque symbol id_iff (x y A : τ ι) :
-  π (Pair x y ∈ id_fun A ⇔ (x = y ∧ y ∈ A)) ≔
+  π (Pair x y ∈ id A ⇔ (x = y ∧ y ∈ A)) ≔
 begin
   assume x y A;
   apply ∧ᵢ
@@ -799,10 +795,10 @@ end;
 // The inductive definition package could derive these theorems for r O s
 
 opaque symbol compI (a b s c r : τ ι) :
-  π (Pair a b ∈ s) → π (Pair b c ∈ r) → π (Pair a c ∈ rcomp r s) ≔
+  π (Pair a b ∈ s) → π (Pair b c ∈ r) → π (Pair a c ∈ comp r s) ≔
 begin
   assume a b s c r hs hr;
-  rewrite rcomp_def;
+  rewrite comp_def;
   refine CollectI (Pair a c) (cart_prod (domain s) (range r))
     (λ xz, `∃ (x : τ ι), `∃ (y : τ ι), `∃ (z : τ ι),
        xz = Pair x z ∧ Pair x y ∈ s ∧ Pair y z ∈ r) _ _
@@ -811,7 +807,7 @@ begin
 end;
 
 opaque symbol compE (xz r s : τ ι) (P : Prop) :
-  π (xz ∈ rcomp r s) →
+  π (xz ∈ comp r s) →
   (Π (x y z : τ ι), π (xz = Pair x z) → π (Pair x y ∈ s) → π (Pair y z ∈ r) → π P) →
   π P ≔
 begin
@@ -819,7 +815,7 @@ begin
   have h' : π (xz ∈ Collect (cart_prod (domain s) (range r))
       (λ w, `∃ (x : τ ι), `∃ (y : τ ι), `∃ (z : τ ι),
          w = Pair x z ∧ Pair x y ∈ s ∧ Pair y z ∈ r))
-    { refine ind_eq (eq_sym (rcomp_def r s)) (λ w, xz ∈ w) h };
+    { refine ind_eq (eq_sym (comp_def r s)) (λ w, xz ∈ w) h };
   have hex : π (`∃ (x : τ ι), `∃ (y : τ ι), `∃ (z : τ ι),
          xz = Pair x z ∧ Pair x y ∈ s ∧ Pair y z ∈ r)
     { refine CollectD2 xz (cart_prod (domain s) (range r))
@@ -832,7 +828,7 @@ begin
 end;
 
 opaque symbol compEpair (a c r s : τ ι) (P : Prop) :
-  π (Pair a c ∈ rcomp r s) →
+  π (Pair a c ∈ comp r s) →
   (Π (y : τ ι), π (Pair a y ∈ s) → π (Pair y c ∈ r) → π P) → π P ≔
 begin
   assume a c r s P h hP;
@@ -846,25 +842,25 @@ begin
 end;
 
 opaque symbol converse_comp (R S : τ ι) :
-  π (converse (rcomp R S) = rcomp (converse S) (converse R)) ≔
+  π (converse (comp R S) = comp (converse S) (converse R)) ≔
 begin
   assume R S;
-  refine equality_iffI (converse (rcomp R S)) (rcomp (converse S) (converse R)) _;
+  refine equality_iffI (converse (comp R S)) (comp (converse S) (converse R)) _;
   assume p;
   apply ∧ᵢ
   { assume hp;
-    refine ∃ₑ (converseE_ex p (rcomp R S) hp) _; assume x hx;
+    refine ∃ₑ (converseE_ex p (comp R S) hp) _; assume x hx;
     refine ∃ₑ hx _; assume y hy;
-    refine compEpair y x R S (p ∈ rcomp (converse S) (converse R)) (∧ₑ₂ hy) _;
+    refine compEpair y x R S (p ∈ comp (converse S) (converse R)) (∧ₑ₂ hy) _;
     assume w hyw hwx;
     rewrite (∧ₑ₁ hy);
     refine compI x w (converse R) y (converse S)
       (converseI w x R hwx) (converseI y w S hyw) }
   { assume hp;
-    refine compE p (converse S) (converse R) (p ∈ converse (rcomp R S)) hp _;
+    refine compE p (converse S) (converse R) (p ∈ converse (comp R S)) hp _;
     assume x y z hpeq hxy hyz;
     rewrite hpeq;
-    refine converseI z x (rcomp R S)
+    refine converseI z x (comp R S)
       (compI z y S x R (converseD y z S hyz) (converseD x y R hxy)) }
 end;
 
@@ -873,65 +869,65 @@ end;
 // ===========================================================================
 
 // Boyer et al., Set Theory in First-Order Logic, JAR 2 (1986), 287-327
-opaque symbol range_comp (r s : τ ι) : π (range (rcomp r s) ⊆ range r) ≔
+opaque symbol range_comp (r s : τ ι) : π (range (comp r s) ⊆ range r) ≔
 begin
   assume r s b hb;
-  refine ∃ₑ (rangeE_ex b (rcomp r s) hb) _; assume a ha;
+  refine ∃ₑ (rangeE_ex b (comp r s) hb) _; assume a ha;
   refine compEpair a b r s (b ∈ range r) ha _;
   assume y hay hyb;
   refine rangeI y b r hyb
 end;
 
 opaque symbol range_comp_eq (r s : τ ι) :
-  π (domain r ⊆ range s) → π (range (rcomp r s) = range r) ≔
+  π (domain r ⊆ range s) → π (range (comp r s) = range r) ≔
 begin
   assume r s hsub;
-  refine equalityI (range (rcomp r s)) (range r) (range_comp r s) _;
+  refine equalityI (range (comp r s)) (range r) (range_comp r s) _;
   assume b hb;
   refine ∃ₑ (rangeE_ex b r hb) _; assume a hab;
   refine ∃ₑ (rangeE_ex a s (hsub a (domainI a b r hab))) _; assume x hxa;
-  refine rangeI x b (rcomp r s) (compI x a s b r hxa hab)
+  refine rangeI x b (comp r s) (compI x a s b r hxa hab)
 end;
 
-opaque symbol domain_comp (r s : τ ι) : π (domain (rcomp r s) ⊆ domain s) ≔
+opaque symbol domain_comp (r s : τ ι) : π (domain (comp r s) ⊆ domain s) ≔
 begin
   assume r s a ha;
-  refine ∃ₑ (domainE_ex a (rcomp r s) ha) _; assume c hc;
+  refine ∃ₑ (domainE_ex a (comp r s) ha) _; assume c hc;
   refine compEpair a c r s (a ∈ domain s) hc _;
   assume y hay hyc;
   refine domainI a y s hay
 end;
 
 opaque symbol domain_comp_eq (s r : τ ι) :
-  π (range s ⊆ domain r) → π (domain (rcomp r s) = domain s) ≔
+  π (range s ⊆ domain r) → π (domain (comp r s) = domain s) ≔
 begin
   assume s r hsub;
-  refine equalityI (domain (rcomp r s)) (domain s) (domain_comp r s) _;
+  refine equalityI (domain (comp r s)) (domain s) (domain_comp r s) _;
   assume a ha;
   refine ∃ₑ (domainE_ex a s ha) _; assume b hab;
   refine ∃ₑ (domainE_ex b r (hsub b (rangeI a b s hab))) _; assume c hbc;
-  refine domainI a c (rcomp r s) (compI a b s c r hab hbc)
+  refine domainI a c (comp r s) (compI a b s c r hab hbc)
 end;
 
 opaque symbol image_comp (r s A : τ ι) :
-  π (Image (rcomp r s) A = Image r (Image s A)) ≔
+  π (Image (comp r s) A = Image r (Image s A)) ≔
 begin
   assume r s A;
-  refine equality_iffI (Image (rcomp r s) A) (Image r (Image s A)) _;
+  refine equality_iffI (Image (comp r s) A) (Image r (Image s A)) _;
   assume z;
   apply ∧ᵢ
   { assume hz;
-    refine imageE z (rcomp r s) A (z ∈ Image r (Image s A)) hz _;
+    refine imageE z (comp r s) A (z ∈ Image r (Image s A)) hz _;
     assume x hxz hxA;
     refine compEpair x z r s (z ∈ Image r (Image s A)) hxz _;
     assume y hxy hyz;
     refine imageI y z r (Image s A) hyz (imageI x y s A hxy hxA) }
   { assume hz;
-    refine imageE z r (Image s A) (z ∈ Image (rcomp r s) A) hz _;
+    refine imageE z r (Image s A) (z ∈ Image (comp r s) A) hz _;
     assume y hyz hy;
-    refine imageE y s A (z ∈ Image (rcomp r s) A) hy _;
+    refine imageE y s A (z ∈ Image (comp r s) A) hy _;
     assume x hxy hxA;
-    refine imageI x z (rcomp r s) A (compI x y s z r hxy hyz) hxA }
+    refine imageI x z (comp r s) A (compI x y s z r hxy hyz) hxA }
 end;
 
 opaque symbol inj_inj_range (f A B : τ ι) :
@@ -961,24 +957,24 @@ end;
 // ===========================================================================
 
 opaque symbol comp_mono (r r' s s' : τ ι) :
-  π (r ⊆ r') → π (s ⊆ s') → π (rcomp r s ⊆ rcomp r' s') ≔
+  π (r ⊆ r') → π (s ⊆ s') → π (comp r s ⊆ comp r' s') ≔
 begin
   assume r r' s s' hr hs p hp;
-  refine compE p r s (p ∈ rcomp r' s') hp _;
+  refine compE p r s (p ∈ comp r' s') hp _;
   assume x y z hpeq hxy hyz;
   rewrite hpeq;
   refine compI x y s' z r' (hs (Pair x y) hxy) (hr (Pair y z) hyz)
 end;
 
-// Port helper: rcomp(r∩r', s∩s') ⊆ rcomp(r,s) ∩ rcomp(r',s')
+// Port helper: comp(r∩r', s∩s') ⊆ comp(r,s) ∩ comp(r',s')
 opaque symbol rcomp_Int_subset (r r' s s' : τ ι) :
-  π (rcomp (Int r r') (Int s s') ⊆ Int (rcomp r s) (rcomp r' s')) ≔
+  π (comp (Int r r') (Int s s') ⊆ Int (comp r s) (comp r' s')) ≔
 begin
   assume r r' s s' p hp;
-  refine compE p (Int r r') (Int s s') (p ∈ Int (rcomp r s) (rcomp r' s')) hp _;
+  refine compE p (Int r r') (Int s s') (p ∈ Int (comp r s) (comp r' s')) hp _;
   assume x y z hpeq hxy hyz;
   rewrite hpeq;
-  refine IntI (Pair x z) (rcomp r s) (rcomp r' s')
+  refine IntI (Pair x z) (comp r s) (comp r' s')
     (compI x y s z r (IntD1 (Pair x y) s s' hxy) (IntD1 (Pair y z) r r' hyz))
     (compI x y s' z r' (IntD2 (Pair x y) s s' hxy) (IntD2 (Pair y z) r r' hyz))
 end;
@@ -986,7 +982,7 @@ end;
 // composition preserves relations
 opaque symbol comp_rel (s A B r C : τ ι) :
   π (s ⊆ Sigma A (λ _, B)) → π (r ⊆ Sigma B (λ _, C)) →
-  π (rcomp r s ⊆ Sigma A (λ _, C)) ≔
+  π (comp r s ⊆ Sigma A (λ _, C)) ≔
 begin
   assume s A B r C hs hr p hp;
   refine compE p r s (p ∈ Sigma A (λ _, C)) hp _;
@@ -999,40 +995,40 @@ end;
 
 // associative law for composition
 opaque symbol comp_assoc (r s t : τ ι) :
-  π (rcomp (rcomp r s) t = rcomp r (rcomp s t)) ≔
+  π (comp (comp r s) t = comp r (comp s t)) ≔
 begin
   assume r s t;
-  refine equality_iffI (rcomp (rcomp r s) t) (rcomp r (rcomp s t)) _;
+  refine equality_iffI (comp (comp r s) t) (comp r (comp s t)) _;
   assume p;
   apply ∧ᵢ
   { assume hp;
-    refine compE p (rcomp r s) t (p ∈ rcomp r (rcomp s t)) hp _;
+    refine compE p (comp r s) t (p ∈ comp r (comp s t)) hp _;
     assume x y z hpeq hxy hyz;
-    refine compEpair y z r s (p ∈ rcomp r (rcomp s t)) hyz _;
+    refine compEpair y z r s (p ∈ comp r (comp s t)) hyz _;
     assume w hyw hwz;
     rewrite hpeq;
-    refine compI x w (rcomp s t) z r (compI x y t w s hxy hyw) hwz }
+    refine compI x w (comp s t) z r (compI x y t w s hxy hyw) hwz }
   { assume hp;
-    refine compE p r (rcomp s t) (p ∈ rcomp (rcomp r s) t) hp _;
+    refine compE p r (comp s t) (p ∈ comp (comp r s) t) hp _;
     assume x y z hpeq hxy hyz;
-    refine compEpair x y s t (p ∈ rcomp (rcomp r s) t) hxy _;
+    refine compEpair x y s t (p ∈ comp (comp r s) t) hxy _;
     assume w hxw hwy;
     rewrite hpeq;
-    refine compI x w t z (rcomp r s) hxw (compI w y s z r hwy hyz) }
+    refine compI x w t z (comp r s) hxw (compI w y s z r hwy hyz) }
 end;
 
 // left identity of composition; provable inclusions are
 //         id(A) O r ⊆ r
 //   and   ⟦r<=A*B; B<=C⟧ ⟹ r ⊆ id(C) O r
 opaque symbol left_comp_id (r A B : τ ι) :
-  π (r ⊆ Sigma A (λ _, B)) → π (rcomp (id_fun B) r = r) ≔
+  π (r ⊆ Sigma A (λ _, B)) → π (comp (id B) r = r) ≔
 begin
   assume r A B hr;
-  refine equality_iffI (rcomp (id_fun B) r) r _;
+  refine equality_iffI (comp (id B) r) r _;
   assume p;
   apply ∧ᵢ
   { assume hp;
-    refine compE p (id_fun B) r (p ∈ r) hp _;
+    refine compE p (id B) r (p ∈ r) hp _;
     assume x y z hpeq hxy hyz;
     have hyz' : π (y = z ∧ z ∈ B) { refine ∧ₑ₁ (id_iff y z B) hyz };
     rewrite hpeq; rewrite left (∧ₑ₁ hyz'); refine hxy }
@@ -1043,21 +1039,21 @@ begin
     have hpeq : π (p = Pair x y) { refine ∧ₑ₂ hy };
     have hxy : π (Pair x y ∈ r) { refine ind_eq (eq_sym hpeq) (λ w, w ∈ r) hp };
     rewrite hpeq;
-    refine compI x y r y (id_fun B) hxy (idI y B (∧ₑ₁ hy)) }
+    refine compI x y r y (id B) hxy (idI y B (∧ₑ₁ hy)) }
 end;
 
 // right identity of composition; provable inclusions are
 //         r O id(A) ⊆ r
 //   and   ⟦r<=A*B; A<=C⟧ ⟹ r ⊆ r O id(C)
 opaque symbol right_comp_id (r A B : τ ι) :
-  π (r ⊆ Sigma A (λ _, B)) → π (rcomp r (id_fun A) = r) ≔
+  π (r ⊆ Sigma A (λ _, B)) → π (comp r (id A) = r) ≔
 begin
   assume r A B hr;
-  refine equality_iffI (rcomp r (id_fun A)) r _;
+  refine equality_iffI (comp r (id A)) r _;
   assume p;
   apply ∧ᵢ
   { assume hp;
-    refine compE p r (id_fun A) (p ∈ r) hp _;
+    refine compE p r (id A) (p ∈ r) hp _;
     assume x y z hpeq hxy hyz;
     have hxy' : π (x = y ∧ y ∈ A) { refine ∧ₑ₁ (id_iff x y A) hxy };
     rewrite hpeq; rewrite (∧ₑ₁ hxy'); refine hyz }
@@ -1068,7 +1064,7 @@ begin
     have hpeq : π (p = Pair x y) { refine ∧ₑ₂ hy };
     have hxy : π (Pair x y ∈ r) { refine ind_eq (eq_sym hpeq) (λ w, w ∈ r) hp };
     rewrite hpeq;
-    refine compI x x (id_fun A) y r (idI x A (∧ₑ₁ hx)) hxy }
+    refine compI x x (id A) y r (idI x A (∧ₑ₁ hx)) hxy }
 end;
 
 // ===========================================================================
@@ -1076,7 +1072,7 @@ end;
 // ===========================================================================
 
 opaque symbol comp_function (g f : τ ι) :
-  π (function g) → π (function f) → π (function (rcomp f g)) ≔
+  π (function g) → π (function f) → π (function (comp f g)) ≔
 begin
   assume g f hg hf;
   rewrite function_def;
@@ -1092,10 +1088,10 @@ end;
 
 // Don't think the premises can be weakened much
 opaque symbol comp_fun (f g A B C : τ ι) :
-  π (g ∈ Pi A (λ _, B)) → π (f ∈ Pi B (λ _, C)) → π (rcomp f g ∈ Pi A (λ _, C)) ≔
+  π (g ∈ Pi A (λ _, B)) → π (f ∈ Pi B (λ _, C)) → π (comp f g ∈ Pi A (λ _, C)) ≔
 begin
   assume f g A B C hg hf;
-  refine ∧ₑ₂ (Pi_iff (rcomp f g) A (λ _, C)) _;
+  refine ∧ₑ₂ (Pi_iff (comp f g) A (λ _, C)) _;
   refine ∧ᵢ (comp_function g f (Pi_function g A (λ _, B) hg) (Pi_function f B (λ _, C) hf))
     (∧ᵢ _ _)
   { assume p hp;
@@ -1106,7 +1102,7 @@ begin
       (range_type y z f B (λ _, C) hyz hf) }
   { assume a ha;
     have hga : π (fapply g a ∈ B) { refine fapply_type g a A (λ _, B) hg ha };
-    refine domainI a (fapply f (fapply g a)) (rcomp f g)
+    refine domainI a (fapply f (fapply g a)) (comp f g)
       (compI a (fapply g a) g (fapply f (fapply g a)) f
         (Pi_apply_Pair g a A (λ _, B) hg ha)
         (Pi_apply_Pair f (fapply g a) B (λ _, C) hf hga)) }
@@ -1115,13 +1111,13 @@ end;
 // Thanks to the new definition of "apply", the premise f ∈ B->C is gone!
 opaque symbol comp_fun_apply (g A B a f : τ ι) :
   π (g ∈ Pi A (λ _, B)) → π (a ∈ A) →
-  π (fapply (rcomp f g) a = fapply f (fapply g a)) ≔
+  π (fapply (comp f g) a = fapply f (fapply g a)) ≔
 begin
   assume g A B a f hg ha;
   have himg : π (Image g (singleton a) = singleton (fapply g a))
     { refine image_singleton_fun_h g a (fapply g a) (Pi_function g A (λ _, B) hg)
         (Pi_apply_Pair g a A (λ _, B) hg ha) };
-  rewrite (fapply_def (rcomp f g) a);
+  rewrite (fapply_def (comp f g) a);
   rewrite (fapply_def f (fapply g a));
   rewrite image_comp;
   rewrite himg;
@@ -1132,7 +1128,7 @@ end;
 // f ∈ B->C), kept for existing callers.
 opaque symbol comp_fun_apply_Pi (f g A B C a : τ ι) :
   π (g ∈ Pi A (λ _, B)) → π (f ∈ Pi B (λ _, C)) → π (a ∈ A) →
-  π (fapply (rcomp f g) a = fapply f (fapply g a)) ≔
+  π (fapply (comp f g) a = fapply f (fapply g a)) ≔
 begin
   assume f g A B C a hg hf ha;
   refine comp_fun_apply g A B a f hg ha
@@ -1141,12 +1137,12 @@ end;
 // Simplifies compositions of lambda-abstractions
 opaque symbol comp_lam (A : τ ι) (b : τ ι → τ ι) (B : τ ι) (c : τ ι → τ ι) :
   (Π (x : τ ι), π (x ∈ A) → π (b x ∈ B)) →
-  π (rcomp (Lambda B c) (Lambda A b) = Lambda A (λ x, c (b x))) ≔
+  π (comp (Lambda B c) (Lambda A b) = Lambda A (λ x, c (b x))) ≔
 begin
   assume A b B c hb;
   have hbfun : π (Lambda A b ∈ Pi A (λ _, B)) { refine lam_type A b (λ _, B) hb };
   have hcfun : π (Lambda B c ∈ Pi B (λ _, RepFun B c)) { refine lam_funtype_h B c };
-  refine fun_extension (rcomp (Lambda B c) (Lambda A b)) (Lambda A (λ x, c (b x))) A
+  refine fun_extension (comp (Lambda B c) (Lambda A b)) (Lambda A (λ x, c (b x))) A
     (λ _, RepFun B c) (λ _, RepFun A (λ x, c (b x)))
     (comp_fun (Lambda B c) (Lambda A b) A B (RepFun B c) hbfun hcfun)
     (lam_funtype_h A (λ x, c (b x))) _;
@@ -1159,19 +1155,19 @@ begin
 end;
 
 opaque symbol comp_inj (f g A B C : τ ι) :
-  π (g ∈ inj A B) → π (f ∈ inj B C) → π (rcomp f g ∈ inj A C) ≔
+  π (g ∈ inj A B) → π (f ∈ inj B C) → π (comp f g ∈ inj A C) ≔
 begin
   assume f g A B C hg hf;
   have hgfun : π (g ∈ Pi A (λ _, B)) { refine inj_is_fun g A B hg };
   have hffun : π (f ∈ Pi B (λ _, C)) { refine inj_is_fun f B C hf };
   rewrite inj_def;
-  refine CollectI (rcomp f g) (Pi A (λ _, C))
+  refine CollectI (comp f g) (Pi A (λ _, C))
     (λ h, Ball A (λ w, Ball A (λ x, fapply h w = fapply h x ⇒ w = x)))
     (comp_fun f g A B C hgfun hffun) _;
   assume w hwA x hxA heq;
-  have cw : π (fapply (rcomp f g) w = fapply f (fapply g w))
+  have cw : π (fapply (comp f g) w = fapply f (fapply g w))
     { refine comp_fun_apply g A B w f hgfun hwA };
-  have cx : π (fapply (rcomp f g) x = fapply f (fapply g x))
+  have cx : π (fapply (comp f g) x = fapply f (fapply g x))
     { refine comp_fun_apply g A B x f hgfun hxA };
   have hfeq : π (fapply f (fapply g w) = fapply f (fapply g x))
     { refine eq_trans (eq_sym cw) (eq_trans heq cx) };
@@ -1182,13 +1178,13 @@ begin
 end;
 
 opaque symbol comp_surj (g A B f C : τ ι) :
-  π (g ∈ surj A B) → π (f ∈ surj B C) → π (rcomp f g ∈ surj A C) ≔
+  π (g ∈ surj A B) → π (f ∈ surj B C) → π (comp f g ∈ surj A C) ≔
 begin
   assume g A B f C hg hf;
   have hgfun : π (g ∈ Pi A (λ _, B)) { refine surj_is_fun g A B hg };
   have hffun : π (f ∈ Pi B (λ _, C)) { refine surj_is_fun f B C hf };
   rewrite surj_def;
-  refine CollectI (rcomp f g) (Pi A (λ _, C))
+  refine CollectI (comp f g) (Pi A (λ _, C))
     (λ h, Ball C (λ y, Bex A (λ x, fapply h x = y))) (comp_fun f g A B C hgfun hffun) _;
   assume c hc;
   refine ∃ₑ (surj_memD f B C hf c hc) _; assume b hb;
@@ -1200,11 +1196,11 @@ begin
 end;
 
 opaque symbol comp_bij (f g A B C : τ ι) :
-  π (g ∈ bij A B) → π (f ∈ bij B C) → π (rcomp f g ∈ bij A C) ≔
+  π (g ∈ bij A B) → π (f ∈ bij B C) → π (comp f g ∈ bij A C) ≔
 begin
   assume f g A B C hg hf;
   rewrite bij_def;
-  refine IntI (rcomp f g) (inj A C) (surj A C)
+  refine IntI (comp f g) (inj A C) (surj A C)
     (comp_inj f g A B C (bij_is_inj g A B hg) (bij_is_inj f B C hf))
     (comp_surj g A B f C (bij_is_surj g A B hg) (bij_is_surj f B C hf))
 end;
@@ -1218,7 +1214,7 @@ end;
 //     Artificial Intelligence, 10:1--27, 1978.
 
 opaque symbol comp_mem_injD1 (f g A C B : τ ι) :
-  π (rcomp f g ∈ inj A C) → π (g ∈ Pi A (λ _, B)) → π (f ∈ Pi B (λ _, C)) →
+  π (comp f g ∈ inj A C) → π (g ∈ Pi A (λ _, B)) → π (f ∈ Pi B (λ _, C)) →
   π (g ∈ inj A B) ≔
 begin
   assume f g A C B hfg hg hf;
@@ -1226,7 +1222,7 @@ begin
   refine CollectI g (Pi A (λ _, B))
     (λ h, Ball A (λ w, Ball A (λ x, fapply h w = fapply h x ⇒ w = x))) hg _;
   assume w hw x hx heq;
-  refine inj_apply_equality (rcomp f g) A C w x hfg _ hw hx;
+  refine inj_apply_equality (comp f g) A C w x hfg _ hw hx;
   rewrite (comp_fun_apply g A B w f hg hw);
   rewrite (comp_fun_apply g A B x f hg hx);
   rewrite heq;
@@ -1234,7 +1230,7 @@ begin
 end;
 
 opaque symbol comp_mem_injD2 (f g A C B : τ ι) :
-  π (rcomp f g ∈ inj A C) → π (g ∈ surj A B) → π (f ∈ Pi B (λ _, C)) →
+  π (comp f g ∈ inj A C) → π (g ∈ surj A B) → π (f ∈ Pi B (λ _, C)) →
   π (f ∈ inj B C) ≔
 begin
   assume f g A C B hfg hg hf;
@@ -1246,7 +1242,7 @@ begin
   refine ∃ₑ (surj_memD g A B hg w hw) _; assume a ha;
   refine ∃ₑ (surj_memD g A B hg x hx) _; assume b hb;
   have hab : π (a = b)
-    { refine inj_apply_equality (rcomp f g) A C a b hfg _ (∧ₑ₁ ha) (∧ₑ₁ hb);
+    { refine inj_apply_equality (comp f g) A C a b hfg _ (∧ₑ₁ ha) (∧ₑ₁ hb);
       rewrite (comp_fun_apply g A B a f hgfun (∧ₑ₁ ha));
       rewrite (comp_fun_apply g A B b f hgfun (∧ₑ₁ hb));
       rewrite (∧ₑ₂ ha); rewrite (∧ₑ₂ hb);
@@ -1256,7 +1252,7 @@ begin
 end;
 
 opaque symbol comp_mem_surjD1 (f g A C B : τ ι) :
-  π (rcomp f g ∈ surj A C) → π (g ∈ Pi A (λ _, B)) → π (f ∈ Pi B (λ _, C)) →
+  π (comp f g ∈ surj A C) → π (g ∈ Pi A (λ _, B)) → π (f ∈ Pi B (λ _, C)) →
   π (f ∈ surj B C) ≔
 begin
   assume f g A C B hfg hg hf;
@@ -1264,14 +1260,14 @@ begin
   refine CollectI f (Pi B (λ _, C))
     (λ h, Ball C (λ y, Bex B (λ x, fapply h x = y))) hf _;
   assume c hc;
-  refine ∃ₑ (surj_memD (rcomp f g) A C hfg c hc) _; assume a ha;
+  refine ∃ₑ (surj_memD (comp f g) A C hfg c hc) _; assume a ha;
   refine ∃ᵢ (fapply g a) (∧ᵢ (fapply_type g a A (λ _, B) hg (∧ₑ₁ ha)) _);
   rewrite left (comp_fun_apply g A B a f hg (∧ₑ₁ ha));
   refine ∧ₑ₂ ha
 end;
 
 opaque symbol comp_mem_surjD2 (f g A C B : τ ι) :
-  π (rcomp f g ∈ surj A C) → π (g ∈ Pi A (λ _, B)) → π (f ∈ inj B C) →
+  π (comp f g ∈ surj A C) → π (g ∈ Pi A (λ _, B)) → π (f ∈ inj B C) →
   π (g ∈ surj A B) ≔
 begin
   assume f g A C B hfg hg hf;
@@ -1280,7 +1276,7 @@ begin
   refine CollectI g (Pi A (λ _, B))
     (λ h, Ball B (λ y, Bex A (λ x, fapply h x = y))) hg _;
   assume y hy;
-  refine ∃ₑ (surj_memD (rcomp f g) A C hfg (fapply f y)
+  refine ∃ₑ (surj_memD (comp f g) A C hfg (fapply f y)
     (fapply_type f y B (λ _, C) hffun hy)) _;
   assume a ha;
   refine ∃ᵢ a (∧ᵢ (∧ₑ₁ ha) _);
@@ -1297,22 +1293,22 @@ end;
 // left inverse of composition; one inclusion is
 //         f ∈ A->B ⟹ id(A) ⊆ converse(f) O f
 opaque symbol left_comp_inverse (f A B : τ ι) :
-  π (f ∈ inj A B) → π (rcomp (converse f) f = id_fun A) ≔
+  π (f ∈ inj A B) → π (comp (converse f) f = id A) ≔
 begin
   assume f A B hinj;
   have hfun : π (f ∈ Pi A (λ _, B)) { refine inj_is_fun f A B hinj };
-  refine equality_iffI (rcomp (converse f) f) (id_fun A) _;
+  refine equality_iffI (comp (converse f) f) (id A) _;
   assume p;
   apply ∧ᵢ
   { assume hp;
-    refine compE p (converse f) f (p ∈ id_fun A) hp _;
+    refine compE p (converse f) f (p ∈ id A) hp _;
     assume x y z hpeq hxy hyz;
     have hzy : π (Pair z y ∈ f) { refine converseD y z f hyz };
     have hxz : π (x = z) { refine inj_equality x y f z A B hxy hzy hinj };
     rewrite hpeq; rewrite hxz;
     refine idI z A (domain_type z y f A (λ _, B) hzy hfun) }
   { assume hp;
-    refine idE p A (p ∈ rcomp (converse f) f) hp _;
+    refine idE p A (p ∈ comp (converse f) f) hp _;
     assume x hx hpeq;
     have hpair : π (Pair x (fapply f x) ∈ f) { refine Pi_apply_Pair f x A (λ _, B) hfun hx };
     rewrite hpeq;
@@ -1322,15 +1318,15 @@ end;
 // right inverse of composition; one inclusion is
 //         f ∈ A->B ⟹ f O converse(f) ⊆ id(B)
 opaque symbol right_comp_inverse (f A B : τ ι) :
-  π (f ∈ surj A B) → π (rcomp f (converse f) = id_fun B) ≔
+  π (f ∈ surj A B) → π (comp f (converse f) = id B) ≔
 begin
   assume f A B hf;
   have hfun : π (f ∈ Pi A (λ _, B)) { refine surj_is_fun f A B hf };
-  refine equality_iffI (rcomp f (converse f)) (id_fun B) _;
+  refine equality_iffI (comp f (converse f)) (id B) _;
   assume p;
   apply ∧ᵢ
   { assume hp;
-    refine compE p f (converse f) (p ∈ id_fun B) hp _;
+    refine compE p f (converse f) (p ∈ id B) hp _;
     assume x y z hpeq hxy hyz;
     have hyx : π (Pair y x ∈ f) { refine converseD x y f hxy };
     have hxz : π (x = z)
@@ -1338,7 +1334,7 @@ begin
     rewrite hpeq; rewrite hxz;
     refine idI z B (range_type y z f A (λ _, B) hyz hfun) }
   { assume hp;
-    refine idE p B (p ∈ rcomp f (converse f)) hp _;
+    refine idE p B (p ∈ comp f (converse f)) hp _;
     assume y hy hpeq;
     refine ∃ₑ (surj_memD f A B hf y hy) _; assume a ha;
     have hay : π (Pair a y ∈ f)
@@ -1354,7 +1350,7 @@ end;
 
 opaque symbol comp_eq_id_iff (f A B g : τ ι) :
   π (f ∈ Pi A (λ _, B)) → π (g ∈ Pi B (λ _, A)) →
-  π ((rcomp f g = id_fun B) ⇔ Ball B (λ y, fapply f (fapply g y) = y)) ≔
+  π ((comp f g = id B) ⇔ Ball B (λ y, fapply f (fapply g y) = y)) ≔
 begin
   assume f A B g hf hg;
   apply ∧ᵢ
@@ -1363,7 +1359,7 @@ begin
     rewrite heq;
     refine id_conv B y hy }
   { assume h;
-    refine fun_extension (rcomp f g) (id_fun B) B (λ _, B) (λ _, B)
+    refine fun_extension (comp f g) (id B) B (λ _, B) (λ _, B)
       (comp_fun f g B A B hg hf) (id_type B) _;
     assume y hy;
     rewrite (comp_fun_apply g B A y f hg hy);
@@ -1373,7 +1369,7 @@ end;
 
 opaque symbol fg_imp_bijective (f A B g : τ ι) :
   π (f ∈ Pi A (λ _, B)) → π (g ∈ Pi B (λ _, A)) →
-  π (rcomp f g = id_fun B) → π (rcomp g f = id_fun A) → π (f ∈ bij A B) ≔
+  π (comp f g = id B) → π (comp g f = id A) → π (f ∈ bij A B) ≔
 begin
   assume f A B g hf hg hfg hgf;
   have h1 : π (Ball B (λ y, fapply f (fapply g y) = y))
@@ -1389,7 +1385,7 @@ begin
 end;
 
 opaque symbol nilpotent_imp_bijective (f A : τ ι) :
-  π (f ∈ Pi A (λ _, A)) → π (rcomp f f = id_fun A) → π (f ∈ bij A A) ≔
+  π (f ∈ Pi A (λ _, A)) → π (comp f f = id A) → π (f ∈ bij A A) ≔
 begin
   assume f A hf h;
   refine fg_imp_bijective f A A f hf hf h h

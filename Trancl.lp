@@ -247,20 +247,20 @@ constant symbol rtrancl (r : τ ι) : τ ι;
 // r^* ≡ lfp(field(r)*field(r), λs. id(field(r)) ∪ (r O s))
 constant symbol rtrancl_def (r : τ ι) :
   π (rtrancl r = lfp (Sigma (field r) (λ _, field r))
-      (λ s, Un (id_fun (field r)) (rcomp r s)));
+      (λ s, Un (id (field r)) (comp r s)));
 
 // id(A) = λx∈A. x is the diagonal {⟨x,x⟩. x∈A} (port helper id_rel)
-opaque symbol id_fun_eq_id_rel (A : τ ι) : π (id_fun A = id_rel A) ≔
+opaque symbol id_eq_id_rel (A : τ ι) : π (id A = id_rel A) ≔
 begin
-  assume A; rewrite id_fun_def; rewrite Lambda_def; reflexivity
+  assume A; rewrite id_def; rewrite Lambda_def; reflexivity
 end;
 
 // rtrancl with id(field r) written as the diagonal id_rel (port helper)
 opaque symbol rtrancl_def_diag (r : τ ι) :
   π (rtrancl r = lfp (Sigma (field r) (λ _, field r))
-      (λ s, Un (id_rel (field r)) (rcomp r s))) ≔
+      (λ s, Un (id_rel (field r)) (comp r s))) ≔
 begin
-  assume r; rewrite rtrancl_def; rewrite id_fun_eq_id_rel (field r); reflexivity
+  assume r; rewrite rtrancl_def; rewrite id_eq_id_rel (field r); reflexivity
 end;
 
 // ===========================================================================
@@ -268,7 +268,7 @@ end;
 // ===========================================================================
 
 constant symbol trancl (r : τ ι) : τ ι;
-constant symbol trancl_def (r : τ ι) : π (trancl r = rcomp r (rtrancl r));
+constant symbol trancl_def (r : τ ι) : π (trancl r = comp r (rtrancl r));
 
 // ===========================================================================
 // equiv(A,r) ≡ r ⊆ A*A ∧ refl(A,r) ∧ sym(r) ∧ trans(r)
@@ -283,7 +283,7 @@ constant symbol equiv_def (A r : τ ι) :
 // ===========================================================================
 
 // We need: bnd_mono(D, h) where D = Sigma(field(r), λ_. field(r))
-// and h(s) = Un(id_rel(field(r)), rcomp(r,s))
+// and h(s) = Un(id_rel(field(r)), comp(r,s))
 // bnd_mono means: h(D) ⊆ D ∧ (∀W X. W ⊆ X → X ⊆ D → h(W) ⊆ h(X))
 
 // Helper: fieldI1 — Pair(a,b) ∈ r → a ∈ field(r)
@@ -379,18 +379,18 @@ begin
   refine ∧ₑ₁ (RepFun_iff p A (λ x, Pair x x)) h
 end;
 
-// Helper: rcomp membership intro (Perm's compI)
+// Helper: comp membership intro (Perm's compI)
 opaque symbol rcompI (a b c r s : τ ι) :
   π (Pair a b ∈ s) → π (Pair b c ∈ r) →
-  π (Pair a c ∈ rcomp r s) ≔
+  π (Pair a c ∈ comp r s) ≔
 begin
   assume a b c r s hs hr;
   refine compI a b s c r hs hr
 end;
 
-// Helper: rcomp membership elim (via Perm's compE)
+// Helper: comp membership elim (via Perm's compE)
 opaque symbol rcompE (p r s : τ ι) :
-  π (p ∈ rcomp r s) →
+  π (p ∈ comp r s) →
   π (`∃ (y : τ ι), Pair (fst p) y ∈ s ∧ Pair y (snd p) ∈ r) ≔
 begin
   assume p r s h;
@@ -401,9 +401,9 @@ begin
   refine ∃ᵢ y (∧ᵢ (ind_eq hf (λ w, Pair w y ∈ s) hxy) (ind_eq hs (λ w, Pair y w ∈ r) hyz))
 end;
 
-// Helper: rcomp elim for Pair — avoids fst/snd
+// Helper: comp elim for Pair — avoids fst/snd
 opaque symbol rcompE_pair (u v r s : τ ι) :
-  π (Pair u v ∈ rcomp r s) →
+  π (Pair u v ∈ comp r s) →
   π (`∃ (y : τ ι), Pair u y ∈ s ∧ Pair y v ∈ r) ≔
 begin
   assume u v r s h;
@@ -436,9 +436,9 @@ begin
   refine SigmaI x x A (λ _, A) hxA hxA
 end;
 
-// Helper: rcomp(r,s) ⊆ Sigma(domain(s), λ_. range(r))
+// Helper: comp(r,s) ⊆ Sigma(domain(s), λ_. range(r))
 opaque symbol rcomp_subset (r s : τ ι) :
-  π (rcomp r s ⊆ Sigma (domain s) (λ _, range r)) ≔
+  π (comp r s ⊆ Sigma (domain s) (λ _, range r)) ≔
 begin
   assume r s p hp;
   refine compE p r s (p ∈ Sigma (domain s) (λ _, range r)) hp _;
@@ -447,22 +447,22 @@ begin
   refine SigmaI x z (domain s) (λ _, range r) (domainI x y s hxy) (rangeI y z r hyz)
 end;
 
-// Helper: rcomp monotonicity in second argument (via Perm's comp_mono)
+// Helper: comp monotonicity in second argument (via Perm's comp_mono)
 opaque symbol rcomp_mono_right (r s t : τ ι) :
-  π (s ⊆ t) → π (rcomp r s ⊆ rcomp r t) ≔
+  π (s ⊆ t) → π (comp r s ⊆ comp r t) ≔
 begin
   assume r s t hst;
   refine comp_mono _ _ _ _ (subset_refl r) hst
 end;
 
-// Helper: rcomp(r,s) ⊆ Sigma(field(r), λ_. field(r)) when s ⊆ Sigma(field(r), λ_. field(r))
+// Helper: comp(r,s) ⊆ Sigma(field(r), λ_. field(r)) when s ⊆ Sigma(field(r), λ_. field(r))
 opaque symbol rcomp_field_sub (r s : τ ι) :
   π (s ⊆ Sigma (field r) (λ _, field r)) →
-  π (rcomp r s ⊆ Sigma (field r) (λ _, field r)) ≔
+  π (comp r s ⊆ Sigma (field r) (λ _, field r)) ≔
 begin
   assume r s hsub p hp;
   refine Sigma_pairE_h p (domain s) (λ _, range r)
-    (λ q, q ∈ rcomp r s ⇒ q ∈ Sigma (field r) (λ _, field r))
+    (λ q, q ∈ comp r s ⇒ q ∈ Sigma (field r) (λ _, field r))
     (rcomp_subset r s p hp) _ hp;
   assume a b ha hb hab;
   refine ∃ₑ (rcompE_pair a b r s hab) _;
@@ -475,31 +475,31 @@ end;
 // The bnd_mono property for our operator
 opaque symbol rtrancl_bnd_mono_diag (r : τ ι) :
   π (bnd_mono (Sigma (field r) (λ _, field r))
-              (λ s, Un (id_rel (field r)) (rcomp r s))) ≔
+              (λ s, Un (id_rel (field r)) (comp r s))) ≔
 begin
   assume r;
   rewrite bnd_mono_def;
   apply ∧ᵢ
-  { // h(D) ⊆ D: Un(id_rel(field(r)), rcomp(r,D)) ⊆ Sigma(field(r), λ_. field(r))
+  { // h(D) ⊆ D: Un(id_rel(field(r)), comp(r,D)) ⊆ Sigma(field(r), λ_. field(r))
     assume p hp;
-    have hdisj : π (p ∈ id_rel (field r) ∨ p ∈ rcomp r (Sigma (field r) (λ _, field r)))
-      { refine UnD p (id_rel (field r)) (rcomp r (Sigma (field r) (λ _, field r))) hp };
+    have hdisj : π (p ∈ id_rel (field r) ∨ p ∈ comp r (Sigma (field r) (λ _, field r)))
+      { refine UnD p (id_rel (field r)) (comp r (Sigma (field r) (λ _, field r))) hp };
     refine ∨ₑ hdisj _ _
     { assume hid; refine id_rel_subset (field r) p hid }
     { assume hrc; refine rcomp_field_sub r (Sigma (field r) (λ _, field r))
         (subset_refl (Sigma (field r) (λ _, field r))) p hrc } }
   { // Monotonicity: W ⊆ X → X ⊆ D → h(W) ⊆ h(X)
     assume W X hWX hXD;
-    refine Un_mono (id_rel (field r)) (id_rel (field r)) (rcomp r W) (rcomp r X)
+    refine Un_mono (id_rel (field r)) (id_rel (field r)) (comp r W) (comp r X)
       (subset_refl (id_rel (field r))) (rcomp_mono_right r W X hWX) }
 end;
 
 // rtrancl_bnd_mono: bnd_mono(field(r)*field(r), λs. id(field(r)) ∪ (r O s))
 opaque symbol rtrancl_bnd_mono (r : τ ι) :
   π (bnd_mono (Sigma (field r) (λ _, field r))
-              (λ s, Un (id_fun (field r)) (rcomp r s))) ≔
+              (λ s, Un (id (field r)) (comp r s))) ≔
 begin
-  assume r; rewrite id_fun_eq_id_rel (field r); refine rtrancl_bnd_mono_diag r
+  assume r; rewrite id_eq_id_rel (field r); refine rtrancl_bnd_mono_diag r
 end;
 
 
@@ -514,24 +514,24 @@ begin
   assume r;
   rewrite rtrancl_def_diag;
   refine lfp_subset (Sigma (field r) (λ _, field r))
-    (λ s, Un (id_rel (field r)) (rcomp r s))
+    (λ s, Un (id_rel (field r)) (comp r s))
 end;
 
 // rtrancl_unfold_diag (Isabelle): r^* = id(field(r)) ∪ (r O r^*)
 opaque symbol rtrancl_unfold_diag (r : τ ι) :
-  π (rtrancl r = Un (id_rel (field r)) (rcomp r (rtrancl r))) ≔
+  π (rtrancl r = Un (id_rel (field r)) (comp r (rtrancl r))) ≔
 begin
   assume r;
   rewrite rtrancl_def_diag;
   refine lfp_unfold (Sigma (field r) (λ _, field r))
-    (λ s, Un (id_rel (field r)) (rcomp r s)) (rtrancl_bnd_mono_diag r)
+    (λ s, Un (id_rel (field r)) (comp r s)) (rtrancl_bnd_mono_diag r)
 end;
 
 // rtrancl_unfold: r^* = id(field(r)) ∪ (r O r^*)
 opaque symbol rtrancl_unfold (r : τ ι) :
-  π (rtrancl r = Un (id_fun (field r)) (rcomp r (rtrancl r))) ≔
+  π (rtrancl r = Un (id (field r)) (comp r (rtrancl r))) ≔
 begin
-  assume r; rewrite id_fun_eq_id_rel (field r); refine rtrancl_unfold_diag r
+  assume r; rewrite id_eq_id_rel (field r); refine rtrancl_unfold_diag r
 end;
 
 
@@ -540,12 +540,12 @@ opaque symbol rtrancl_refl (a : τ ι) (r : τ ι) :
   π (a ∈ field r) → π (Pair a a ∈ rtrancl r) ≔
 begin
   assume a r haf;
-  have hunfold : π (rtrancl r = Un (id_rel (field r)) (rcomp r (rtrancl r)))
+  have hunfold : π (rtrancl r = Un (id_rel (field r)) (comp r (rtrancl r)))
     { refine rtrancl_unfold_diag r };
   have hid : π (Pair a a ∈ id_rel (field r))
     { refine id_relI a (field r) haf };
-  have hun : π (Pair a a ∈ Un (id_rel (field r)) (rcomp r (rtrancl r)))
-    { refine UnI1 (Pair a a) (id_rel (field r)) (rcomp r (rtrancl r)) hid };
+  have hun : π (Pair a a ∈ Un (id_rel (field r)) (comp r (rtrancl r)))
+    { refine UnI1 (Pair a a) (id_rel (field r)) (comp r (rtrancl r)) hid };
   refine ind_eq hunfold (λ z, Pair a a ∈ z) hun
 end;
 
@@ -554,32 +554,32 @@ opaque symbol r_into_rtrancl (a b : τ ι) (r : τ ι) :
   π (Pair a b ∈ r) → π (Pair a b ∈ rtrancl r) ≔
 begin
   assume a b r hab;
-  // rtrancl(r) = h(rtrancl(r)) = Un(id_rel(field(r)), rcomp(r, rtrancl(r)))
-  have hunfold : π (rtrancl r = Un (id_rel (field r)) (rcomp r (rtrancl r)))
+  // rtrancl(r) = h(rtrancl(r)) = Un(id_rel(field(r)), comp(r, rtrancl(r)))
+  have hunfold : π (rtrancl r = Un (id_rel (field r)) (comp r (rtrancl r)))
     { refine rtrancl_unfold_diag r };
-  // Pair(a,b) ∈ rcomp(r, rtrancl(r)) via y=a:
+  // Pair(a,b) ∈ comp(r, rtrancl(r)) via y=a:
   // Pair(a,a) ∈ rtrancl(r) and Pair(a,b) ∈ r
   have haa : π (Pair a a ∈ rtrancl r)
     { refine rtrancl_refl a r (fieldI1 a b r hab) };
-  have hrc : π (Pair a b ∈ rcomp r (rtrancl r))
+  have hrc : π (Pair a b ∈ comp r (rtrancl r))
     { refine rcompI a a b r (rtrancl r) haa hab };
-  have hun : π (Pair a b ∈ Un (id_rel (field r)) (rcomp r (rtrancl r)))
-    { refine UnI2 (Pair a b) (id_rel (field r)) (rcomp r (rtrancl r)) hrc };
+  have hun : π (Pair a b ∈ Un (id_rel (field r)) (comp r (rtrancl r)))
+    { refine UnI2 (Pair a b) (id_rel (field r)) (comp r (rtrancl r)) hrc };
   refine ind_eq hunfold (λ z, Pair a b ∈ z) hun
 end;
 
 // Helper: rtrancl_step — Pair(a,y) ∈ r^* and Pair(y,b) ∈ r implies Pair(a,b) ∈ r^*
-// This follows from: Pair(a,b) ∈ rcomp(r, rtrancl(r)) ⊆ h(rtrancl(r)) = rtrancl(r)
+// This follows from: Pair(a,b) ∈ comp(r, rtrancl(r)) ⊆ h(rtrancl(r)) = rtrancl(r)
 opaque symbol rtrancl_step (a y b : τ ι) (r : τ ι) :
   π (Pair a y ∈ rtrancl r) → π (Pair y b ∈ r) → π (Pair a b ∈ rtrancl r) ≔
 begin
   assume a y b r hay hyb;
-  have hunfold : π (rtrancl r = Un (id_rel (field r)) (rcomp r (rtrancl r)))
+  have hunfold : π (rtrancl r = Un (id_rel (field r)) (comp r (rtrancl r)))
     { refine rtrancl_unfold_diag r };
-  have hrc : π (Pair a b ∈ rcomp r (rtrancl r))
+  have hrc : π (Pair a b ∈ comp r (rtrancl r))
     { refine rcompI a y b r (rtrancl r) hay hyb };
-  have hun : π (Pair a b ∈ Un (id_rel (field r)) (rcomp r (rtrancl r)))
-    { refine UnI2 (Pair a b) (id_rel (field r)) (rcomp r (rtrancl r)) hrc };
+  have hun : π (Pair a b ∈ Un (id_rel (field r)) (comp r (rtrancl r)))
+    { refine UnI2 (Pair a b) (id_rel (field r)) (comp r (rtrancl r)) hrc };
   refine ind_eq hunfold (λ z, Pair a b ∈ z) hun
 end;
 
@@ -642,16 +642,16 @@ opaque symbol rtrancl_full_induct (a b r : τ ι) (P : τ ι → Prop) :
 begin
   assume a b r P hab hbase hstep;
   have hab' : π (Pair a b ∈ lfp (Sigma (field r) (λ _, field r))
-                                (λ s, Un (id_rel (field r)) (rcomp r s)))
+                                (λ s, Un (id_rel (field r)) (comp r s)))
     { refine ind_eq (eq_sym (rtrancl_def_diag r)) (λ w, Pair a b ∈ w) hab };
-  refine induct (Sigma (field r) (λ _, field r)) (λ s, Un (id_rel (field r)) (rcomp r s)) (Pair a b) P (rtrancl_bnd_mono_diag r) hab' _;
+  refine induct (Sigma (field r) (λ _, field r)) (λ s, Un (id_rel (field r)) (comp r s)) (Pair a b) P (rtrancl_bnd_mono_diag r) hab' _;
   assume p hp;
   have hp' : π (p ∈ Un (id_rel (field r))
-      (rcomp r (Collect (lfp (Sigma (field r) (λ _, field r))
-                             (λ s, Un (id_rel (field r)) (rcomp r s))) P)))
+      (comp r (Collect (lfp (Sigma (field r) (λ _, field r))
+                             (λ s, Un (id_rel (field r)) (comp r s))) P)))
     { refine hp };
-  refine ∨ₑ (UnD p (id_rel (field r)) (rcomp r (Collect (lfp (Sigma (field r) (λ _, field r))
-                             (λ s, Un (id_rel (field r)) (rcomp r s))) P)) hp') _ _
+  refine ∨ₑ (UnD p (id_rel (field r)) (comp r (Collect (lfp (Sigma (field r) (λ _, field r))
+                             (λ s, Un (id_rel (field r)) (comp r s))) P)) hp') _ _
   { // p = ⟨x,x⟩ with x ∈ field(r)
     assume hid;
     refine ∃ₑ (id_relE p (field r) hid) _;
@@ -661,24 +661,24 @@ begin
   { // p ∈ r O {q ∈ r^*. P(q)}
     assume hrc;
     have hpS : π (p ∈ Sigma (domain (Collect (lfp (Sigma (field r) (λ _, field r))
-                             (λ s, Un (id_rel (field r)) (rcomp r s))) P)) (λ _, range r))
+                             (λ s, Un (id_rel (field r)) (comp r s))) P)) (λ _, range r))
       { refine rcomp_subset r (Collect (lfp (Sigma (field r) (λ _, field r))
-                             (λ s, Un (id_rel (field r)) (rcomp r s))) P) p hrc };
+                             (λ s, Un (id_rel (field r)) (comp r s))) P) p hrc };
     refine Sigma_pairE_h p (domain (Collect (lfp (Sigma (field r) (λ _, field r))
-                             (λ s, Un (id_rel (field r)) (rcomp r s))) P)) (λ _, range r)
-      (λ q, q ∈ rcomp r (Collect (lfp (Sigma (field r) (λ _, field r))
-                             (λ s, Un (id_rel (field r)) (rcomp r s))) P) ⇒ P q) hpS _ hrc;
+                             (λ s, Un (id_rel (field r)) (comp r s))) P)) (λ _, range r)
+      (λ q, q ∈ comp r (Collect (lfp (Sigma (field r) (λ _, field r))
+                             (λ s, Un (id_rel (field r)) (comp r s))) P) ⇒ P q) hpS _ hrc;
     assume u v hu hv huv;
     refine ∃ₑ (rcompE_pair u v r (Collect (lfp (Sigma (field r) (λ _, field r))
-                             (λ s, Un (id_rel (field r)) (rcomp r s))) P) huv) _;
+                             (λ s, Un (id_rel (field r)) (comp r s))) P) huv) _;
     assume y hy;
     have huyL : π (Pair u y ∈ lfp (Sigma (field r) (λ _, field r))
-                             (λ s, Un (id_rel (field r)) (rcomp r s)))
+                             (λ s, Un (id_rel (field r)) (comp r s)))
       { refine CollectD1 (Pair u y) (lfp (Sigma (field r) (λ _, field r))
-                             (λ s, Un (id_rel (field r)) (rcomp r s))) P (∧ₑ₁ hy) };
+                             (λ s, Un (id_rel (field r)) (comp r s))) P (∧ₑ₁ hy) };
     have hPuy : π (P (Pair u y))
       { refine CollectD2 (Pair u y) (lfp (Sigma (field r) (λ _, field r))
-                             (λ s, Un (id_rel (field r)) (rcomp r s))) P (∧ₑ₁ hy) };
+                             (λ s, Un (id_rel (field r)) (comp r s))) P (∧ₑ₁ hy) };
     have huyR : π (Pair u y ∈ rtrancl r)
       { refine ind_eq (rtrancl_def_diag r) (λ w, Pair u y ∈ w) huyL };
     refine hstep u y v hPuy huyR (∧ₑ₂ hy) }
@@ -748,16 +748,16 @@ begin
       refine CollectD1 p (Sigma (field r) (λ _, field r))
         (λ p, `∀ (x : τ ι), `∀ (y : τ ι), p = Pair x y ⇒ Pair a x ∈ rtrancl r ⇒ Pair a y ∈ rtrancl r) hp };
   // h(T) ⊆ T
-  have hhT : π (Un (id_rel (field r)) (rcomp r
+  have hhT : π (Un (id_rel (field r)) (comp r
       (Collect (Sigma (field r) (λ _, field r))
         (λ p, `∀ (x : τ ι), `∀ (y : τ ι), p = Pair x y ⇒ Pair a x ∈ rtrancl r ⇒ Pair a y ∈ rtrancl r)))
     ⊆ Collect (Sigma (field r) (λ _, field r))
       (λ p, `∀ (x : τ ι), `∀ (y : τ ι), p = Pair x y ⇒ Pair a x ∈ rtrancl r ⇒ Pair a y ∈ rtrancl r))
     { assume p hp;
-      have hdisj : π (p ∈ id_rel (field r) ∨ p ∈ rcomp r
+      have hdisj : π (p ∈ id_rel (field r) ∨ p ∈ comp r
           (Collect (Sigma (field r) (λ _, field r))
             (λ p, `∀ (x : τ ι), `∀ (y : τ ι), p = Pair x y ⇒ Pair a x ∈ rtrancl r ⇒ Pair a y ∈ rtrancl r)))
-        { refine UnD p (id_rel (field r)) (rcomp r
+        { refine UnD p (id_rel (field r)) (comp r
             (Collect (Sigma (field r) (λ _, field r))
               (λ p, `∀ (x : τ ι), `∀ (y : τ ι), p = Pair x y ⇒ Pair a x ∈ rtrancl r ⇒ Pair a y ∈ rtrancl r))) hp };
       refine ∨ₑ hdisj _ _
@@ -785,7 +785,7 @@ begin
         refine CollectI p (Sigma (field r) (λ _, field r))
           (λ p, `∀ (x : τ ι), `∀ (y : τ ι), p = Pair x y ⇒ Pair a x ∈ rtrancl r ⇒ Pair a y ∈ rtrancl r)
           hpD hpred }
-      { // Case: p ∈ rcomp(r, T)
+      { // Case: p ∈ comp(r, T)
         assume hrc;
         // p ∈ D via rcomp_field_sub
         have hpD : π (p ∈ Sigma (field r) (λ _, field r))
@@ -804,10 +804,10 @@ begin
         assume v hv;
         have hvf : π (v ∈ field r) { refine ∧ₑ₁ hv };
         have hpuv : π (p = Pair u v) { refine ∧ₑ₂ hv };
-        // Transport hrc: Pair(u,v) ∈ rcomp(r,T)
-        have hrcuv : π (Pair u v ∈ rcomp r (Collect (Sigma (field r) (λ _, field r))
+        // Transport hrc: Pair(u,v) ∈ comp(r,T)
+        have hrcuv : π (Pair u v ∈ comp r (Collect (Sigma (field r) (λ _, field r))
             (λ p, `∀ (x : τ ι), `∀ (y : τ ι), p = Pair x y ⇒ Pair a x ∈ rtrancl r ⇒ Pair a y ∈ rtrancl r)))
-          { refine ind_eq (eq_sym hpuv) (λ z, z ∈ rcomp r (Collect (Sigma (field r) (λ _, field r))
+          { refine ind_eq (eq_sym hpuv) (λ z, z ∈ comp r (Collect (Sigma (field r) (λ _, field r))
               (λ p, `∀ (x : τ ι), `∀ (y : τ ι), p = Pair x y ⇒ Pair a x ∈ rtrancl r ⇒ Pair a y ∈ rtrancl r))) hrc };
         // Use rcompE_pair to avoid fst/snd
         have hex : π (`∃ (m : τ ι), Pair u m ∈ Collect (Sigma (field r) (λ _, field r))
@@ -855,16 +855,16 @@ begin
   // Now use lfp_lowerbound to get lfp(D,h) ⊆ T (rtrancl unfolded on the left
   // only — T keeps its rtrancl occurrences)
   have hlb : π (lfp (Sigma (field r) (λ _, field r))
-                    (λ s, Un (id_rel (field r)) (rcomp r s))
+                    (λ s, Un (id_rel (field r)) (comp r s))
     ⊆ Collect (Sigma (field r) (λ _, field r))
       (λ p, `∀ (x : τ ι), `∀ (y : τ ι), p = Pair x y ⇒ Pair a x ∈ rtrancl r ⇒ Pair a y ∈ rtrancl r))
     { refine lfp_lowerbound (Sigma (field r) (λ _, field r))
         (Collect (Sigma (field r) (λ _, field r))
           (λ p, `∀ (x : τ ι), `∀ (y : τ ι), p = Pair x y ⇒ Pair a x ∈ rtrancl r ⇒ Pair a y ∈ rtrancl r))
-        (λ s, Un (id_rel (field r)) (rcomp r s)) hhT hTD };
+        (λ s, Un (id_rel (field r)) (comp r s)) hhT hTD };
   // Pair(b,c) ∈ rtrancl(r) = lfp(D,h) ⊆ T
   have hbc0 : π (Pair b c ∈ lfp (Sigma (field r) (λ _, field r))
-                                (λ s, Un (id_rel (field r)) (rcomp r s)))
+                                (λ s, Un (id_rel (field r)) (comp r s)))
     { refine ind_eq (eq_sym (rtrancl_def_diag r)) (λ w, Pair b c ∈ w) hbc };
   have hbcT : π (Pair b c ∈ Collect (Sigma (field r) (λ _, field r))
       (λ p, `∀ (x : τ ι), `∀ (y : τ ι), p = Pair x y ⇒ Pair a x ∈ rtrancl r ⇒ Pair a y ∈ rtrancl r))
@@ -906,14 +906,14 @@ begin
 end;
 
 // 5. r ⊆ r^+
-// trancl(r) = rcomp(r, rtrancl(r)) = {Pair(x,z) | ∃y. Pair(x,y) ∈ rtrancl(r) ∧ Pair(y,z) ∈ r}
+// trancl(r) = comp(r, rtrancl(r)) = {Pair(x,z) | ∃y. Pair(x,y) ∈ rtrancl(r) ∧ Pair(y,z) ∈ r}
 // For Pair(a,b) ∈ r: take y=a, need Pair(a,a) ∈ rtrancl(r) and Pair(a,b) ∈ r
 opaque symbol r_into_trancl (a b : τ ι) (r : τ ι) :
   π (Pair a b ∈ r) → π (Pair a b ∈ trancl r) ≔
 begin
   assume a b r hab;
-  // trancl(r) = rcomp(r, rtrancl(r))
-  // Need: Pair(a,b) ∈ rcomp(r, rtrancl(r))
+  // trancl(r) = comp(r, rtrancl(r))
+  // Need: Pair(a,b) ∈ comp(r, rtrancl(r))
   // i.e., ∃y. Pair(a,y) ∈ rtrancl(r) ∧ Pair(y,b) ∈ r
   // Take y = a: Pair(a,a) ∈ rtrancl(r) [by rtrancl_refl] ∧ Pair(a,b) ∈ r ✓
   have haa : π (Pair a a ∈ rtrancl r)
@@ -924,7 +924,7 @@ end;
 
 // 6. Transitivity of r^+
 // trans(trancl(r)): Pair(x,y) ∈ trancl(r) → Pair(y,z) ∈ trancl(r) → Pair(x,z) ∈ trancl(r)
-// trancl(r) = rcomp(r, rtrancl(r))
+// trancl(r) = comp(r, rtrancl(r))
 // Pair(x,y) ∈ trancl(r): ∃u. Pair(x,u) ∈ rtrancl(r) ∧ Pair(u,y) ∈ r
 // Pair(y,z) ∈ trancl(r): ∃v. Pair(y,v) ∈ rtrancl(r) ∧ Pair(v,z) ∈ r
 // Need Pair(x,z) ∈ trancl(r), i.e., ∃w. Pair(x,w) ∈ rtrancl(r) ∧ Pair(w,z) ∈ r
@@ -940,11 +940,11 @@ begin
   rewrite trans_def;
   assume x y z hxy hyz;
   rewrite trancl_def;
-  // hxy : Pair(x,y) ∈ trancl(r) = rcomp(r, rtrancl(r))
-  // hyz : Pair(y,z) ∈ trancl(r) = rcomp(r, rtrancl(r))
-  have hxy' : π (Pair x y ∈ rcomp r (rtrancl r))
+  // hxy : Pair(x,y) ∈ trancl(r) = comp(r, rtrancl(r))
+  // hyz : Pair(y,z) ∈ trancl(r) = comp(r, rtrancl(r))
+  have hxy' : π (Pair x y ∈ comp r (rtrancl r))
     { refine ind_eq (eq_sym (trancl_def r)) (λ w, Pair x y ∈ w) hxy };
-  have hyz' : π (Pair y z ∈ rcomp r (rtrancl r))
+  have hyz' : π (Pair y z ∈ comp r (rtrancl r))
     { refine ind_eq (eq_sym (trancl_def r)) (λ w, Pair y z ∈ w) hyz };
   // Decompose: ∃u. Pair(x,u) ∈ rtrancl(r) ∧ Pair(u,y) ∈ r
   have hxu : π (`∃ (u : τ ι), Pair x u ∈ rtrancl r ∧ Pair u y ∈ r)
@@ -966,7 +966,7 @@ begin
   // Pair(x,v) ∈ rtrancl(r) by trans_rtrancl: Pair(x,y) ∈ r^* ∧ Pair(y,v) ∈ r^*
   have hxv_rt : π (Pair x v ∈ rtrancl r)
     { refine transD (rtrancl r) x y v (trans_rtrancl r) hxy_rt hyv_rt };
-  // Pair(x,z) ∈ trancl(r) = rcomp(r,rtrancl(r)) via witness v
+  // Pair(x,z) ∈ trancl(r) = comp(r,rtrancl(r)) via witness v
   refine rcompI x v z r (rtrancl r) hxv_rt hvz_r
 end;
 
@@ -987,16 +987,16 @@ begin
 end;
 
 // 7. r^+ ⊆ r^*
-// trancl(r) = rcomp(r, rtrancl(r))
-// Pair(a,b) ∈ rcomp(r, rtrancl(r)): ∃y. Pair(a,y) ∈ rtrancl(r) ∧ Pair(y,b) ∈ r
+// trancl(r) = comp(r, rtrancl(r))
+// Pair(a,b) ∈ comp(r, rtrancl(r)): ∃y. Pair(a,y) ∈ rtrancl(r) ∧ Pair(y,b) ∈ r
 // Pair(y,b) ∈ r → Pair(y,b) ∈ rtrancl(r) (by r_into_rtrancl)
 // Pair(a,y) ∈ rtrancl(r) and Pair(y,b) ∈ rtrancl(r) → Pair(a,b) ∈ rtrancl(r) (by trans_rtrancl)
 opaque symbol trancl_into_rtrancl (a b : τ ι) (r : τ ι) :
   π (Pair a b ∈ trancl r) → π (Pair a b ∈ rtrancl r) ≔
 begin
   assume a b r hab;
-  // hab : Pair(a,b) ∈ trancl(r); unfold to rcomp(r, rtrancl(r))
-  have hab' : π (Pair a b ∈ rcomp r (rtrancl r))
+  // hab : Pair(a,b) ∈ trancl(r); unfold to comp(r, rtrancl(r))
+  have hab' : π (Pair a b ∈ comp r (rtrancl r))
     { refine ind_eq (eq_sym (trancl_def r)) (λ w, Pair a b ∈ w) hab };
   have hex : π (`∃ (y : τ ι), Pair a y ∈ rtrancl r ∧ Pair y b ∈ r)
     { refine rcompE_pair a b r (rtrancl r) hab' };
@@ -1047,7 +1047,7 @@ opaque symbol trancl_induct (a b r : τ ι) (P : τ ι → Prop) :
   π (P b) ≔
 begin
   assume a b r P hab h1 h2;
-  have hab' : π (Pair a b ∈ rcomp r (rtrancl r))
+  have hab' : π (Pair a b ∈ comp r (rtrancl r))
     { refine ind_eq (eq_sym (trancl_def r)) (λ w, Pair a b ∈ w) hab };
   refine ∃ₑ (rcompE_pair a b r (rtrancl r) hab') _;
   assume y hy;
@@ -1067,7 +1067,7 @@ opaque symbol tranclE (a b r : τ ι) (P : Prop) :
   (Π (y : τ ι), π (Pair a y ∈ trancl r) → π (Pair y b ∈ r) → π P) → π P ≔
 begin
   assume a b r P hab h1 h2;
-  have hab' : π (Pair a b ∈ rcomp r (rtrancl r))
+  have hab' : π (Pair a b ∈ comp r (rtrancl r))
     { refine ind_eq (eq_sym (trancl_def r)) (λ w, Pair a b ∈ w) hab };
   refine ∃ₑ (rcompE_pair a b r (rtrancl r) hab') _;
   assume y hy;

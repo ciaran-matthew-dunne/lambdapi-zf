@@ -8,12 +8,12 @@
 //
 // Encoding notes (faithful to this port's conventions):
 //   * products  A*B          → Sigma A (λ _, B)
-//   * sums       A+B          → sum A B          (Inl/Inr; case_sum)
+//   * sums       A+B          → sum A B          (Inl/Inr; case)
 //   * Isabelle wf(r)              → wf r
 //   * Isabelle wf[A](r)           → wf_on A r
 //   * <x,y>                   → Pair x y    (concrete Kuratowski; fst/snd via
 //                                            fst_conv/snd_conv, NOT reduction)
-//   * case(c,d,z)             → case_sum c d z   (case_Inl/case_Inr, NOT reduction)
+//   * case(c,d,z)             → case c d z   (case_Inl/case_Inr, NOT reduction)
 //   * i<j                     → lt i j  (carries Ord; see CLAUDE.md §3)
 //
 // Status: definitions + all statements faithful and complete, fully proved
@@ -534,13 +534,13 @@ end;
 // sum_bij
 opaque symbol sum_bij (f g A B C D : τ ι) :
   π (f ∈ bij A C) → π (g ∈ bij B D) →
-  π (Lambda (sum A B) (λ z, case_sum (λ x, Inl (fapply f x)) (λ y, Inr (fapply g y)) z)
+  π (Lambda (sum A B) (λ z, case (λ x, Inl (fapply f x)) (λ y, Inr (fapply g y)) z)
        ∈ bij (sum A B) (sum C D)) ≔
 begin
   assume f g A B C D hf hg;
   refine lam_bijective (sum A B) (sum C D)
-    (λ z, case_sum (λ x, Inl (fapply f x)) (λ y, Inr (fapply g y)) z)
-    (λ w, case_sum (λ x, Inl (fapply (converse f) x))
+    (λ z, case (λ x, Inl (fapply f x)) (λ y, Inr (fapply g y)) z)
+    (λ w, case (λ x, Inl (fapply (converse f) x))
                    (λ y, Inr (fapply (converse g) y)) w)
     _ _ _ _
   { // forward ∈ codomain
@@ -564,11 +564,11 @@ begin
     refine sumE z A B _ hz _ _
     { assume x hxA hze;
       rewrite hze;
-      have h1 : π (case_sum (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2)) (Inl x)
+      have h1 : π (case (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2)) (Inl x)
                    = Inl (fapply f x))
         { refine case_Inl (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2)) x };
       rewrite h1;
-      have h2 : π (case_sum (λ x2, Inl (fapply (converse f) x2))
+      have h2 : π (case (λ x2, Inl (fapply (converse f) x2))
                             (λ y2, Inr (fapply (converse g) y2)) (Inl (fapply f x))
                    = Inl (fapply (converse f) (fapply f x)))
         { refine case_Inl (λ x2, Inl (fapply (converse f) x2))
@@ -578,11 +578,11 @@ begin
       reflexivity }
     { assume y hyB hze;
       rewrite hze;
-      have h1 : π (case_sum (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2)) (Inr y)
+      have h1 : π (case (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2)) (Inr y)
                    = Inr (fapply g y))
         { refine case_Inr (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2)) y };
       rewrite h1;
-      have h2 : π (case_sum (λ x2, Inl (fapply (converse f) x2))
+      have h2 : π (case (λ x2, Inl (fapply (converse f) x2))
                             (λ y2, Inr (fapply (converse g) y2)) (Inr (fapply g y))
                    = Inr (fapply (converse g) (fapply g y)))
         { refine case_Inr (λ x2, Inl (fapply (converse f) x2))
@@ -595,13 +595,13 @@ begin
     refine sumE w C D _ hw _ _
     { assume x hxC hwe;
       rewrite hwe;
-      have h1 : π (case_sum (λ x2, Inl (fapply (converse f) x2))
+      have h1 : π (case (λ x2, Inl (fapply (converse f) x2))
                             (λ y2, Inr (fapply (converse g) y2)) (Inl x)
                    = Inl (fapply (converse f) x))
         { refine case_Inl (λ x2, Inl (fapply (converse f) x2))
             (λ y2, Inr (fapply (converse g) y2)) x };
       rewrite h1;
-      have h2 : π (case_sum (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2))
+      have h2 : π (case (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2))
                             (Inl (fapply (converse f) x))
                    = Inl (fapply f (fapply (converse f) x)))
         { refine case_Inl (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2))
@@ -611,13 +611,13 @@ begin
       reflexivity }
     { assume y hyD hwe;
       rewrite hwe;
-      have h1 : π (case_sum (λ x2, Inl (fapply (converse f) x2))
+      have h1 : π (case (λ x2, Inl (fapply (converse f) x2))
                             (λ y2, Inr (fapply (converse g) y2)) (Inr y)
                    = Inr (fapply (converse g) y))
         { refine case_Inr (λ x2, Inl (fapply (converse f) x2))
             (λ y2, Inr (fapply (converse g) y2)) y };
       rewrite h1;
-      have h2 : π (case_sum (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2))
+      have h2 : π (case (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2))
                             (Inr (fapply (converse g) y))
                    = Inr (fapply g (fapply (converse g) y)))
         { refine case_Inr (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2))
@@ -631,12 +631,12 @@ end;
 private opaque symbol sum_bij_lam_Inl (f g A B x : τ ι) :
   π (x ∈ A) →
   π (fapply (Lambda (sum A B)
-       (λ z, case_sum (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2)) z)) (Inl x)
+       (λ z, case (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2)) z)) (Inl x)
      = Inl (fapply f x)) ≔
 begin
   assume f g A B x hxA;
   rewrite (beta (sum A B)
-    (λ z, case_sum (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2)) z)
+    (λ z, case (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2)) z)
     (Inl x) (InlI x A B hxA));
   refine case_Inl (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2)) x
 end;
@@ -644,12 +644,12 @@ end;
 private opaque symbol sum_bij_lam_Inr (f g A B y : τ ι) :
   π (y ∈ B) →
   π (fapply (Lambda (sum A B)
-       (λ z, case_sum (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2)) z)) (Inr y)
+       (λ z, case (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2)) z)) (Inr y)
      = Inr (fapply g y)) ≔
 begin
   assume f g A B y hyB;
   rewrite (beta (sum A B)
-    (λ z, case_sum (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2)) z)
+    (λ z, case (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2)) z)
     (Inr y) (InrI y A B hyB));
   refine case_Inr (λ x2, Inl (fapply f x2)) (λ y2, Inr (fapply g y2)) y
 end;
@@ -657,7 +657,7 @@ end;
 // sum_ord_iso_cong
 opaque symbol sum_ord_iso_cong (f g A r Ap rp B s Bp sp : τ ι) :
   π (f ∈ ord_iso A r Ap rp) → π (g ∈ ord_iso B s Bp sp) →
-  π (Lambda (sum A B) (λ z, case_sum (λ x, Inl (fapply f x)) (λ y, Inr (fapply g y)) z)
+  π (Lambda (sum A B) (λ z, case (λ x, Inl (fapply f x)) (λ y, Inr (fapply g y)) z)
        ∈ ord_iso (sum A B) (radd A r B s) (sum Ap Bp) (radd Ap rp Bp sp)) ≔
 begin
   assume f g A r Ap rp B s Bp sp hf hg;
@@ -670,7 +670,7 @@ begin
       (Pair x y ∈ s) ⇔ (Pair (fapply g x) (fapply g y) ∈ sp))))
     { refine ord_iso_memD g B s Bp sp hg };
   refine ord_isoI (Lambda (sum A B)
-      (λ z, case_sum (λ x, Inl (fapply f x)) (λ y, Inr (fapply g y)) z))
+      (λ z, case (λ x, Inl (fapply f x)) (λ y, Inr (fapply g y)) z))
     (sum A B) (radd A r B s) (sum Ap Bp) (radd Ap rp Bp sp)
     (sum_bij f g A B Ap Bp hbf hbg) _;
   assume z hz w hw;
@@ -741,11 +741,11 @@ end;
 // sum_disjoint_bij: A∩B=0 → (λz∈A+B. case(λx.x,λy.y,z)) ∈ bij(A+B, A∪B)
 opaque symbol sum_disjoint_bij (A B : τ ι) :
   π (Int A B = empty) →
-  π (Lambda (sum A B) (λ z, case_sum (λ x, x) (λ y, y) z) ∈ bij (sum A B) (Un A B)) ≔
+  π (Lambda (sum A B) (λ z, case (λ x, x) (λ y, y) z) ∈ bij (sum A B) (Un A B)) ≔
 begin
   assume A B hdisj;
   refine lam_bijective (sum A B) (Un A B)
-    (λ z, case_sum (λ x, x) (λ y, y) z)
+    (λ z, case (λ x, x) (λ y, y) z)
     (λ w, If (w ∈ A) (Inl w) (Inr w))
     _ _ _ _
   { // forward ∈ codomain
@@ -771,14 +771,14 @@ begin
     refine sumE z A B _ hz _ _
     { assume x hxA hze;
       rewrite hze;
-      have h1 : π (case_sum (λ x2, x2) (λ y2, y2) (Inl x) = x)
+      have h1 : π (case (λ x2, x2) (λ y2, y2) (Inl x) = x)
         { refine case_Inl (λ x2, x2) (λ y2, y2) x };
       rewrite h1;
       rewrite (if_P (x ∈ A) (Inl x) (Inr x) hxA);
       reflexivity }
     { assume y hyB hze;
       rewrite hze;
-      have h1 : π (case_sum (λ x2, x2) (λ y2, y2) (Inr y) = y)
+      have h1 : π (case (λ x2, x2) (λ y2, y2) (Inr y) = y)
         { refine case_Inr (λ x2, x2) (λ y2, y2) y };
       rewrite h1;
       have hynA : π (¬ (y ∈ A))
@@ -791,13 +791,13 @@ begin
     refine ∨ₑ (em (w ∈ A)) _ _
     { assume hwA;
       rewrite (if_P (w ∈ A) (Inl w) (Inr w) hwA);
-      have h1 : π (case_sum (λ x2, x2) (λ y2, y2) (Inl w) = w)
+      have h1 : π (case (λ x2, x2) (λ y2, y2) (Inl w) = w)
         { refine case_Inl (λ x2, x2) (λ y2, y2) w };
       rewrite h1;
       reflexivity }
     { assume hwnA;
       rewrite (if_not_P (w ∈ A) (Inl w) (Inr w) hwnA);
-      have h1 : π (case_sum (λ x2, x2) (λ y2, y2) (Inr w) = w)
+      have h1 : π (case (λ x2, x2) (λ y2, y2) (Inr w) = w)
         { refine case_Inr (λ x2, x2) (λ y2, y2) w };
       rewrite h1;
       reflexivity } }
@@ -808,19 +808,19 @@ end;
 // sum_assoc_bij
 opaque symbol sum_assoc_bij (A B C : τ ι) :
   π (Lambda (sum (sum A B) C)
-       (λ z, case_sum (case_sum (λ x, Inl x) (λ y, Inr (Inl y))) (λ y, Inr (Inr y)) z)
+       (λ z, case (case (λ x, Inl x) (λ y, Inr (Inl y))) (λ y, Inr (Inr y)) z)
        ∈ bij (sum (sum A B) C) (sum A (sum B C))) ≔
 begin
   assume A B C;
   refine lam_bijective (sum (sum A B) C) (sum A (sum B C))
-    (λ z, case_sum (case_sum (λ x, Inl x) (λ y, Inr (Inl y))) (λ y, Inr (Inr y)) z)
-    (λ w, case_sum (λ x, Inl (Inl x))
-                   (case_sum (λ y, Inl (Inr y)) (λ v, Inr v)) w)
+    (λ z, case (case (λ x, Inl x) (λ y, Inr (Inl y))) (λ y, Inr (Inr y)) z)
+    (λ w, case (λ x, Inl (Inl x))
+                   (case (λ y, Inl (Inr y)) (λ v, Inr v)) w)
     _ _ _ _
   { // forward ∈ codomain
     assume z hz;
     refine case_type z (sum A B) C
-      (case_sum (λ x, Inl x) (λ y, Inr (Inl y))) (λ y, Inr (Inr y))
+      (case (λ x, Inl x) (λ y, Inr (Inl y))) (λ y, Inr (Inr y))
       (λ _, sum A (sum B C)) hz _ _
     { assume u huAB;
       refine case_type u A B (λ x, Inl x) (λ y, Inr (Inl y))
@@ -831,7 +831,7 @@ begin
   { // inverse ∈ domain
     assume w hw;
     refine case_type w A (sum B C)
-      (λ x, Inl (Inl x)) (case_sum (λ y, Inl (Inr y)) (λ v, Inr v))
+      (λ x, Inl (Inl x)) (case (λ y, Inl (Inr y)) (λ v, Inr v))
       (λ _, sum (sum A B) C) hw _ _
     { assume x hxA; refine InlI (Inl x) (sum A B) C (InlI x A B hxA) }
     { assume u huBC;
@@ -847,47 +847,47 @@ begin
       refine sumE u A B _ huAB _ _
       { assume x hxA hue;
         rewrite hue;
-        have h1 : π (case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+        have h1 : π (case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                               (λ y2, Inr (Inr y2)) (Inl (Inl x)) = Inl x)
-          { rewrite (case_Inl (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+          { rewrite (case_Inl (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
               (λ y2, Inr (Inr y2)) (Inl x));
             refine case_Inl (λ x2, Inl x2) (λ y2, Inr (Inl y2)) x };
         rewrite h1;
-        have h2 : π (case_sum (λ x2, Inl (Inl x2))
-                              (case_sum (λ y2, Inl (Inr y2)) (λ v2, Inr v2))
+        have h2 : π (case (λ x2, Inl (Inl x2))
+                              (case (λ y2, Inl (Inr y2)) (λ v2, Inr v2))
                               (Inl x) = Inl (Inl x))
           { refine case_Inl (λ x2, Inl (Inl x2))
-              (case_sum (λ y2, Inl (Inr y2)) (λ v2, Inr v2)) x };
+              (case (λ y2, Inl (Inr y2)) (λ v2, Inr v2)) x };
         rewrite h2;
         reflexivity }
       { assume y hyB hue;
         rewrite hue;
-        have h1 : π (case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+        have h1 : π (case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                               (λ y2, Inr (Inr y2)) (Inl (Inr y)) = Inr (Inl y))
-          { rewrite (case_Inl (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+          { rewrite (case_Inl (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
               (λ y2, Inr (Inr y2)) (Inr y));
             refine case_Inr (λ x2, Inl x2) (λ y2, Inr (Inl y2)) y };
         rewrite h1;
-        have h2 : π (case_sum (λ x2, Inl (Inl x2))
-                              (case_sum (λ y2, Inl (Inr y2)) (λ v2, Inr v2))
+        have h2 : π (case (λ x2, Inl (Inl x2))
+                              (case (λ y2, Inl (Inr y2)) (λ v2, Inr v2))
                               (Inr (Inl y)) = Inl (Inr y))
           { rewrite (case_Inr (λ x2, Inl (Inl x2))
-              (case_sum (λ y2, Inl (Inr y2)) (λ v2, Inr v2)) (Inl y));
+              (case (λ y2, Inl (Inr y2)) (λ v2, Inr v2)) (Inl y));
             refine case_Inl (λ y2, Inl (Inr y2)) (λ v2, Inr v2) y };
         rewrite h2;
         reflexivity } }
     { assume v hvC hze;
       rewrite hze;
-      have h1 : π (case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+      have h1 : π (case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                             (λ y2, Inr (Inr y2)) (Inr v) = Inr (Inr v))
-        { refine case_Inr (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+        { refine case_Inr (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
             (λ y2, Inr (Inr y2)) v };
       rewrite h1;
-      have h2 : π (case_sum (λ x2, Inl (Inl x2))
-                            (case_sum (λ y2, Inl (Inr y2)) (λ v2, Inr v2))
+      have h2 : π (case (λ x2, Inl (Inl x2))
+                            (case (λ y2, Inl (Inr y2)) (λ v2, Inr v2))
                             (Inr (Inr v)) = Inr v)
         { rewrite (case_Inr (λ x2, Inl (Inl x2))
-            (case_sum (λ y2, Inl (Inr y2)) (λ v2, Inr v2)) (Inr v));
+            (case (λ y2, Inl (Inr y2)) (λ v2, Inr v2)) (Inr v));
           refine case_Inr (λ y2, Inl (Inr y2)) (λ v2, Inr v2) v };
       rewrite h2;
       reflexivity } }
@@ -896,15 +896,15 @@ begin
     refine sumE w A (sum B C) _ hw _ _
     { assume x hxA hwe;
       rewrite hwe;
-      have h1 : π (case_sum (λ x2, Inl (Inl x2))
-                            (case_sum (λ y2, Inl (Inr y2)) (λ v2, Inr v2))
+      have h1 : π (case (λ x2, Inl (Inl x2))
+                            (case (λ y2, Inl (Inr y2)) (λ v2, Inr v2))
                             (Inl x) = Inl (Inl x))
         { refine case_Inl (λ x2, Inl (Inl x2))
-            (case_sum (λ y2, Inl (Inr y2)) (λ v2, Inr v2)) x };
+            (case (λ y2, Inl (Inr y2)) (λ v2, Inr v2)) x };
       rewrite h1;
-      have h2 : π (case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+      have h2 : π (case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                             (λ y2, Inr (Inr y2)) (Inl (Inl x)) = Inl x)
-        { rewrite (case_Inl (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+        { rewrite (case_Inl (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
             (λ y2, Inr (Inr y2)) (Inl x));
           refine case_Inl (λ x2, Inl x2) (λ y2, Inr (Inl y2)) x };
       rewrite h2;
@@ -914,32 +914,32 @@ begin
       refine sumE u B C _ huBC _ _
       { assume y hyB hue;
         rewrite hue;
-        have h1 : π (case_sum (λ x2, Inl (Inl x2))
-                              (case_sum (λ y2, Inl (Inr y2)) (λ v2, Inr v2))
+        have h1 : π (case (λ x2, Inl (Inl x2))
+                              (case (λ y2, Inl (Inr y2)) (λ v2, Inr v2))
                               (Inr (Inl y)) = Inl (Inr y))
           { rewrite (case_Inr (λ x2, Inl (Inl x2))
-              (case_sum (λ y2, Inl (Inr y2)) (λ v2, Inr v2)) (Inl y));
+              (case (λ y2, Inl (Inr y2)) (λ v2, Inr v2)) (Inl y));
             refine case_Inl (λ y2, Inl (Inr y2)) (λ v2, Inr v2) y };
         rewrite h1;
-        have h2 : π (case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+        have h2 : π (case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                               (λ y2, Inr (Inr y2)) (Inl (Inr y)) = Inr (Inl y))
-          { rewrite (case_Inl (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+          { rewrite (case_Inl (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
               (λ y2, Inr (Inr y2)) (Inr y));
             refine case_Inr (λ x2, Inl x2) (λ y2, Inr (Inl y2)) y };
         rewrite h2;
         reflexivity }
       { assume v hvC hue;
         rewrite hue;
-        have h1 : π (case_sum (λ x2, Inl (Inl x2))
-                              (case_sum (λ y2, Inl (Inr y2)) (λ v2, Inr v2))
+        have h1 : π (case (λ x2, Inl (Inl x2))
+                              (case (λ y2, Inl (Inr y2)) (λ v2, Inr v2))
                               (Inr (Inr v)) = Inr v)
           { rewrite (case_Inr (λ x2, Inl (Inl x2))
-              (case_sum (λ y2, Inl (Inr y2)) (λ v2, Inr v2)) (Inr v));
+              (case (λ y2, Inl (Inr y2)) (λ v2, Inr v2)) (Inr v));
             refine case_Inr (λ y2, Inl (Inr y2)) (λ v2, Inr v2) v };
         rewrite h1;
-        have h2 : π (case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+        have h2 : π (case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                               (λ y2, Inr (Inr y2)) (Inr v) = Inr (Inr v))
-          { refine case_Inr (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+          { refine case_Inr (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
               (λ y2, Inr (Inr y2)) v };
         rewrite h2;
         reflexivity } } }
@@ -949,22 +949,22 @@ end;
 private opaque symbol sum_assoc_lam_ll (A B C x : τ ι) :
   π (x ∈ A) →
   π (fapply (Lambda (sum (sum A B) C)
-       (λ z, case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+       (λ z, case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                       (λ y2, Inr (Inr y2)) z)) (Inl (Inl x))
      = Inl x) ≔
 begin
   assume A B C x hxA;
   have hb : π (fapply (Lambda (sum (sum A B) C)
-       (λ z, case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+       (λ z, case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                       (λ y2, Inr (Inr y2)) z)) (Inl (Inl x))
-     = case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+     = case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                 (λ y2, Inr (Inr y2)) (Inl (Inl x)))
     { refine beta (sum (sum A B) C)
-        (λ z, case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+        (λ z, case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                        (λ y2, Inr (Inr y2)) z)
         (Inl (Inl x)) (InlI (Inl x) (sum A B) C (InlI x A B hxA)) };
   rewrite hb;
-  rewrite (case_Inl (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+  rewrite (case_Inl (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
     (λ y2, Inr (Inr y2)) (Inl x));
   refine case_Inl (λ x2, Inl x2) (λ y2, Inr (Inl y2)) x
 end;
@@ -972,22 +972,22 @@ end;
 private opaque symbol sum_assoc_lam_lr (A B C y : τ ι) :
   π (y ∈ B) →
   π (fapply (Lambda (sum (sum A B) C)
-       (λ z, case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+       (λ z, case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                       (λ y2, Inr (Inr y2)) z)) (Inl (Inr y))
      = Inr (Inl y)) ≔
 begin
   assume A B C y hyB;
   have hb : π (fapply (Lambda (sum (sum A B) C)
-       (λ z, case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+       (λ z, case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                       (λ y2, Inr (Inr y2)) z)) (Inl (Inr y))
-     = case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+     = case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                 (λ y2, Inr (Inr y2)) (Inl (Inr y)))
     { refine beta (sum (sum A B) C)
-        (λ z, case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+        (λ z, case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                        (λ y2, Inr (Inr y2)) z)
         (Inl (Inr y)) (InlI (Inr y) (sum A B) C (InrI y A B hyB)) };
   rewrite hb;
-  rewrite (case_Inl (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+  rewrite (case_Inl (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
     (λ y2, Inr (Inr y2)) (Inr y));
   refine case_Inr (λ x2, Inl x2) (λ y2, Inr (Inl y2)) y
 end;
@@ -995,35 +995,35 @@ end;
 private opaque symbol sum_assoc_lam_r (A B C v : τ ι) :
   π (v ∈ C) →
   π (fapply (Lambda (sum (sum A B) C)
-       (λ z, case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+       (λ z, case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                       (λ y2, Inr (Inr y2)) z)) (Inr v)
      = Inr (Inr v)) ≔
 begin
   assume A B C v hvC;
   have hb : π (fapply (Lambda (sum (sum A B) C)
-       (λ z, case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+       (λ z, case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                       (λ y2, Inr (Inr y2)) z)) (Inr v)
-     = case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+     = case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                 (λ y2, Inr (Inr y2)) (Inr v))
     { refine beta (sum (sum A B) C)
-        (λ z, case_sum (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+        (λ z, case (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
                        (λ y2, Inr (Inr y2)) z)
         (Inr v) (InrI v (sum A B) C hvC) };
   rewrite hb;
-  refine case_Inr (case_sum (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
+  refine case_Inr (case (λ x2, Inl x2) (λ y2, Inr (Inl y2)))
     (λ y2, Inr (Inr y2)) v
 end;
 
 // sum_assoc_ord_iso
 opaque symbol sum_assoc_ord_iso (A r B s C t : τ ι) :
   π (Lambda (sum (sum A B) C)
-       (λ z, case_sum (case_sum (λ x, Inl x) (λ y, Inr (Inl y))) (λ y, Inr (Inr y)) z)
+       (λ z, case (case (λ x, Inl x) (λ y, Inr (Inl y))) (λ y, Inr (Inr y)) z)
        ∈ ord_iso (sum (sum A B) C) (radd (sum A B) (radd A r B s) C t)
                  (sum A (sum B C)) (radd A r (sum B C) (radd B s C t))) ≔
 begin
   assume A r B s C t;
   refine ord_isoI (Lambda (sum (sum A B) C)
-      (λ z, case_sum (case_sum (λ x, Inl x) (λ y, Inr (Inl y))) (λ y, Inr (Inr y)) z))
+      (λ z, case (case (λ x, Inl x) (λ y, Inr (Inl y))) (λ y, Inr (Inr y)) z))
     (sum (sum A B) C) (radd (sum A B) (radd A r B s) C t)
     (sum A (sum B C)) (radd A r (sum B C) (radd B s C t))
     (sum_assoc_bij A B C) _;
@@ -1716,7 +1716,7 @@ end;
 // prod_sum_singleton_bij: a∉C → (λx∈C*B+D. case(λx.x, λy.<a,y>, x)) ∈ bij(C*B+D, C*B∪{a}*D)
 opaque symbol prod_sum_singleton_bij (a B C D : τ ι) :
   π (a ∉ C) →
-  π (Lambda (sum (Sigma C (λ _, B)) D) (λ x, case_sum (λ x, x) (λ y, Pair a y) x)
+  π (Lambda (sum (Sigma C (λ _, B)) D) (λ x, case (λ x, x) (λ y, Pair a y) x)
        ∈ bij (sum (Sigma C (λ _, B)) D)
              (Un (Sigma C (λ _, B)) (Sigma (singleton a) (λ _, D)))) ≔
 // Direct lam_bijective with the classical inverse
@@ -1726,7 +1726,7 @@ begin
   assume a B C D hnaC;
   refine lam_bijective (sum (Sigma C (λ _, B)) D)
     (Un (Sigma C (λ _, B)) (Sigma (singleton a) (λ _, D)))
-    (λ x, case_sum (λ x2, x2) (λ y, Pair a y) x)
+    (λ x, case (λ x2, x2) (λ y, Pair a y) x)
     (λ z, If (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)))
     _ _ _ _
   { // forward ∈ codomain
@@ -1734,13 +1734,13 @@ begin
     refine sumE x (Sigma C (λ _, B)) D _ hx _ _
     { assume u hu he;
       rewrite he;
-      have hcase : π (case_sum (λ x2, x2) (λ y, Pair a y) (Inl u) = u)
+      have hcase : π (case (λ x2, x2) (λ y, Pair a y) (Inl u) = u)
         { refine case_Inl (λ x2, x2) (λ y, Pair a y) u };
       rewrite hcase;
       refine UnI1 u (Sigma C (λ _, B)) (Sigma (singleton a) (λ _, D)) hu }
     { assume w hw he;
       rewrite he;
-      have hcase : π (case_sum (λ x2, x2) (λ y, Pair a y) (Inr w) = Pair a w)
+      have hcase : π (case (λ x2, x2) (λ y, Pair a y) (Inr w) = Pair a w)
         { refine case_Inr (λ x2, x2) (λ y, Pair a y) w };
       rewrite hcase;
       refine UnI2 (Pair a w) (Sigma C (λ _, B)) (Sigma (singleton a) (λ _, D))
@@ -1768,13 +1768,13 @@ begin
     refine sumE x (Sigma C (λ _, B)) D _ hx _ _
     { assume u hu he;
       rewrite he;
-      have hcase : π (case_sum (λ x2, x2) (λ y, Pair a y) (Inl u) = u)
+      have hcase : π (case (λ x2, x2) (λ y, Pair a y) (Inl u) = u)
         { refine case_Inl (λ x2, x2) (λ y, Pair a y) u };
       rewrite hcase;
       refine if_P (u ∈ Sigma C (λ _, B)) (Inl u) (Inr (snd u)) hu }
     { assume w hw he;
       rewrite he;
-      have hcase : π (case_sum (λ x2, x2) (λ y, Pair a y) (Inr w) = Pair a w)
+      have hcase : π (case (λ x2, x2) (λ y, Pair a y) (Inr w) = Pair a w)
         { refine case_Inr (λ x2, x2) (λ y, Pair a y) w };
       rewrite hcase;
       have hnot : π (¬ (Pair a w ∈ Sigma C (λ _, B)))
@@ -1794,7 +1794,7 @@ begin
       have hd : π (If (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)) = Inl z)
         { refine if_P (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)) hz1 };
       rewrite hd;
-      have hcase : π (case_sum (λ x2, x2) (λ y, Pair a y) (Inl z) = z)
+      have hcase : π (case (λ x2, x2) (λ y, Pair a y) (Inl z) = z)
         { refine case_Inl (λ x2, x2) (λ y, Pair a y) z };
       refine hcase }
     { assume hz2;
@@ -1806,7 +1806,7 @@ begin
       have hd : π (If (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)) = Inr (snd z))
         { refine if_not_P (z ∈ Sigma C (λ _, B)) (Inl z) (Inr (snd z)) hnot };
       rewrite hd;
-      have hcase : π (case_sum (λ x2, x2) (λ y, Pair a y) (Inr (snd z)) = Pair a (snd z))
+      have hcase : π (case (λ x2, x2) (λ y, Pair a y) (Inr (snd z)) = Pair a (snd z))
         { refine case_Inr (λ x2, x2) (λ y, Pair a y) (snd z) };
       rewrite hcase;
       rewrite (eq_sym hfza);
@@ -1816,25 +1816,25 @@ end;
 // Beta-computation helpers for the prod_sum_singleton map.
 private opaque symbol prod_sum_singleton_lam_Inl (a S Q u : τ ι) :
   π (u ∈ S) →
-  π (fapply (Lambda (sum S Q) (λ x, case_sum (λ x2, x2) (λ y, Pair a y) x)) (Inl u) = u) ≔
+  π (fapply (Lambda (sum S Q) (λ x, case (λ x2, x2) (λ y, Pair a y) x)) (Inl u) = u) ≔
 begin
   assume a S Q u hu;
   have hm : π (Inl u ∈ sum S Q) { refine InlI u S Q hu };
-  have hstep : π (case_sum (λ x2, x2) (λ y, Pair a y) (Inl u) = u)
+  have hstep : π (case (λ x2, x2) (λ y, Pair a y) (Inl u) = u)
     { refine case_Inl (λ x2, x2) (λ y, Pair a y) u };
-  rewrite (beta (sum S Q) (λ x, case_sum (λ x2, x2) (λ y, Pair a y) x) (Inl u) hm);
+  rewrite (beta (sum S Q) (λ x, case (λ x2, x2) (λ y, Pair a y) x) (Inl u) hm);
   refine hstep
 end;
 
 private opaque symbol prod_sum_singleton_lam_Inr (a S Q w : τ ι) :
   π (w ∈ Q) →
-  π (fapply (Lambda (sum S Q) (λ x, case_sum (λ x2, x2) (λ y, Pair a y) x)) (Inr w) = Pair a w) ≔
+  π (fapply (Lambda (sum S Q) (λ x, case (λ x2, x2) (λ y, Pair a y) x)) (Inr w) = Pair a w) ≔
 begin
   assume a S Q w hw;
   have hm : π (Inr w ∈ sum S Q) { refine InrI w S Q hw };
-  have hstep : π (case_sum (λ x2, x2) (λ y, Pair a y) (Inr w) = Pair a w)
+  have hstep : π (case (λ x2, x2) (λ y, Pair a y) (Inr w) = Pair a w)
     { refine case_Inr (λ x2, x2) (λ y, Pair a y) w };
-  rewrite (beta (sum S Q) (λ x, case_sum (λ x2, x2) (λ y, Pair a y) x) (Inr w) hm);
+  rewrite (beta (sum S Q) (λ x, case (λ x2, x2) (λ y, Pair a y) x) (Inr w) hm);
   refine hstep
 end;
 
@@ -1842,7 +1842,7 @@ end;
 opaque symbol prod_sum_singleton_ord_iso (a A r b B s : τ ι) :
   π (a ∈ A) → π (well_ord A r) →
   π (Lambda (sum (Sigma (pred A a r) (λ _, B)) (pred B b s))
-            (λ x, case_sum (λ x, x) (λ y, Pair a y) x)
+            (λ x, case (λ x, x) (λ y, Pair a y) x)
        ∈ ord_iso (sum (Sigma (pred A a r) (λ _, B)) (pred B b s))
                  (radd (Sigma A (λ _, B)) (rmult A r B s) B s)
                  (Un (Sigma (pred A a r) (λ _, B)) (Sigma (singleton a) (λ _, pred B b s)))
@@ -1854,7 +1854,7 @@ begin
     { assume hin;
       refine wf_on_not_refl A r a hwf haA (∧ₑ₁ (∧ₑ₁ (pred_iff a A a r) hin)) };
   refine ord_isoI (Lambda (sum (Sigma (pred A a r) (λ _, B)) (pred B b s))
-       (λ x, case_sum (λ x2, x2) (λ y, Pair a y) x))
+       (λ x, case (λ x2, x2) (λ y, Pair a y) x))
     (sum (Sigma (pred A a r) (λ _, B)) (pred B b s))
     (radd (Sigma A (λ _, B)) (rmult A r B s) B s)
     (Un (Sigma (pred A a r) (λ _, B)) (Sigma (singleton a) (λ _, pred B b s)))
@@ -1954,14 +1954,14 @@ end;
 // sum_prod_distrib_bij_fs
 opaque symbol sum_prod_distrib_bij_fs (A B C : τ ι) :
   π (Lambda (Sigma (sum A B) (λ _, C))
-       (λ p, case_sum (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) (fst p))
+       (λ p, case (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) (fst p))
        ∈ bij (Sigma (sum A B) (λ _, C))
              (sum (Sigma A (λ _, C)) (Sigma B (λ _, C)))) ≔
 begin
   assume A B C;
   refine lam_bijective (Sigma (sum A B) (λ _, C)) (sum (Sigma A (λ _, C)) (Sigma B (λ _, C)))
-    (λ p, case_sum (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) (fst p))
-    (λ q, case_sum (λ u, Pair (Inl (fst u)) (snd u)) (λ u, Pair (Inr (fst u)) (snd u)) q)
+    (λ p, case (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) (fst p))
+    (λ q, case (λ u, Pair (Inl (fst u)) (snd u)) (λ u, Pair (Inr (fst u)) (snd u)) q)
     _ _ _ _
   { // forward ∈ codomain
     assume p hp;
@@ -1997,11 +1997,11 @@ begin
     refine sumE (fst p) A B _ hu _ _
     { assume x hx he;
       rewrite he;
-      have hc1 : π (case_sum (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) (Inl x)
+      have hc1 : π (case (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) (Inl x)
                    = Inl (Pair x (snd p)))
         { refine case_Inl (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) x };
       rewrite hc1;
-      have hc2 : π (case_sum (λ u, Pair (Inl (fst u)) (snd u)) (λ u, Pair (Inr (fst u)) (snd u))
+      have hc2 : π (case (λ u, Pair (Inl (fst u)) (snd u)) (λ u, Pair (Inr (fst u)) (snd u))
                       (Inl (Pair x (snd p)))
                    = Pair (Inl (fst (Pair x (snd p)))) (snd (Pair x (snd p))))
         { refine case_Inl (λ u, Pair (Inl (fst u)) (snd u)) (λ u, Pair (Inr (fst u)) (snd u))
@@ -2013,11 +2013,11 @@ begin
       refine Pair_fst_snd_eq p (sum A B) (λ _, C) hp }
     { assume y hy he;
       rewrite he;
-      have hc1 : π (case_sum (λ y2, Inl (Pair y2 (snd p))) (λ y2, Inr (Pair y2 (snd p))) (Inr y)
+      have hc1 : π (case (λ y2, Inl (Pair y2 (snd p))) (λ y2, Inr (Pair y2 (snd p))) (Inr y)
                    = Inr (Pair y (snd p)))
         { refine case_Inr (λ y2, Inl (Pair y2 (snd p))) (λ y2, Inr (Pair y2 (snd p))) y };
       rewrite hc1;
-      have hc2 : π (case_sum (λ u, Pair (Inl (fst u)) (snd u)) (λ u, Pair (Inr (fst u)) (snd u))
+      have hc2 : π (case (λ u, Pair (Inl (fst u)) (snd u)) (λ u, Pair (Inr (fst u)) (snd u))
                       (Inr (Pair y (snd p)))
                    = Pair (Inr (fst (Pair y (snd p)))) (snd (Pair y (snd p))))
         { refine case_Inr (λ u, Pair (Inl (fst u)) (snd u)) (λ u, Pair (Inr (fst u)) (snd u))
@@ -2032,13 +2032,13 @@ begin
     refine sumE q (Sigma A (λ _, C)) (Sigma B (λ _, C)) _ hq _ _
     { assume u hu he;
       rewrite he;
-      have hd : π (case_sum (λ u2, Pair (Inl (fst u2)) (snd u2)) (λ u2, Pair (Inr (fst u2)) (snd u2))
+      have hd : π (case (λ u2, Pair (Inl (fst u2)) (snd u2)) (λ u2, Pair (Inr (fst u2)) (snd u2))
                      (Inl u) = Pair (Inl (fst u)) (snd u))
         { refine case_Inl (λ u2, Pair (Inl (fst u2)) (snd u2)) (λ u2, Pair (Inr (fst u2)) (snd u2)) u };
       rewrite hd;
       rewrite (fst_conv (Inl (fst u)) (snd u));
       rewrite (snd_conv (Inl (fst u)) (snd u));
-      have hc : π (case_sum (λ y, Inl (Pair y (snd u))) (λ y, Inr (Pair y (snd u))) (Inl (fst u))
+      have hc : π (case (λ y, Inl (Pair y (snd u))) (λ y, Inr (Pair y (snd u))) (Inl (fst u))
                    = Inl (Pair (fst u) (snd u)))
         { refine case_Inl (λ y, Inl (Pair y (snd u))) (λ y, Inr (Pair y (snd u))) (fst u) };
       rewrite hc;
@@ -2046,13 +2046,13 @@ begin
       reflexivity }
     { assume u hu he;
       rewrite he;
-      have hd : π (case_sum (λ u2, Pair (Inl (fst u2)) (snd u2)) (λ u2, Pair (Inr (fst u2)) (snd u2))
+      have hd : π (case (λ u2, Pair (Inl (fst u2)) (snd u2)) (λ u2, Pair (Inr (fst u2)) (snd u2))
                      (Inr u) = Pair (Inr (fst u)) (snd u))
         { refine case_Inr (λ u2, Pair (Inl (fst u2)) (snd u2)) (λ u2, Pair (Inr (fst u2)) (snd u2)) u };
       rewrite hd;
       rewrite (fst_conv (Inr (fst u)) (snd u));
       rewrite (snd_conv (Inr (fst u)) (snd u));
-      have hc : π (case_sum (λ y, Inl (Pair y (snd u))) (λ y, Inr (Pair y (snd u))) (Inr (fst u))
+      have hc : π (case (λ y, Inl (Pair y (snd u))) (λ y, Inr (Pair y (snd u))) (Inr (fst u))
                    = Inr (Pair (fst u) (snd u)))
         { refine case_Inr (λ y, Inl (Pair y (snd u))) (λ y, Inr (Pair y (snd u))) (fst u) };
       rewrite hc;
@@ -2061,11 +2061,11 @@ begin
 end;
 
 opaque symbol sum_prod_distrib_bij (A B C : τ ι) :
-  π (Lambda (Sigma (sum A B) (λ _, C)) (split (λ x z, case_sum (λ y, Inl (Pair y z)) (λ y, Inr (Pair y z)) x))
+  π (Lambda (Sigma (sum A B) (λ _, C)) (split (λ x z, case (λ y, Inl (Pair y z)) (λ y, Inr (Pair y z)) x))
        ∈ bij (Sigma (sum A B) (λ _, C)) (sum (Sigma A (λ _, C)) (Sigma B (λ _, C)))) ≔
 begin
   assume A B C;
-  have heq : π (Lambda (Sigma (sum A B) (λ _, C)) (split (λ x z, case_sum (λ y, Inl (Pair y z)) (λ y, Inr (Pair y z)) x)) = Lambda (Sigma (sum A B) (λ _, C)) (λ p, case_sum (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) (fst p)))
+  have heq : π (Lambda (Sigma (sum A B) (λ _, C)) (split (λ x z, case (λ y, Inl (Pair y z)) (λ y, Inr (Pair y z)) x)) = Lambda (Sigma (sum A B) (λ _, C)) (λ p, case (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) (fst p)))
     { refine lam_cong (Sigma (sum A B) (λ _, C)) (Sigma (sum A B) (λ _, C)) _ _ (eq_refl (Sigma (sum A B) (λ _, C))) _;
       assume p hp; rewrite split_def; reflexivity };
   rewrite heq; refine sum_prod_distrib_bij_fs A B C
@@ -2076,20 +2076,20 @@ end;
 private opaque symbol sum_prod_distrib_lam_Inl (A B C x c : τ ι) :
   π (x ∈ A) → π (c ∈ C) →
   π (fapply (Lambda (Sigma (sum A B) (λ _, C))
-       (λ w, case_sum (λ y, Inl (Pair y (snd w))) (λ y, Inr (Pair y (snd w))) (fst w)))
+       (λ w, case (λ y, Inl (Pair y (snd w))) (λ y, Inr (Pair y (snd w))) (fst w)))
      (Pair (Inl x) c) = Inl (Pair x c)) ≔
 begin
   assume A B C x c hx hc;
   have hm : π (Pair (Inl x) c ∈ Sigma (sum A B) (λ _, C))
     { refine SigmaI (Inl x) c (sum A B) (λ _, C) (InlI x A B hx) hc };
-  have hstep : π (case_sum (λ y, Inl (Pair y (snd (Pair (Inl x) c))))
+  have hstep : π (case (λ y, Inl (Pair y (snd (Pair (Inl x) c))))
                            (λ y, Inr (Pair y (snd (Pair (Inl x) c))))
                            (fst (Pair (Inl x) c)) = Inl (Pair x c))
     { rewrite (fst_conv (Inl x) c);
       rewrite (snd_conv (Inl x) c);
       refine case_Inl (λ y, Inl (Pair y c)) (λ y, Inr (Pair y c)) x };
   rewrite (beta (Sigma (sum A B) (λ _, C))
-    (λ w, case_sum (λ y, Inl (Pair y (snd w))) (λ y, Inr (Pair y (snd w))) (fst w))
+    (λ w, case (λ y, Inl (Pair y (snd w))) (λ y, Inr (Pair y (snd w))) (fst w))
     (Pair (Inl x) c) hm);
   refine hstep
 end;
@@ -2097,20 +2097,20 @@ end;
 private opaque symbol sum_prod_distrib_lam_Inr (A B C y c : τ ι) :
   π (y ∈ B) → π (c ∈ C) →
   π (fapply (Lambda (Sigma (sum A B) (λ _, C))
-       (λ w, case_sum (λ y2, Inl (Pair y2 (snd w))) (λ y2, Inr (Pair y2 (snd w))) (fst w)))
+       (λ w, case (λ y2, Inl (Pair y2 (snd w))) (λ y2, Inr (Pair y2 (snd w))) (fst w)))
      (Pair (Inr y) c) = Inr (Pair y c)) ≔
 begin
   assume A B C y c hy hc;
   have hm : π (Pair (Inr y) c ∈ Sigma (sum A B) (λ _, C))
     { refine SigmaI (Inr y) c (sum A B) (λ _, C) (InrI y A B hy) hc };
-  have hstep : π (case_sum (λ y2, Inl (Pair y2 (snd (Pair (Inr y) c))))
+  have hstep : π (case (λ y2, Inl (Pair y2 (snd (Pair (Inr y) c))))
                            (λ y2, Inr (Pair y2 (snd (Pair (Inr y) c))))
                            (fst (Pair (Inr y) c)) = Inr (Pair y c))
     { rewrite (fst_conv (Inr y) c);
       rewrite (snd_conv (Inr y) c);
       refine case_Inr (λ y2, Inl (Pair y2 c)) (λ y2, Inr (Pair y2 c)) y };
   rewrite (beta (Sigma (sum A B) (λ _, C))
-    (λ w, case_sum (λ y2, Inl (Pair y2 (snd w))) (λ y2, Inr (Pair y2 (snd w))) (fst w))
+    (λ w, case (λ y2, Inl (Pair y2 (snd w))) (λ y2, Inr (Pair y2 (snd w))) (fst w))
     (Pair (Inr y) c) hm);
   refine hstep
 end;
@@ -2118,7 +2118,7 @@ end;
 // sum_prod_distrib_ord_iso_fs
 opaque symbol sum_prod_distrib_ord_iso_fs (A r B s C t : τ ι) :
   π (Lambda (Sigma (sum A B) (λ _, C))
-       (λ p, case_sum (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) (fst p))
+       (λ p, case (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) (fst p))
        ∈ ord_iso (Sigma (sum A B) (λ _, C)) (rmult (sum A B) (radd A r B s) C t)
                  (sum (Sigma A (λ _, C)) (Sigma B (λ _, C)))
                  (radd (Sigma A (λ _, C)) (rmult A r C t)
@@ -2126,7 +2126,7 @@ opaque symbol sum_prod_distrib_ord_iso_fs (A r B s C t : τ ι) :
 begin
   assume A r B s C t;
   refine ord_isoI (Lambda (Sigma (sum A B) (λ _, C))
-       (λ w, case_sum (λ y, Inl (Pair y (snd w))) (λ y, Inr (Pair y (snd w))) (fst w)))
+       (λ w, case (λ y, Inl (Pair y (snd w))) (λ y, Inr (Pair y (snd w))) (fst w)))
     (Sigma (sum A B) (λ _, C)) (rmult (sum A B) (radd A r B s) C t)
     (sum (Sigma A (λ _, C)) (Sigma B (λ _, C)))
     (radd (Sigma A (λ _, C)) (rmult A r C t) (Sigma B (λ _, C)) (rmult B s C t))
@@ -2260,11 +2260,11 @@ begin
 end;
 
 opaque symbol sum_prod_distrib_ord_iso (A r B s C t : τ ι) :
-  π (Lambda (Sigma (sum A B) (λ _, C)) (split (λ x z, case_sum (λ y, Inl (Pair y z)) (λ y, Inr (Pair y z)) x))
+  π (Lambda (Sigma (sum A B) (λ _, C)) (split (λ x z, case (λ y, Inl (Pair y z)) (λ y, Inr (Pair y z)) x))
        ∈ ord_iso (Sigma (sum A B) (λ _, C)) (rmult (sum A B) (radd A r B s) C t) (sum (Sigma A (λ _, C)) (Sigma B (λ _, C))) (radd (Sigma A (λ _, C)) (rmult A r C t) (Sigma B (λ _, C)) (rmult B s C t))) ≔
 begin
   assume A r B s C t;
-  have heq : π (Lambda (Sigma (sum A B) (λ _, C)) (split (λ x z, case_sum (λ y, Inl (Pair y z)) (λ y, Inr (Pair y z)) x)) = Lambda (Sigma (sum A B) (λ _, C)) (λ p, case_sum (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) (fst p)))
+  have heq : π (Lambda (Sigma (sum A B) (λ _, C)) (split (λ x z, case (λ y, Inl (Pair y z)) (λ y, Inr (Pair y z)) x)) = Lambda (Sigma (sum A B) (λ _, C)) (λ p, case (λ y, Inl (Pair y (snd p))) (λ y, Inr (Pair y (snd p))) (fst p)))
     { refine lam_cong (Sigma (sum A B) (λ _, C)) (Sigma (sum A B) (λ _, C)) _ _ (eq_refl (Sigma (sum A B) (λ _, C))) _;
       assume p hp; rewrite split_def; reflexivity };
   rewrite heq; refine sum_prod_distrib_ord_iso_fs A r B s C t

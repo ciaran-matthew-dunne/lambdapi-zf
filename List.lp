@@ -43,7 +43,7 @@ symbol Nil : τ ι ≔ Inl empty;
 symbol Cons (a l : τ ι) : τ ι ≔ Inr (Pair a l);
 
 symbol list_case (c : τ ι) (h : τ ι → τ ι → τ ι) (l : τ ι) : τ ι ≔
-  case_sum (λ _, c) (split h) l;
+  case (λ _, c) (split h) l;
 
 // list_rec(c,h,l) ≡ Vrec(l, λl2 g. list_case(c, λx xs. h(x,xs,g`xs), l2))
 constant symbol list_rec (c : τ ι) (h : τ ι → τ ι → τ ι → τ ι) (l : τ ι) : τ ι;
@@ -67,34 +67,34 @@ private opaque symbol Pair_in_univ (x y A : τ ι) :
   π (x ∈ univ A) → π (y ∈ univ A) → π (Pair x y ∈ univ A) ≔
 begin
   assume x y A hxu hyu;
-  have hx : π (x ∈ Vfrom A omega)
+  have hx : π (x ∈ Vfrom A nat)
     { refine ind_eq (eq_sym (univ_def A)) (λ w, x ∈ w) hxu };
-  have hy : π (y ∈ Vfrom A omega)
+  have hy : π (y ∈ Vfrom A nat)
     { refine ind_eq (eq_sym (univ_def A)) (λ w, y ∈ w) hyu };
-  have hTom : π (Transset omega) { refine Ord_is_Transset omega Ord_omega };
-  have heq : π (Vfrom A omega = Union (RepFun omega (λ j, Vfrom A j)))
-    { refine Limit_Vfrom_eq A omega Limit_omega };
-  have hxU : π (x ∈ Union (RepFun omega (λ j, Vfrom A j)))
+  have hTom : π (Transset nat) { refine Ord_is_Transset nat Ord_omega };
+  have heq : π (Vfrom A nat = Union (RepFun nat (λ j, Vfrom A j)))
+    { refine Limit_Vfrom_eq A nat Limit_omega };
+  have hxU : π (x ∈ Union (RepFun nat (λ j, Vfrom A j)))
     { refine ind_eq (eq_sym heq) (λ w, x ∈ w) hx };
-  have hyU : π (y ∈ Union (RepFun omega (λ j, Vfrom A j)))
+  have hyU : π (y ∈ Union (RepFun nat (λ j, Vfrom A j)))
     { refine ind_eq (eq_sym heq) (λ w, y ∈ w) hy };
-  have hxbex : π (Bex (RepFun omega (λ j, Vfrom A j)) (λ S, x ∈ S))
-    { refine UnionE_bex x (RepFun omega (λ j, Vfrom A j)) hxU };
+  have hxbex : π (Bex (RepFun nat (λ j, Vfrom A j)) (λ S, x ∈ S))
+    { refine UnionE_bex x (RepFun nat (λ j, Vfrom A j)) hxU };
   refine ∃ₑ hxbex _; assume S hS;
-  have hSbex : π (Bex omega (λ j, S = Vfrom A j))
-    { refine ∧ₑ₁ (RepFun_iff S omega (λ j, Vfrom A j)) (∧ₑ₁ hS) };
+  have hSbex : π (Bex nat (λ j, S = Vfrom A j))
+    { refine ∧ₑ₁ (RepFun_iff S nat (λ j, Vfrom A j)) (∧ₑ₁ hS) };
   refine ∃ₑ hSbex _; assume i hi;
   have hxi : π (x ∈ Vfrom A i)
     { refine ind_eq (eq_sym (∧ₑ₂ hi)) (λ w, x ∈ w) (∧ₑ₂ hS) };
-  have hybex : π (Bex (RepFun omega (λ j, Vfrom A j)) (λ S2, y ∈ S2))
-    { refine UnionE_bex y (RepFun omega (λ j, Vfrom A j)) hyU };
+  have hybex : π (Bex (RepFun nat (λ j, Vfrom A j)) (λ S2, y ∈ S2))
+    { refine UnionE_bex y (RepFun nat (λ j, Vfrom A j)) hyU };
   refine ∃ₑ hybex _; assume T hT;
-  have hTbex : π (Bex omega (λ j, T = Vfrom A j))
-    { refine ∧ₑ₁ (RepFun_iff T omega (λ j, Vfrom A j)) (∧ₑ₁ hT) };
+  have hTbex : π (Bex nat (λ j, T = Vfrom A j))
+    { refine ∧ₑ₁ (RepFun_iff T nat (λ j, Vfrom A j)) (∧ₑ₁ hT) };
   refine ∃ₑ hTbex _; assume j hj;
   have hyj : π (y ∈ Vfrom A j)
     { refine ind_eq (eq_sym (∧ₑ₂ hj)) (λ w, y ∈ w) (∧ₑ₂ hT) };
-  have hk : π (Un i j ∈ omega) { refine Un_nat_type i j (∧ₑ₁ hi) (∧ₑ₁ hj) };
+  have hk : π (Un i j ∈ nat) { refine Un_nat_type i j (∧ₑ₁ hi) (∧ₑ₁ hj) };
   have hxk : π (x ∈ Vfrom A (Un i j))
     { refine Vfrom_mono A A i (Un i j) (subset_refl A) (Un_upper1 i j) x hxi };
   have hyk : π (y ∈ Vfrom A (Un i j))
@@ -130,11 +130,11 @@ begin
     { refine ind_eq hVs2 (λ w, Pair x y ∈ w)
         (UnI2 (Pair x y) A (Pow (Vfrom A (succ (Un i j))))
           (PowI (Pair x y) (Vfrom A (succ (Un i j))) hpair_sub)) };
-  have hss : π (succ (succ (Un i j)) ∈ omega)
+  have hss : π (succ (succ (Un i j)) ∈ nat)
     { refine succ_in_omega (succ (Un i j)) (succ_in_omega (Un i j) hk) };
-  have hVsub : π (Vfrom A (succ (succ (Un i j))) ⊆ Vfrom A omega)
-    { refine Vfrom_mono A A (succ (succ (Un i j))) omega (subset_refl A)
-        (TranssetD omega (succ (succ (Un i j))) hTom hss) };
+  have hVsub : π (Vfrom A (succ (succ (Un i j))) ⊆ Vfrom A nat)
+    { refine Vfrom_mono A A (succ (succ (Un i j))) nat (subset_refl A)
+        (TranssetD nat (succ (succ (Un i j))) hTom hss) };
   refine ind_eq (univ_def A) (λ w, Pair x y ∈ w) (hVsub (Pair x y) hpair_mem)
 end;
 
@@ -143,7 +143,7 @@ private opaque symbol zero_in_univ (A : τ ι) : π (empty ∈ univ A) ≔
 begin
   assume A;
   refine ind_eq (univ_def A) (λ w, empty ∈ w)
-    (i_subset_Vfrom A omega empty zero_in_omega)
+    (i_subset_Vfrom A nat empty zero_in_omega)
 end;
 
 // port-internal helper (Univ.thy one_in_univ)
@@ -151,14 +151,14 @@ private opaque symbol one_in_univ (A : τ ι) : π (one ∈ univ A) ≔
 begin
   assume A;
   refine ind_eq (univ_def A) (λ w, one ∈ w)
-    (i_subset_Vfrom A omega one nat_1I)
+    (i_subset_Vfrom A nat one nat_1I)
 end;
 
 // port-internal helper (Univ.thy A_subset_univ)
 private opaque symbol A_subset_univ (A : τ ι) : π (A ⊆ univ A) ≔
 begin
   assume A x hx;
-  refine ind_eq (univ_def A) (λ w, x ∈ w) (A_subset_Vfrom A omega x hx)
+  refine ind_eq (univ_def A) (λ w, x ∈ w) (A_subset_Vfrom A nat x hx)
 end;
 
 // port-internal helper: the list operator's image lands in univ(A)
@@ -362,7 +362,7 @@ private opaque symbol list_case_Cons (c : τ ι) (h : τ ι → τ ι → τ ι)
   π (list_case c h (Cons a l) = h a l) ≔
 begin
   assume c h a l;
-  have hg : π (case_sum (λ _, c) (split h) (Inr (Pair a l)) = h a l)
+  have hg : π (case (λ _, c) (split h) (Inr (Pair a l)) = h a l)
     { rewrite case_Inr;
       rewrite split_def;
       rewrite fst_conv; rewrite snd_conv; reflexivity };
@@ -651,18 +651,18 @@ end;
 // length
 // ===========================================================================
 
-opaque symbol length_type (l A : τ ι) : π (l ∈ list A) → π (length l ∈ omega) ≔
+opaque symbol length_type (l A : τ ι) : π (l ∈ list A) → π (length l ∈ nat) ≔
 begin
   assume l A hl;
-  refine list_induct l A (λ w, length w ∈ omega) hl _ _
-  { refine ind_eq length_Nil (λ w, w ∈ omega) zero_in_omega }
+  refine list_induct l A (λ w, length w ∈ nat) hl _ _
+  { refine ind_eq length_Nil (λ w, w ∈ nat) zero_in_omega }
   { assume x y hx hy hIH;
-    refine ind_eq (length_Cons x y) (λ w, w ∈ omega)
+    refine ind_eq (length_Cons x y) (λ w, w ∈ nat)
       (succ_in_omega (length y) hIH) }
 end;
 
 opaque symbol lt_length_in_nat (x l A : τ ι) :
-  π (lt x (length l)) → π (l ∈ list A) → π (x ∈ omega) ≔
+  π (lt x (length l)) → π (l ∈ list A) → π (x ∈ nat) ≔
 begin
   assume x l A hlt hl;
   refine lt_nat_in_nat x (length l) hlt (length_type l A hl)
@@ -751,13 +751,13 @@ end;
 // list_add
 // ===========================================================================
 
-opaque symbol list_add_type (xs : τ ι) : π (xs ∈ list omega) → π (list_add xs ∈ omega) ≔
+opaque symbol list_add_type (xs : τ ι) : π (xs ∈ list nat) → π (list_add xs ∈ nat) ≔
 begin
   assume xs hxs;
-  refine list_induct xs omega (λ w, list_add w ∈ omega) hxs _ _
-  { refine ind_eq list_add_Nil (λ w, w ∈ omega) zero_in_omega }
+  refine list_induct xs nat (λ w, list_add w ∈ nat) hxs _ _
+  { refine ind_eq list_add_Nil (λ w, w ∈ nat) zero_in_omega }
   { assume x y hx hy hIH;
-    refine ind_eq (list_add_Cons x y) (λ w, w ∈ omega) (add_type x (list_add y)) }
+    refine ind_eq (list_add_Cons x y) (λ w, w ∈ nat) (add_type x (list_add y)) }
 end;
 
 // ===========================================================================
@@ -773,20 +773,20 @@ end;
 constant symbol take (n xs : τ ι) : τ ι;
 constant symbol take_def (n xs : τ ι) :
   π (take n xs =
-     fapply (list_rec (Lambda omega (λ _, Nil))
-       (λ a l r, Lambda omega (λ n2, nat_case Nil (λ m, Cons a (fapply r m)) n2)) xs) n);
+     fapply (list_rec (Lambda nat (λ _, Nil))
+       (λ a l r, Lambda nat (λ n2, nat_case Nil (λ m, Cons a (fapply r m)) n2)) xs) n);
 
 constant symbol nth (n xs : τ ι) : τ ι;
 constant symbol nth_def (n xs : τ ι) :
   π (nth n xs =
-     fapply (list_rec (Lambda omega (λ _, empty))
-       (λ a l r, Lambda omega (λ n2, nat_case a (λ m, fapply r m) n2)) xs) n);
+     fapply (list_rec (Lambda nat (λ _, empty))
+       (λ a l r, Lambda nat (λ n2, nat_case a (λ m, fapply r m) n2)) xs) n);
 
 constant symbol list_update (xs i v : τ ι) : τ ι;
 constant symbol list_update_def (xs i v : τ ι) :
   π (list_update xs i v =
-     fapply (list_rec (Lambda omega (λ _, Nil))
-       (λ u us vs, Lambda omega
+     fapply (list_rec (Lambda nat (λ _, Nil))
+       (λ u us vs, Lambda nat
          (λ n2, nat_case (Cons v us) (λ m, Cons u (fapply vs m)) n2)) xs) i);
 
 symbol filter (P : τ ι → Prop) (l : τ ι) : τ ι ≔
@@ -829,7 +829,7 @@ symbol list_repeat (a n : τ ι) : τ ι ≔ rec n Nil (λ n2 r, Cons a r);
 // (** drop **)
 // ===========================================================================
 
-opaque symbol drop_Nil (i : τ ι) : π (i ∈ omega) → π (drop i Nil = Nil) ≔
+opaque symbol drop_Nil (i : τ ι) : π (i ∈ nat) → π (drop i Nil = Nil) ≔
 begin
   assume i hi;
   refine nat_induct_ball (λ w, drop w Nil = Nil) _ _ i hi
@@ -841,7 +841,7 @@ begin
 end;
 
 opaque symbol drop_succ_Cons (i a l : τ ι) :
-  π (i ∈ omega) → π (drop (succ i) (Cons a l) = drop i l) ≔
+  π (i ∈ nat) → π (drop (succ i) (Cons a l) = drop i l) ≔
 begin
   assume i a l hi;
   refine nat_induct_ball (λ w, drop (succ w) (Cons a l) = drop w l) _ _ i hi
@@ -856,7 +856,7 @@ begin
 end;
 
 opaque symbol drop_type (i l A : τ ι) :
-  π (i ∈ omega) → π (l ∈ list A) → π (drop i l ∈ list A) ≔
+  π (i ∈ nat) → π (l ∈ list A) → π (drop i l ∈ list A) ≔
 begin
   assume i l A hi hl;
   refine nat_induct_ball (λ w, drop w l ∈ list A) _ _ i hi
@@ -1096,7 +1096,7 @@ begin
           { refine ind_eq (eq_sym length_Nil) (λ w, i2 ∈ w) hi2 };
         refine ⊥ₑ (not_mem_empty i2 hie) }
       { assume a y ha hy hIH i2 hi2;
-        have hly : π (length y ∈ omega) { refine length_type y A hy };
+        have hly : π (length y ∈ nat) { refine length_type y A hy };
         have hi2s : π (i2 ∈ succ (length y))
           { refine ind_eq (eq_sym (length_Cons a y)) (λ w, i2 ∈ w) hi2 };
         have hdisj : π (i2 = length y ∨ i2 ∈ length y)
@@ -1109,7 +1109,7 @@ begin
           rewrite heq;
           refine hzs }
         { assume hmem;
-          have hi2n : π (i2 ∈ omega)
+          have hi2n : π (i2 ∈ nat)
             { refine lt_nat_in_nat i2 (length y)
                 (ltI i2 (length y) hmem (nat_into_Ord (length y) hly)) hly };
           refine natE i2
@@ -1268,11 +1268,11 @@ end;
 // ===========================================================================
 
 opaque symbol list_add_app (xs ys : τ ι) :
-  π (xs ∈ list omega) → π (ys ∈ list omega) →
+  π (xs ∈ list nat) → π (ys ∈ list nat) →
   π (list_add (app xs ys) = add (list_add ys) (list_add xs)) ≔
 begin
   assume xs ys hxs hys;
-  refine list_induct xs omega
+  refine list_induct xs nat
     (λ w, list_add (app w ys) = add (list_add ys) (list_add w)) hxs _ _
   { simplify rule off;
     rewrite (app_Nil ys); rewrite list_add_Nil;
@@ -1286,16 +1286,16 @@ begin
 end;
 
 opaque symbol list_add_rev (l : τ ι) :
-  π (l ∈ list omega) → π (list_add (rev l) = list_add l) ≔
+  π (l ∈ list nat) → π (list_add (rev l) = list_add l) ≔
 begin
   assume l hl;
-  refine list_induct l omega (λ w, list_add (rev w) = list_add w) hl _ _
+  refine list_induct l nat (λ w, list_add (rev w) = list_add w) hl _ _
   { simplify rule off;
     rewrite rev_Nil; reflexivity }
   { assume x y hx hy hIH;
     rewrite (rev_Cons x y);
-    rewrite (list_add_app (rev y) (Cons x Nil) (rev_type y omega hy)
-      (list_consI x Nil omega hx (list_0I omega)));
+    rewrite (list_add_app (rev y) (Cons x Nil) (rev_type y nat hy)
+      (list_consI x Nil nat hx (list_0I nat)));
     rewrite hIH;
     rewrite (list_add_Cons x Nil);
     rewrite list_add_Nil;
@@ -1305,16 +1305,16 @@ begin
 end;
 
 opaque symbol list_add_flat (ls : τ ι) :
-  π (ls ∈ list (list omega)) → π (list_add (flat ls) = list_add (map list_add ls)) ≔
+  π (ls ∈ list (list nat)) → π (list_add (flat ls) = list_add (map list_add ls)) ≔
 begin
   assume ls hls;
-  refine list_induct ls (list omega)
+  refine list_induct ls (list nat)
     (λ w, list_add (flat w) = list_add (map list_add w)) hls _ _
   { simplify rule off;
     rewrite flat_Nil; rewrite (map_Nil list_add); reflexivity }
   { assume x y hx hy hIH;
     rewrite (flat_Cons x y);
-    rewrite (list_add_app x (flat y) hx (flat_type y omega hy));
+    rewrite (list_add_app x (flat y) hx (flat_type y nat hy));
     rewrite hIH;
     rewrite (map_Cons list_add x y);
     rewrite (list_add_Cons (list_add x) (map list_add y));
@@ -1344,10 +1344,10 @@ opaque symbol list_complete_induct_lemma (A : τ ι) (P : τ ι → Prop)
   (ih : Π (l : τ ι), π (l ∈ list A) →
         π (Ball (list A) (λ l', lt (length l') (length l) ⇒ P l')) → π (P l))
   (n l : τ ι) :
-  π (n ∈ omega) → π (l ∈ list A) → π (lt (length l) n) → π (P l) ≔
+  π (n ∈ nat) → π (l ∈ list A) → π (lt (length l) n) → π (P l) ≔
 begin
   assume A P ih n l hn hl hlt;
-  have hmain : π (Ball omega (λ w, Ball (list A) (λ l2, lt (length l2) w ⇒ P l2)))
+  have hmain : π (Ball nat (λ w, Ball (list A) (λ l2, lt (length l2) w ⇒ P l2)))
     { refine nat_induct_ball (λ w, Ball (list A) (λ l2, lt (length l2) w ⇒ P l2)) _ _
       { assume l2 hl2 hlt2;
         refine ⊥ₑ (not_lt0 (length l2) hlt2) }
@@ -1375,7 +1375,7 @@ end;
 // Min theorems are also true for i, j ordinals
 // ===========================================================================
 
-opaque symbol min_sym (i j : τ ι) : π (i ∈ omega) → π (j ∈ omega) → π (min i j = min j i) ≔
+opaque symbol min_sym (i j : τ ι) : π (i ∈ nat) → π (j ∈ nat) → π (min i j = min j i) ≔
 begin
   assume i j hi hj;
   have hOi : π (Ord i) { refine nat_into_Ord i hi };
@@ -1401,7 +1401,7 @@ begin
       reflexivity } }
 end;
 
-opaque symbol min_type (i j : τ ι) : π (i ∈ omega) → π (j ∈ omega) → π (min i j ∈ omega) ≔
+opaque symbol min_type (i j : τ ι) : π (i ∈ nat) → π (j ∈ nat) → π (min i j ∈ nat) ≔
 begin
   assume i j hi hj;
   rewrite min_def;
@@ -1410,7 +1410,7 @@ begin
   { assume h; rewrite (if_not_P (le i j) i j h); refine hj }
 end;
 
-opaque symbol min_0 (i : τ ι) : π (i ∈ omega) → π (min empty i = empty) ≔
+opaque symbol min_0 (i : τ ι) : π (i ∈ nat) → π (min empty i = empty) ≔
 begin
   assume i hi;
   rewrite min_def;
@@ -1418,7 +1418,7 @@ begin
   reflexivity
 end;
 
-opaque symbol min_02 (i : τ ι) : π (i ∈ omega) → π (min i empty = empty) ≔
+opaque symbol min_02 (i : τ ι) : π (i ∈ nat) → π (min i empty = empty) ≔
 begin
   assume i hi;
   rewrite min_def;
@@ -1428,7 +1428,7 @@ begin
 end;
 
 opaque symbol lt_min_iff (i j k : τ ι) :
-  π (i ∈ omega) → π (j ∈ omega) → π (k ∈ omega) →
+  π (i ∈ nat) → π (j ∈ nat) → π (k ∈ nat) →
   π (lt i (min j k) ⇔ (lt i j ∧ lt i k)) ≔
 begin
   assume i j k hi hj hk;
@@ -1453,7 +1453,7 @@ begin
 end;
 
 opaque symbol min_succ_succ (i j : τ ι) :
-  π (i ∈ omega) → π (j ∈ omega) → π (min (succ i) (succ j) = succ (min i j)) ≔
+  π (i ∈ nat) → π (j ∈ nat) → π (min (succ i) (succ j) = succ (min i j)) ≔
 begin
   assume i j hi hj;
   have hOj : π (Ord j) { refine nat_into_Ord j hj };
@@ -2172,10 +2172,10 @@ end;
 // (** more theorems about drop **)
 
 opaque symbol length_drop (n A xs : τ ι) :
-  π (n ∈ omega) → π (xs ∈ list A) → π (length (drop n xs) = diff (length xs) n) ≔
+  π (n ∈ nat) → π (xs ∈ list A) → π (length (drop n xs) = diff (length xs) n) ≔
 begin
   assume n A xs hn hxs;
-  have hmain : π (Ball omega (λ w, Ball (list A)
+  have hmain : π (Ball nat (λ w, Ball (list A)
       (λ xs2, length (drop w xs2) = diff (length xs2) w)))
     { refine nat_induct_ball (λ w, Ball (list A)
         (λ xs2, length (drop w xs2) = diff (length xs2) w)) _ _
@@ -2203,10 +2203,10 @@ begin
 end;
 
 opaque symbol drop_all (n A xs : τ ι) :
-  π (n ∈ omega) → π (xs ∈ list A) → π (le (length xs) n) → π (drop n xs = Nil) ≔
+  π (n ∈ nat) → π (xs ∈ list A) → π (le (length xs) n) → π (drop n xs = Nil) ≔
 begin
   assume n A xs hn hxs hle;
-  have hmain : π (Ball omega (λ w, Ball (list A)
+  have hmain : π (Ball nat (λ w, Ball (list A)
       (λ xs2, le (length xs2) w ⇒ drop w xs2 = Nil)))
     { refine nat_induct_ball (λ w, Ball (list A)
         (λ xs2, le (length xs2) w ⇒ drop w xs2 = Nil)) _ _
@@ -2232,11 +2232,11 @@ begin
 end;
 
 opaque symbol drop_append (n A xs ys : τ ι) :
-  π (n ∈ omega) → π (xs ∈ list A) →
+  π (n ∈ nat) → π (xs ∈ list A) →
   π (drop n (app xs ys) = app (drop n xs) (drop (diff n (length xs)) ys)) ≔
 begin
   assume n A xs ys hn hxs;
-  have hmain : π (Ball omega (λ w, Ball (list A)
+  have hmain : π (Ball nat (λ w, Ball (list A)
       (λ xs2, drop w (app xs2 ys) = app (drop w xs2) (drop (diff w (length xs2)) ys))))
     { refine nat_induct_ball (λ w, Ball (list A)
         (λ xs2, drop w (app xs2 ys) = app (drop w xs2) (drop (diff w (length xs2)) ys))) _ _
@@ -2271,14 +2271,14 @@ begin
 end;
 
 opaque symbol drop_drop (m A : τ ι) :
-  π (m ∈ omega) →
-  π (Ball (list A) (λ xs, Ball omega (λ n, drop n (drop m xs) = drop (add n m) xs))) ≔
+  π (m ∈ nat) →
+  π (Ball (list A) (λ xs, Ball nat (λ n, drop n (drop m xs) = drop (add n m) xs))) ≔
 begin
   assume m A hm;
-  have hmain : π (Ball omega (λ w, Ball (list A)
-      (λ xs, Ball omega (λ n, drop n (drop w xs) = drop (add n w) xs))))
+  have hmain : π (Ball nat (λ w, Ball (list A)
+      (λ xs, Ball nat (λ n, drop n (drop w xs) = drop (add n w) xs))))
     { refine nat_induct_ball (λ w, Ball (list A)
-        (λ xs, Ball omega (λ n, drop n (drop w xs) = drop (add n w) xs))) _ _
+        (λ xs, Ball nat (λ n, drop n (drop w xs) = drop (add n w) xs))) _ _
       { assume xs hxs n hn;
         rewrite (drop_0 xs);
         rewrite (add_0_right n hn);
@@ -2309,32 +2309,32 @@ end;
 
 // port-internal helpers — take's defining equations, unfolded from take_def
 // via the list_rec equations + beta + nat_case equations.
-private opaque symbol take_Nil_h (n : τ ι) : π (n ∈ omega) → π (take n Nil = Nil) ≔
+private opaque symbol take_Nil_h (n : τ ι) : π (n ∈ nat) → π (take n Nil = Nil) ≔
 begin
   assume n hn;
   rewrite (take_def n Nil);
-  rewrite (list_rec_Nil (Lambda omega (λ _, Nil))
-    (λ a l r, Lambda omega (λ n2, nat_case Nil (λ m, Cons a (fapply r m)) n2)));
-  refine beta omega (λ _, Nil) n hn
+  rewrite (list_rec_Nil (Lambda nat (λ _, Nil))
+    (λ a l r, Lambda nat (λ n2, nat_case Nil (λ m, Cons a (fapply r m)) n2)));
+  refine beta nat (λ _, Nil) n hn
 end;
 
 private opaque symbol take_Cons_h (n a l : τ ι) :
-  π (n ∈ omega) →
+  π (n ∈ nat) →
   π (take n (Cons a l) =
      nat_case Nil
-       (λ m, Cons a (fapply (list_rec (Lambda omega (λ _, Nil))
-         (λ a2 l2 r, Lambda omega (λ n2, nat_case Nil (λ m2, Cons a2 (fapply r m2)) n2))
+       (λ m, Cons a (fapply (list_rec (Lambda nat (λ _, Nil))
+         (λ a2 l2 r, Lambda nat (λ n2, nat_case Nil (λ m2, Cons a2 (fapply r m2)) n2))
          l) m)) n) ≔
 begin
   assume n a l hn;
   rewrite (take_def n (Cons a l));
-  rewrite (list_rec_Cons (Lambda omega (λ _, Nil))
-    (λ a2 l2 r, Lambda omega (λ n2, nat_case Nil (λ m2, Cons a2 (fapply r m2)) n2)) a l);
+  rewrite (list_rec_Cons (Lambda nat (λ _, Nil))
+    (λ a2 l2 r, Lambda nat (λ n2, nat_case Nil (λ m2, Cons a2 (fapply r m2)) n2)) a l);
   simplify rule off;
-  refine beta omega
+  refine beta nat
     (λ n2, nat_case Nil
-      (λ m2, Cons a (fapply (list_rec (Lambda omega (λ _, Nil))
-        (λ a3 l3 r, Lambda omega (λ n3, nat_case Nil (λ m3, Cons a3 (fapply r m3)) n3))
+      (λ m2, Cons a (fapply (list_rec (Lambda nat (λ _, Nil))
+        (λ a3 l3 r, Lambda nat (λ n3, nat_case Nil (λ m3, Cons a3 (fapply r m3)) n3))
         l) m2)) n2) n hn
 end;
 
@@ -2351,19 +2351,19 @@ begin
     rewrite (∧ₑ₁ hl);
     rewrite (take_Cons_h empty a l zero_in_omega);
     refine nat_case_0 Nil
-      (λ m, Cons a (fapply (list_rec (Lambda omega (λ _, Nil))
-        (λ a2 l2 r, Lambda omega (λ n2, nat_case Nil (λ m2, Cons a2 (fapply r m2)) n2))
+      (λ m, Cons a (fapply (list_rec (Lambda nat (λ _, Nil))
+        (λ a2 l2 r, Lambda nat (λ n2, nat_case Nil (λ m2, Cons a2 (fapply r m2)) n2))
         l) m)) }
 end;
 
 opaque symbol take_succ_Cons (n a xs : τ ι) :
-  π (n ∈ omega) → π (take (succ n) (Cons a xs) = Cons a (take n xs)) ≔
+  π (n ∈ nat) → π (take (succ n) (Cons a xs) = Cons a (take n xs)) ≔
 begin
   assume n a xs hn;
   rewrite (take_Cons_h (succ n) a xs (succ_in_omega n hn));
   rewrite (nat_case_succ Nil
-    (λ m, Cons a (fapply (list_rec (Lambda omega (λ _, Nil))
-      (λ a2 l2 r, Lambda omega (λ n2, nat_case Nil (λ m2, Cons a2 (fapply r m2)) n2))
+    (λ m, Cons a (fapply (list_rec (Lambda nat (λ _, Nil))
+      (λ a2 l2 r, Lambda nat (λ n2, nat_case Nil (λ m2, Cons a2 (fapply r m2)) n2))
       xs) m)) n);
   simplify rule off;
   rewrite left (take_def n xs);
@@ -2371,17 +2371,17 @@ begin
 end;
 
 // Needed for proving take_all
-opaque symbol take_Nil (n : τ ι) : π (n ∈ omega) → π (take n Nil = Nil) ≔
+opaque symbol take_Nil (n : τ ι) : π (n ∈ nat) → π (take n Nil = Nil) ≔
 begin
   assume n hn;
   refine take_Nil_h n hn
 end;
 
 opaque symbol take_all (n A xs : τ ι) :
-  π (n ∈ omega) → π (xs ∈ list A) → π (le (length xs) n) → π (take n xs = xs) ≔
+  π (n ∈ nat) → π (xs ∈ list A) → π (le (length xs) n) → π (take n xs = xs) ≔
 begin
   assume n A xs hn hxs hle;
-  have hmain : π (Ball omega (λ w, Ball (list A)
+  have hmain : π (Ball nat (λ w, Ball (list A)
       (λ xs2, le (length xs2) w ⇒ take w xs2 = xs2)))
     { refine nat_induct_ball (λ w, Ball (list A)
         (λ xs2, le (length xs2) w ⇒ take w xs2 = xs2)) _ _
@@ -2409,11 +2409,11 @@ begin
 end;
 
 opaque symbol take_type (xs A n : τ ι) :
-  π (xs ∈ list A) → π (n ∈ omega) → π (take n xs ∈ list A) ≔
+  π (xs ∈ list A) → π (n ∈ nat) → π (take n xs ∈ list A) ≔
 begin
   assume xs A n hxs hn;
-  have hmain : π (Ball omega (λ n2, take n2 xs ∈ list A))
-    { refine list_induct xs A (λ w, Ball omega (λ n2, take n2 w ∈ list A)) hxs _ _
+  have hmain : π (Ball nat (λ n2, take n2 xs ∈ list A))
+    { refine list_induct xs A (λ w, Ball nat (λ n2, take n2 w ∈ list A)) hxs _ _
       { assume n2 hn2;
         refine ind_eq (take_Nil_h n2 hn2) (λ w, w ∈ list A) (list_0I A) }
       { assume x y hx hy hIH n2 hn2;
@@ -2430,13 +2430,13 @@ begin
 end;
 
 opaque symbol take_append (xs A ys n : τ ι) :
-  π (xs ∈ list A) → π (ys ∈ list A) → π (n ∈ omega) →
+  π (xs ∈ list A) → π (ys ∈ list A) → π (n ∈ nat) →
   π (take n (app xs ys) = app (take n xs) (take (diff n (length xs)) ys)) ≔
 begin
   assume xs A ys n hxs hys hn;
-  have hmain : π (Ball omega
+  have hmain : π (Ball nat
       (λ n2, take n2 (app xs ys) = app (take n2 xs) (take (diff n2 (length xs)) ys)))
-    { refine list_induct xs A (λ w, Ball omega
+    { refine list_induct xs A (λ w, Ball nat
         (λ n2, take n2 (app w ys) = app (take n2 w) (take (diff n2 (length w)) ys)))
         hxs _ _
       { assume n2 hn2;
@@ -2474,13 +2474,13 @@ begin
 end;
 
 opaque symbol take_take (m A xs n : τ ι) :
-  π (m ∈ omega) → π (xs ∈ list A) → π (n ∈ omega) →
+  π (m ∈ nat) → π (xs ∈ list A) → π (n ∈ nat) →
   π (take n (take m xs) = take (min n m) xs) ≔
 begin
   assume m A xs n hm hxs hn;
-  have hmain : π (Ball omega (λ w, Ball (list A) (λ xs2, Ball omega
+  have hmain : π (Ball nat (λ w, Ball (list A) (λ xs2, Ball nat
       (λ n2, take n2 (take w xs2) = take (min n2 w) xs2))))
-    { refine nat_induct_ball (λ w, Ball (list A) (λ xs2, Ball omega
+    { refine nat_induct_ball (λ w, Ball (list A) (λ xs2, Ball nat
         (λ n2, take n2 (take w xs2) = take (min n2 w) xs2))) _ _
       { assume xs2 hxs2 n2 hn2;
         rewrite (take_0 xs2 A hxs2);
@@ -2544,22 +2544,22 @@ end;
 
 // port-internal helper — nth's Cons equation, unfolded from nth_def
 private opaque symbol nth_Cons_h (n a l : τ ι) :
-  π (n ∈ omega) →
+  π (n ∈ nat) →
   π (nth n (Cons a l) =
      nat_case a
-       (λ m, fapply (list_rec (Lambda omega (λ _, empty))
-         (λ a2 l2 r, Lambda omega (λ n2, nat_case a2 (λ m2, fapply r m2) n2))
+       (λ m, fapply (list_rec (Lambda nat (λ _, empty))
+         (λ a2 l2 r, Lambda nat (λ n2, nat_case a2 (λ m2, fapply r m2) n2))
          l) m) n) ≔
 begin
   assume n a l hn;
   rewrite (nth_def n (Cons a l));
-  rewrite (list_rec_Cons (Lambda omega (λ _, empty))
-    (λ a2 l2 r, Lambda omega (λ n2, nat_case a2 (λ m2, fapply r m2) n2)) a l);
+  rewrite (list_rec_Cons (Lambda nat (λ _, empty))
+    (λ a2 l2 r, Lambda nat (λ n2, nat_case a2 (λ m2, fapply r m2) n2)) a l);
   simplify rule off;
-  refine beta omega
+  refine beta nat
     (λ n2, nat_case a
-      (λ m2, fapply (list_rec (Lambda omega (λ _, empty))
-        (λ a3 l3 r, Lambda omega (λ n3, nat_case a3 (λ m3, fapply r m3) n3))
+      (λ m2, fapply (list_rec (Lambda nat (λ _, empty))
+        (λ a3 l3 r, Lambda nat (λ n3, nat_case a3 (λ m3, fapply r m3) n3))
         l) m2) n2) n hn
 end;
 
@@ -2568,19 +2568,19 @@ begin
   assume a l;
   rewrite (nth_Cons_h empty a l zero_in_omega);
   refine nat_case_0 a
-    (λ m, fapply (list_rec (Lambda omega (λ _, empty))
-      (λ a2 l2 r, Lambda omega (λ n2, nat_case a2 (λ m2, fapply r m2) n2))
+    (λ m, fapply (list_rec (Lambda nat (λ _, empty))
+      (λ a2 l2 r, Lambda nat (λ n2, nat_case a2 (λ m2, fapply r m2) n2))
       l) m)
 end;
 
 opaque symbol nth_Cons (n a l : τ ι) :
-  π (n ∈ omega) → π (nth (succ n) (Cons a l) = nth n l) ≔
+  π (n ∈ nat) → π (nth (succ n) (Cons a l) = nth n l) ≔
 begin
   assume n a l hn;
   rewrite (nth_Cons_h (succ n) a l (succ_in_omega n hn));
   rewrite (nat_case_succ a
-    (λ m, fapply (list_rec (Lambda omega (λ _, empty))
-      (λ a2 l2 r, Lambda omega (λ n2, nat_case a2 (λ m2, fapply r m2) n2))
+    (λ m, fapply (list_rec (Lambda nat (λ _, empty))
+      (λ a2 l2 r, Lambda nat (λ n2, nat_case a2 (λ m2, fapply r m2) n2))
       l) m) n);
   simplify rule off;
   rewrite left (nth_def n l);
@@ -2591,11 +2591,11 @@ opaque symbol nth_empty (n : τ ι) : π (nth n Nil = empty) ≔
 begin
   assume n;
   rewrite (nth_def n Nil);
-  rewrite (list_rec_Nil (Lambda omega (λ _, empty))
-    (λ a2 l2 r, Lambda omega (λ n2, nat_case a2 (λ m2, fapply r m2) n2)));
-  refine ∨ₑ (em (n ∈ omega)) _ _
-  { assume hn; refine beta omega (λ _, empty) n hn }
-  { assume hn; refine fapply_Lambda_out omega (λ _, empty) n hn }
+  rewrite (list_rec_Nil (Lambda nat (λ _, empty))
+    (λ a2 l2 r, Lambda nat (λ n2, nat_case a2 (λ m2, fapply r m2) n2)));
+  refine ∨ₑ (em (n ∈ nat)) _ _
+  { assume hn; refine beta nat (λ _, empty) n hn }
+  { assume hn; refine fapply_Lambda_out nat (λ _, empty) n hn }
 end;
 
 opaque symbol nth_type (xs A n : τ ι) :
@@ -2609,7 +2609,7 @@ begin
         refine ⊥ₑ (not_lt0 n2
           (ind_eq (eq_sym length_Nil) (λ w, lt n2 w) hlt2)) }
       { assume x y hx hy hIH n2 hlt2;
-        have hn2 : π (n2 ∈ omega)
+        have hn2 : π (n2 ∈ nat)
           { refine lt_nat_in_nat n2 (length (Cons x y)) hlt2
               (length_type (Cons x y) A (list_consI x y A hx hy)) };
         refine natE n2 (nth n2 (Cons x y) ∈ A) hn2 _ _
@@ -2627,12 +2627,12 @@ begin
 end;
 
 opaque symbol nth_eq_0 (xs A n : τ ι) :
-  π (xs ∈ list A) → π (n ∈ omega) → π (le (length xs) n) → π (nth n xs = empty) ≔
+  π (xs ∈ list A) → π (n ∈ nat) → π (le (length xs) n) → π (nth n xs = empty) ≔
 begin
   assume xs A n hxs hn hle;
-  have hmain : π (Ball omega (λ n2, le (length xs) n2 ⇒ nth n2 xs = empty))
+  have hmain : π (Ball nat (λ n2, le (length xs) n2 ⇒ nth n2 xs = empty))
     { refine list_induct xs A
-        (λ w, Ball omega (λ n2, le (length w) n2 ⇒ nth n2 w = empty)) hxs _ _
+        (λ w, Ball nat (λ n2, le (length w) n2 ⇒ nth n2 w = empty)) hxs _ _
       { assume n2 hn2 hle2;
         refine nth_empty n2 }
       { assume x y hx hy hIH n2 hn2 hle2;
@@ -2655,14 +2655,14 @@ begin
 end;
 
 opaque symbol nth_append (xs A ys n : τ ι) :
-  π (xs ∈ list A) → π (n ∈ omega) →
+  π (xs ∈ list A) → π (n ∈ nat) →
   π (nth n (app xs ys) = If (lt n (length xs)) (nth n xs) (nth (diff n (length xs)) ys)) ≔
 begin
   assume xs A ys n hxs hn;
-  have hmain : π (Ball omega (λ n2,
+  have hmain : π (Ball nat (λ n2,
       nth n2 (app xs ys)
       = If (lt n2 (length xs)) (nth n2 xs) (nth (diff n2 (length xs)) ys)))
-    { refine list_induct xs A (λ w, Ball omega (λ n2,
+    { refine list_induct xs A (λ w, Ball nat (λ n2,
         nth n2 (app w ys)
         = If (lt n2 (length w)) (nth n2 w) (nth (diff n2 (length w)) ys))) hxs _ _
       { assume n2 hn2;
@@ -2715,20 +2715,20 @@ end;
 
 opaque symbol set_of_list_conv_nth (xs A : τ ι) :
   π (xs ∈ list A) →
-  π (set_of_list xs = Collect A (λ x, Bex omega (λ i, lt i (length xs) ∧ x = nth i xs))) ≔
+  π (set_of_list xs = Collect A (λ x, Bex nat (λ i, lt i (length xs) ∧ x = nth i xs))) ≔
 begin
   assume xs A hxs;
   refine list_induct xs A
-    (λ w, set_of_list w = Collect A (λ x, Bex omega (λ i, lt i (length w) ∧ x = nth i w)))
+    (λ w, set_of_list w = Collect A (λ x, Bex nat (λ i, lt i (length w) ∧ x = nth i w)))
     hxs _ _
   { simplify rule off;
     rewrite set_of_list_Nil;
     refine eq_sym (equals0I
-      (Collect A (λ x, Bex omega (λ i, lt i (length Nil) ∧ x = nth i Nil))) _);
+      (Collect A (λ x, Bex nat (λ i, lt i (length Nil) ∧ x = nth i Nil))) _);
     assume y hy;
-    have hbex : π (Bex omega (λ i, lt i (length Nil) ∧ y = nth i Nil))
-      { refine CollectD2 y A (λ x, Bex omega (λ i, lt i (length Nil) ∧ x = nth i Nil)) hy };
-    refine bexE omega (λ i, lt i (length Nil) ∧ y = nth i Nil) ⊥ hbex _;
+    have hbex : π (Bex nat (λ i, lt i (length Nil) ∧ y = nth i Nil))
+      { refine CollectD2 y A (λ x, Bex nat (λ i, lt i (length Nil) ∧ x = nth i Nil)) hy };
+    refine bexE nat (λ i, lt i (length Nil) ∧ y = nth i Nil) ⊥ hbex _;
     assume i hi hconj;
     refine not_lt0 i (ind_eq (eq_sym length_Nil) (λ z, lt i z) (∧ₑ₁ hconj)) }
   { assume a l ha hl hIH;
@@ -2736,42 +2736,42 @@ begin
     rewrite (length_Cons a l);
     have hOll : π (Ord (length l)) { refine nat_into_Ord (length l) (length_type l A hl) };
     refine equality_iffI (cons a (set_of_list l))
-      (Collect A (λ x, Bex omega (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l)))) _;
+      (Collect A (λ x, Bex nat (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l)))) _;
     assume x;
     refine ∧ᵢ _ _
     { assume hxc;
       refine ∨ₑ (∧ₑ₁ (cons_iff x a (set_of_list l)) hxc) _ _
       { assume hxa;
         refine CollectI x A
-          (λ x, Bex omega (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l)))
+          (λ x, Bex nat (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l)))
           (ind_eq hxa (λ z, z ∈ A) ha) _;
-        refine bexI omega (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l)) empty
+        refine bexI nat (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l)) empty
           (∧ᵢ (Ord_0_le (length l) hOll) (ind_eq (nth_0 a l) (λ z, x = z) hxa))
           zero_in_omega }
       { assume hxl;
-        have hxC : π (x ∈ Collect A (λ x, Bex omega (λ i, lt i (length l) ∧ x = nth i l)))
+        have hxC : π (x ∈ Collect A (λ x, Bex nat (λ i, lt i (length l) ∧ x = nth i l)))
           { refine ind_eq (eq_sym hIH) (λ z, x ∈ z) hxl };
         have hxA : π (x ∈ A)
-          { refine CollectD1 x A (λ x, Bex omega (λ i, lt i (length l) ∧ x = nth i l)) hxC };
-        have hxB : π (Bex omega (λ i, lt i (length l) ∧ x = nth i l))
-          { refine CollectD2 x A (λ x, Bex omega (λ i, lt i (length l) ∧ x = nth i l)) hxC };
+          { refine CollectD1 x A (λ x, Bex nat (λ i, lt i (length l) ∧ x = nth i l)) hxC };
+        have hxB : π (Bex nat (λ i, lt i (length l) ∧ x = nth i l))
+          { refine CollectD2 x A (λ x, Bex nat (λ i, lt i (length l) ∧ x = nth i l)) hxC };
         refine CollectI x A
-          (λ x, Bex omega (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l))) hxA _;
-        refine bexE omega (λ i, lt i (length l) ∧ x = nth i l)
-          (Bex omega (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l))) hxB _;
+          (λ x, Bex nat (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l))) hxA _;
+        refine bexE nat (λ i, lt i (length l) ∧ x = nth i l)
+          (Bex nat (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l))) hxB _;
         assume i hi hconj;
-        refine bexI omega (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l)) (succ i)
+        refine bexI nat (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l)) (succ i)
           (∧ᵢ (succ_lt_mono i (length l) (∧ₑ₁ hconj))
               (ind_eq (nth_Cons i a l hi) (λ z, x = z) (∧ₑ₂ hconj)))
           (succ_in_omega i hi) } }
     { assume hxR;
       have hxA : π (x ∈ A)
         { refine CollectD1 x A
-            (λ x, Bex omega (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l))) hxR };
-      have hxB : π (Bex omega (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l)))
+            (λ x, Bex nat (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l))) hxR };
+      have hxB : π (Bex nat (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l)))
         { refine CollectD2 x A
-            (λ x, Bex omega (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l))) hxR };
-      refine bexE omega (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l))
+            (λ x, Bex nat (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l))) hxR };
+      refine bexE nat (λ i, lt i (succ (length l)) ∧ x = nth i (Cons a l))
         (x ∈ cons a (set_of_list l)) hxB _;
       assume i hi hconj;
       refine natE i (x ∈ cons a (set_of_list l)) hi _ _
@@ -2791,8 +2791,8 @@ begin
               (ind_eq (eq_sym hij) (λ z, lt z (succ (length l))) (∧ₑ₁ hconj)) };
         have hxsl : π (x ∈ set_of_list l)
           { refine ind_eq hIH (λ z, x ∈ z)
-              (CollectI x A (λ x, Bex omega (λ i, lt i (length l) ∧ x = nth i l)) hxA
-                (bexI omega (λ i, lt i (length l) ∧ x = nth i l) j
+              (CollectI x A (λ x, Bex nat (λ i, lt i (length l) ∧ x = nth i l)) hxA
+                (bexI nat (λ i, lt i (length l) ∧ x = nth i l) j
                   (∧ᵢ hltj hxnth) hj)) };
         refine ∧ₑ₂ (cons_iff x a (set_of_list l)) (∨ᵢ₂ hxsl) } } }
 end;
@@ -2802,19 +2802,19 @@ end;
 // ===========================================================================
 
 opaque symbol nth_take_lemma (k A xs ys : τ ι) :
-  π (k ∈ omega) → π (xs ∈ list A) → π (ys ∈ list A) →
+  π (k ∈ nat) → π (xs ∈ list A) → π (ys ∈ list A) →
   π (le k (length xs)) → π (le k (length ys)) →
-  π (Ball omega (λ i, lt i k ⇒ nth i xs = nth i ys)) →
+  π (Ball nat (λ i, lt i k ⇒ nth i xs = nth i ys)) →
   π (take k xs = take k ys) ≔
 begin
   assume k A xs ys hk hxs hys hlex hley hnth;
-  have hmain : π (Ball omega (λ w, Ball (list A) (λ xs2, Ball (list A) (λ ys2,
+  have hmain : π (Ball nat (λ w, Ball (list A) (λ xs2, Ball (list A) (λ ys2,
       le w (length xs2) ⇒ le w (length ys2) ⇒
-      Ball omega (λ i, lt i w ⇒ nth i xs2 = nth i ys2) ⇒
+      Ball nat (λ i, lt i w ⇒ nth i xs2 = nth i ys2) ⇒
       take w xs2 = take w ys2))))
     { refine nat_induct_ball (λ w, Ball (list A) (λ xs2, Ball (list A) (λ ys2,
         le w (length xs2) ⇒ le w (length ys2) ⇒
-        Ball omega (λ i, lt i w ⇒ nth i xs2 = nth i ys2) ⇒
+        Ball nat (λ i, lt i w ⇒ nth i xs2 = nth i ys2) ⇒
         take w xs2 = take w ys2))) _ _
       { assume xs2 hxs2 ys2 hys2 hle1 hle2 hn;
         rewrite (take_0 xs2 A hxs2);
@@ -2848,7 +2848,7 @@ begin
               { refine succ_leE w (succ (length m))
                   (ind_eq (eq_sym (length_Cons b m)) (λ z, le (succ w) z)
                     (ind_eq (eq_sym (∧ₑ₁ hym)) (λ z, le (succ w) (length z)) hley2)) };
-            have hnthlm : π (Ball omega (λ i, lt i w ⇒ nth i l = nth i m))
+            have hnthlm : π (Ball nat (λ i, lt i w ⇒ nth i l = nth i m))
               { assume i hi hlt;
                 rewrite left (nth_Cons i a l hi);
                 rewrite left (nth_Cons i b m hi);
@@ -2875,12 +2875,12 @@ end;
 
 opaque symbol nth_equalityI (xs A ys : τ ι) :
   π (xs ∈ list A) → π (ys ∈ list A) → π (length xs = length ys) →
-  π (Ball omega (λ i, lt i (length xs) ⇒ nth i xs = nth i ys)) →
+  π (Ball nat (λ i, lt i (length xs) ⇒ nth i xs = nth i ys)) →
   π (xs = ys) ≔
 begin
   assume xs A ys hxs hys hlen hnth;
-  have hlnx : π (length xs ∈ omega) { refine length_type xs A hxs };
-  have hlny : π (length ys ∈ omega) { refine length_type ys A hys };
+  have hlnx : π (length xs ∈ nat) { refine length_type xs A hxs };
+  have hlny : π (length ys ∈ nat) { refine length_type ys A hys };
   have hOx : π (Ord (length xs)) { refine nat_into_Ord (length xs) hlnx };
   have hOy : π (Ord (length ys)) { refine nat_into_Ord (length ys) hlny };
   have hlexx : π (le (length xs) (length xs)) { refine le_refl (length xs) hOx };
@@ -2902,12 +2902,12 @@ end;
 // The famous take-lemma
 opaque symbol take_equalityI (xs A ys : τ ι) :
   π (xs ∈ list A) → π (ys ∈ list A) →
-  π (Ball omega (λ i, take i xs = take i ys)) →
+  π (Ball nat (λ i, take i xs = take i ys)) →
   π (xs = ys) ≔
 begin
   assume xs A ys hxs hys htake;
-  have hlnx : π (length xs ∈ omega) { refine length_type xs A hxs };
-  have hlny : π (length ys ∈ omega) { refine length_type ys A hys };
+  have hlnx : π (length xs ∈ nat) { refine length_type xs A hxs };
+  have hlny : π (length ys ∈ nat) { refine length_type ys A hys };
   have hOx : π (Ord (length xs)) { refine nat_into_Ord (length xs) hlnx };
   have hOy : π (Ord (length ys)) { refine nat_into_Ord (length ys) hlny };
   refine ∨ₑ (em (le (length xs) (length ys))) _ _
@@ -2940,11 +2940,11 @@ begin
 end;
 
 opaque symbol nth_drop (n i A xs : τ ι) :
-  π (n ∈ omega) → π (i ∈ omega) → π (xs ∈ list A) →
+  π (n ∈ nat) → π (i ∈ nat) → π (xs ∈ list A) →
   π (nth i (drop n xs) = nth (add n i) xs) ≔
 begin
   assume n i A xs hn hi hxs;
-  have hmain : π (Ball omega (λ w, Ball (list A)
+  have hmain : π (Ball nat (λ w, Ball (list A)
       (λ xs2, nth i (drop w xs2) = nth (add w i) xs2)))
     { refine nat_induct_ball (λ w, Ball (list A)
         (λ xs2, nth i (drop w xs2) = nth (add w i) xs2)) _ _
@@ -2982,7 +2982,7 @@ begin
       { assume i2 hlt2;
         refine ⊥ₑ (not_lt0 i2 (ind_eq (eq_sym length_Nil) (λ w, lt i2 w) hlt2)) }
       { assume x y hx hy hIH i2 hlt2;
-        have hi2 : π (i2 ∈ omega)
+        have hi2 : π (i2 ∈ nat)
           { refine lt_nat_in_nat i2 (length (Cons x y)) hlt2
               (length_type (Cons x y) A (list_consI x y A hx hy)) };
         refine natE i2
@@ -3011,13 +3011,13 @@ begin
 end;
 
 opaque symbol take_add (xs A j i : τ ι) :
-  π (xs ∈ list A) → π (j ∈ omega) → π (i ∈ omega) →
+  π (xs ∈ list A) → π (j ∈ nat) → π (i ∈ nat) →
   π (take (add i j) xs = app (take i xs) (take j (drop i xs))) ≔
 begin
   assume xs A j i hxs hj hi;
-  have hmain : π (Ball omega (λ i2,
+  have hmain : π (Ball nat (λ i2,
       take (add i2 j) xs = app (take i2 xs) (take j (drop i2 xs))))
-    { refine list_induct xs A (λ w, Ball omega (λ i2,
+    { refine list_induct xs A (λ w, Ball nat (λ i2,
         take (add i2 j) w = app (take i2 w) (take j (drop i2 w)))) hxs _ _
       { assume i2 hi2;
         rewrite (take_Nil_h (add i2 j) (add_type i2 j));
@@ -3050,11 +3050,11 @@ begin
 end;
 
 opaque symbol length_take (l A : τ ι) :
-  π (l ∈ list A) → π (Ball omega (λ n, length (take n l) = min n (length l))) ≔
+  π (l ∈ list A) → π (Ball nat (λ n, length (take n l) = min n (length l))) ≔
 begin
   assume l A hl;
   refine list_induct l A
-    (λ w, Ball omega (λ n, length (take n w) = min n (length w))) hl _ _
+    (λ w, Ball nat (λ n, length (take n w) = min n (length w))) hl _ _
   { assume n hn;
     rewrite (take_Nil_h n hn);
     rewrite length_Nil;
@@ -3414,7 +3414,7 @@ opaque symbol zip_append (xs us ys vs A B : τ ι) :
   π (zip (app xs ys) (app us vs) = app (zip xs us) (zip ys vs)) ≔
 begin
   assume xs us ys vs A B hlxu hlyv hxs hus hys hvs;
-  have hlus : π (length us ∈ omega) { refine length_type us B hus };
+  have hlus : π (length us ∈ nat) { refine length_type us B hus };
   have hOlus : π (Ord (length us)) { refine nat_into_Ord (length us) hlus };
   have htake : π (take (length xs) (app us vs) = us)
     { rewrite hlxu;
@@ -3500,15 +3500,15 @@ begin
 end;
 
 opaque symbol nth_zip (ys B i A xs : τ ι) :
-  π (ys ∈ list B) → π (i ∈ omega) → π (xs ∈ list A) →
+  π (ys ∈ list B) → π (i ∈ nat) → π (xs ∈ list A) →
   π (lt i (length xs)) → π (lt i (length ys)) →
   π (nth i (zip xs ys) = Pair (nth i xs) (nth i ys)) ≔
 begin
   assume ys B i A xs hys hi hxs hltx hlty;
-  have hmain : π (Ball omega (λ i2, Ball (list A) (λ xs2,
+  have hmain : π (Ball nat (λ i2, Ball (list A) (λ xs2,
       lt i2 (length xs2) ⇒ lt i2 (length ys) ⇒
       nth i2 (zip xs2 ys) = Pair (nth i2 xs2) (nth i2 ys))))
-    { refine list_induct ys B (λ w, Ball omega (λ i2, Ball (list A) (λ xs2,
+    { refine list_induct ys B (λ w, Ball nat (λ i2, Ball (list A) (λ xs2,
         lt i2 (length xs2) ⇒ lt i2 (length w) ⇒
         nth i2 (zip xs2 w) = Pair (nth i2 xs2) (nth i2 w)))) hys _ _
       { assume i2 hi2 xs2 hxs2 hltx2 hlty2;
@@ -3560,15 +3560,15 @@ end;
 // hypothesis is, as stated, unused) — ported literally per CLAUDE.md's
 // faithfulness requirement, not "fixed".
 opaque symbol set_of_list_zip_fs (xs A ys B i : τ ι) :
-  π (xs ∈ list A) → π (ys ∈ list B) → π (i ∈ omega) →
+  π (xs ∈ list A) → π (ys ∈ list B) → π (i ∈ nat) →
   π (set_of_list (zip xs ys)
      = Collect (Sigma A (λ _, B))
-         (λ p, Bex omega (λ i2, lt i2 (min (length xs) (length ys))
+         (λ p, Bex nat (λ i2, lt i2 (min (length xs) (length ys))
                 ∧ fst p = nth i2 xs ∧ snd p = nth i2 ys))) ≔
 begin
   assume xs A ys B i hxs hys hi;
-  have hlxs : π (length xs ∈ omega) { refine length_type xs A hxs };
-  have hlys : π (length ys ∈ omega) { refine length_type ys B hys };
+  have hlxs : π (length xs ∈ nat) { refine length_type xs A hxs };
+  have hlys : π (length ys ∈ nat) { refine length_type ys B hys };
   have hzt : π (zip xs ys ∈ list (Sigma A (λ _, B))) { refine zip_type xs A ys B hxs hys };
   rewrite (set_of_list_conv_nth (zip xs ys) (Sigma A (λ _, B)) hzt);
   rewrite (length_zip xs A ys B hxs hys);
@@ -3578,19 +3578,19 @@ begin
   { assume hp1;
     have hpS : π (p ∈ Sigma A (λ _, B))
       { refine CollectD1 p (Sigma A (λ _, B))
-          (λ q, Bex omega (λ i2, lt i2 (min (length xs) (length ys)) ∧ q = nth i2 (zip xs ys)))
+          (λ q, Bex nat (λ i2, lt i2 (min (length xs) (length ys)) ∧ q = nth i2 (zip xs ys)))
           hp1 };
-    have hQ1 : π (Bex omega (λ i2, lt i2 (min (length xs) (length ys))
+    have hQ1 : π (Bex nat (λ i2, lt i2 (min (length xs) (length ys))
         ∧ p = nth i2 (zip xs ys)))
       { refine CollectD2 p (Sigma A (λ _, B))
-          (λ q, Bex omega (λ i2, lt i2 (min (length xs) (length ys)) ∧ q = nth i2 (zip xs ys)))
+          (λ q, Bex nat (λ i2, lt i2 (min (length xs) (length ys)) ∧ q = nth i2 (zip xs ys)))
           hp1 };
     refine CollectI p (Sigma A (λ _, B))
-      (λ q, Bex omega (λ i2, lt i2 (min (length xs) (length ys))
+      (λ q, Bex nat (λ i2, lt i2 (min (length xs) (length ys))
         ∧ fst q = nth i2 xs ∧ snd q = nth i2 ys)) hpS _;
-    refine bexE omega
+    refine bexE nat
       (λ i2, lt i2 (min (length xs) (length ys)) ∧ p = nth i2 (zip xs ys))
-      (Bex omega (λ i2, lt i2 (min (length xs) (length ys))
+      (Bex nat (λ i2, lt i2 (min (length xs) (length ys))
         ∧ fst p = nth i2 xs ∧ snd p = nth i2 ys)) hQ1 _;
     assume i2 hi2 hconj;
     have hlt : π (lt i2 (min (length xs) (length ys))) { refine ∧ₑ₁ hconj };
@@ -3605,27 +3605,27 @@ begin
       { rewrite hpPair; refine fst_conv (nth i2 xs) (nth i2 ys) };
     have hsndp : π (snd p = nth i2 ys)
       { rewrite hpPair; refine snd_conv (nth i2 xs) (nth i2 ys) };
-    refine bexI omega
+    refine bexI nat
       (λ i2b, lt i2b (min (length xs) (length ys))
         ∧ fst p = nth i2b xs ∧ snd p = nth i2b ys) i2
       (∧ᵢ hlt (∧ᵢ hfstp hsndp)) hi2 }
   { assume hp2;
     have hpS : π (p ∈ Sigma A (λ _, B))
       { refine CollectD1 p (Sigma A (λ _, B))
-          (λ q, Bex omega (λ i2, lt i2 (min (length xs) (length ys))
+          (λ q, Bex nat (λ i2, lt i2 (min (length xs) (length ys))
             ∧ fst q = nth i2 xs ∧ snd q = nth i2 ys)) hp2 };
-    have hQ2 : π (Bex omega (λ i2, lt i2 (min (length xs) (length ys))
+    have hQ2 : π (Bex nat (λ i2, lt i2 (min (length xs) (length ys))
         ∧ fst p = nth i2 xs ∧ snd p = nth i2 ys))
       { refine CollectD2 p (Sigma A (λ _, B))
-          (λ q, Bex omega (λ i2, lt i2 (min (length xs) (length ys))
+          (λ q, Bex nat (λ i2, lt i2 (min (length xs) (length ys))
             ∧ fst q = nth i2 xs ∧ snd q = nth i2 ys)) hp2 };
     refine CollectI p (Sigma A (λ _, B))
-      (λ q, Bex omega (λ i2, lt i2 (min (length xs) (length ys)) ∧ q = nth i2 (zip xs ys)))
+      (λ q, Bex nat (λ i2, lt i2 (min (length xs) (length ys)) ∧ q = nth i2 (zip xs ys)))
       hpS _;
-    refine bexE omega
+    refine bexE nat
       (λ i2, lt i2 (min (length xs) (length ys))
         ∧ fst p = nth i2 xs ∧ snd p = nth i2 ys)
-      (Bex omega (λ i2, lt i2 (min (length xs) (length ys)) ∧ p = nth i2 (zip xs ys)))
+      (Bex nat (λ i2, lt i2 (min (length xs) (length ys)) ∧ p = nth i2 (zip xs ys)))
       hQ2 _;
     assume i2 hi2 hconj;
     have hlt : π (lt i2 (min (length xs) (length ys))) { refine ∧ₑ₁ hconj };
@@ -3640,16 +3640,16 @@ begin
         rewrite left hfst;
         rewrite left hsnd;
         refine eq_sym (Pair_fst_snd_eq p A (λ _, B) hpS) };
-    refine bexI omega
+    refine bexI nat
       (λ i2b, lt i2b (min (length xs) (length ys)) ∧ p = nth i2b (zip xs ys)) i2
       (∧ᵢ hlt hpeq) hi2 }
 end;
 
 opaque symbol set_of_list_zip (xs A ys B i : τ ι) :
-  π (xs ∈ list A) → π (ys ∈ list B) → π (i ∈ omega) →
+  π (xs ∈ list A) → π (ys ∈ list B) → π (i ∈ nat) →
   π (set_of_list (zip xs ys)
      = Collect (Sigma A (λ _, B))
-         (split (λ x y, Bex omega (λ i2, lt i2 (min (length xs) (length ys))
+         (split (λ x y, Bex nat (λ i2, lt i2 (min (length xs) (length ys))
                 ∧ x = nth i2 xs ∧ y = nth i2 ys)))) ≔
 begin
   assume xs A ys B i hxs hys hi;
@@ -3666,37 +3666,37 @@ end;
 // port-internal helper — list_update's Cons equation, unfolded from
 // list_update_def via list_rec_Cons + beta.
 private opaque symbol list_update_Cons_h (i x xs v : τ ι) :
-  π (i ∈ omega) →
+  π (i ∈ nat) →
   π (list_update (Cons x xs) i v =
      nat_case (Cons v xs)
-       (λ m, Cons x (fapply (list_rec (Lambda omega (λ _, Nil))
-         (λ u us vs, Lambda omega
+       (λ m, Cons x (fapply (list_rec (Lambda nat (λ _, Nil))
+         (λ u us vs, Lambda nat
            (λ n2, nat_case (Cons v us) (λ m2, Cons u (fapply vs m2)) n2))
          xs) m)) i) ≔
 begin
   assume i x xs v hi;
   rewrite (list_update_def (Cons x xs) i v);
-  rewrite (list_rec_Cons (Lambda omega (λ _, Nil))
-    (λ u us vs, Lambda omega
+  rewrite (list_rec_Cons (Lambda nat (λ _, Nil))
+    (λ u us vs, Lambda nat
       (λ n2, nat_case (Cons v us) (λ m2, Cons u (fapply vs m2)) n2)) x xs);
   simplify rule off;
-  refine beta omega
+  refine beta nat
     (λ n2, nat_case (Cons v xs)
-      (λ m2, Cons x (fapply (list_rec (Lambda omega (λ _, Nil))
-        (λ u us vs, Lambda omega
+      (λ m2, Cons x (fapply (list_rec (Lambda nat (λ _, Nil))
+        (λ u us vs, Lambda nat
           (λ n3, nat_case (Cons v us) (λ m3, Cons u (fapply vs m3)) n3))
         xs) m2)) n2) i hi
 end;
 
 opaque symbol list_update_Nil (i v : τ ι) :
-  π (i ∈ omega) → π (list_update Nil i v = Nil) ≔
+  π (i ∈ nat) → π (list_update Nil i v = Nil) ≔
 begin
   assume i v hi;
   rewrite (list_update_def Nil i v);
-  rewrite (list_rec_Nil (Lambda omega (λ _, Nil))
-    (λ u us vs, Lambda omega
+  rewrite (list_rec_Nil (Lambda nat (λ _, Nil))
+    (λ u us vs, Lambda nat
       (λ n2, nat_case (Cons v us) (λ m2, Cons u (fapply vs m2)) n2)));
-  refine beta omega (λ _, Nil) i hi
+  refine beta nat (λ _, Nil) i hi
 end;
 
 opaque symbol list_update_Cons_0 (x xs v : τ ι) :
@@ -3705,21 +3705,21 @@ begin
   assume x xs v;
   rewrite (list_update_Cons_h empty x xs v zero_in_omega);
   refine nat_case_0 (Cons v xs)
-    (λ m, Cons x (fapply (list_rec (Lambda omega (λ _, Nil))
-      (λ u us vs, Lambda omega
+    (λ m, Cons x (fapply (list_rec (Lambda nat (λ _, Nil))
+      (λ u us vs, Lambda nat
         (λ n2, nat_case (Cons v us) (λ m2, Cons u (fapply vs m2)) n2))
       xs) m))
 end;
 
 opaque symbol list_update_Cons_succ (n x xs v : τ ι) :
-  π (n ∈ omega) →
+  π (n ∈ nat) →
   π (list_update (Cons x xs) (succ n) v = Cons x (list_update xs n v)) ≔
 begin
   assume n x xs v hn;
   rewrite (list_update_Cons_h (succ n) x xs v (succ_in_omega n hn));
   rewrite (nat_case_succ (Cons v xs)
-    (λ m, Cons x (fapply (list_rec (Lambda omega (λ _, Nil))
-      (λ u us vs, Lambda omega
+    (λ m, Cons x (fapply (list_rec (Lambda nat (λ _, Nil))
+      (λ u us vs, Lambda nat
         (λ n2, nat_case (Cons v us) (λ m2, Cons u (fapply vs m2)) n2))
       xs) m)) n);
   simplify rule off;
@@ -3728,13 +3728,13 @@ begin
 end;
 
 opaque symbol list_update_type (xs A v n : τ ι) :
-  π (xs ∈ list A) → π (v ∈ A) → π (n ∈ omega) →
+  π (xs ∈ list A) → π (v ∈ A) → π (n ∈ nat) →
   π (list_update xs n v ∈ list A) ≔
 begin
   assume xs A v n hxs hv hn;
-  have hmain : π (Ball omega (λ n2, list_update xs n2 v ∈ list A))
+  have hmain : π (Ball nat (λ n2, list_update xs n2 v ∈ list A))
     { refine list_induct xs A
-        (λ w, Ball omega (λ n2, list_update w n2 v ∈ list A)) hxs _ _
+        (λ w, Ball nat (λ n2, list_update w n2 v ∈ list A)) hxs _ _
       { assume n2 hn2;
         refine ind_eq (list_update_Nil n2 v hn2) (λ w, w ∈ list A) (list_0I A) }
       { assume x y hx hy hIH n2 hn2;
@@ -3751,12 +3751,12 @@ begin
 end;
 
 opaque symbol length_list_update (xs A i v : τ ι) :
-  π (xs ∈ list A) → π (i ∈ omega) → π (length (list_update xs i v) = length xs) ≔
+  π (xs ∈ list A) → π (i ∈ nat) → π (length (list_update xs i v) = length xs) ≔
 begin
   assume xs A i v hxs hi;
-  have hmain : π (Ball omega (λ i2, length (list_update xs i2 v) = length xs))
+  have hmain : π (Ball nat (λ i2, length (list_update xs i2 v) = length xs))
     { refine list_induct xs A
-        (λ w, Ball omega (λ i2, length (list_update w i2 v) = length w)) hxs _ _
+        (λ w, Ball nat (λ i2, length (list_update w i2 v) = length w)) hxs _ _
       { assume i2 hi2;
         rewrite (list_update_Nil i2 v hi2);
         reflexivity }
@@ -3780,14 +3780,14 @@ begin
 end;
 
 opaque symbol nth_list_update (xs A i j x : τ ι) :
-  π (xs ∈ list A) → π (i ∈ omega) → π (j ∈ omega) → π (lt i (length xs)) →
+  π (xs ∈ list A) → π (i ∈ nat) → π (j ∈ nat) → π (lt i (length xs)) →
   π (nth j (list_update xs i x) = If (i = j) x (nth j xs)) ≔
 begin
   assume xs A i j x hxs hi hj hlt;
-  have hmain : π (Ball omega (λ i2, Ball omega (λ j2, lt i2 (length xs) ⇒
+  have hmain : π (Ball nat (λ i2, Ball nat (λ j2, lt i2 (length xs) ⇒
       nth j2 (list_update xs i2 x) = If (i2 = j2) x (nth j2 xs))))
     { refine list_induct xs A
-        (λ w, Ball omega (λ i2, Ball omega (λ j2, lt i2 (length w) ⇒
+        (λ w, Ball nat (λ i2, Ball nat (λ j2, lt i2 (length w) ⇒
            nth j2 (list_update w i2 x) = If (i2 = j2) x (nth j2 w)))) hxs _ _
       { assume i2 hi2 j2 hj2 hlt2;
         refine ⊥ₑ (not_lt0 i2 (ind_eq (eq_sym length_Nil) (λ w, lt i2 w) hlt2)) }
@@ -3852,21 +3852,21 @@ opaque symbol nth_list_update_eq (i xs A x : τ ι) :
   π (lt i (length xs)) → π (xs ∈ list A) → π (nth i (list_update xs i x) = x) ≔
 begin
   assume i xs A x hlt hxs;
-  have hi : π (i ∈ omega)
+  have hi : π (i ∈ nat)
     { refine lt_nat_in_nat i (length xs) hlt (length_type xs A hxs) };
   rewrite (nth_list_update xs A i i x hxs hi hi hlt);
   refine if_P (i = i) x (nth i xs) (eq_refl i)
 end;
 
 opaque symbol nth_list_update_neq (xs A i j x : τ ι) :
-  π (xs ∈ list A) → π (i ∈ omega) → π (j ∈ omega) → π (i ≠ j) →
+  π (xs ∈ list A) → π (i ∈ nat) → π (j ∈ nat) → π (i ≠ j) →
   π (nth j (list_update xs i x) = nth j xs) ≔
 begin
   assume xs A i j x hxs hi hj hne;
-  have hmain : π (Ball omega (λ i2, Ball omega (λ j2, (¬ (i2 = j2)) ⇒
+  have hmain : π (Ball nat (λ i2, Ball nat (λ j2, (¬ (i2 = j2)) ⇒
       nth j2 (list_update xs i2 x) = nth j2 xs)))
     { refine list_induct xs A
-        (λ w, Ball omega (λ i2, Ball omega (λ j2, (¬ (i2 = j2)) ⇒
+        (λ w, Ball nat (λ i2, Ball nat (λ j2, (¬ (i2 = j2)) ⇒
            nth j2 (list_update w i2 x) = nth j2 w))) hxs _ _
       { assume i2 hi2 j2 hj2 hne2;
         rewrite (list_update_Nil i2 x hi2);
@@ -3907,13 +3907,13 @@ begin
 end;
 
 opaque symbol list_update_overwrite (xs A i x y : τ ι) :
-  π (xs ∈ list A) → π (i ∈ omega) → π (lt i (length xs)) →
+  π (xs ∈ list A) → π (i ∈ nat) → π (lt i (length xs)) →
   π (list_update (list_update xs i x) i y = list_update xs i y) ≔
 begin
   assume xs A i x y hxs hi hlt;
-  have hmain : π (Ball omega (λ i2, lt i2 (length xs) ⇒
+  have hmain : π (Ball nat (λ i2, lt i2 (length xs) ⇒
       list_update (list_update xs i2 x) i2 y = list_update xs i2 y))
-    { refine list_induct xs A (λ w, Ball omega (λ i2, lt i2 (length w) ⇒
+    { refine list_induct xs A (λ w, Ball nat (λ i2, lt i2 (length w) ⇒
         list_update (list_update w i2 x) i2 y = list_update w i2 y)) hxs _ _
       { assume i2 hi2 hlt2;
         refine ⊥ₑ (not_lt0 i2 (ind_eq (eq_sym length_Nil) (λ w, lt i2 w) hlt2)) }
@@ -3941,13 +3941,13 @@ begin
 end;
 
 opaque symbol list_update_same_conv (xs A i x : τ ι) :
-  π (xs ∈ list A) → π (i ∈ omega) → π (lt i (length xs)) →
+  π (xs ∈ list A) → π (i ∈ nat) → π (lt i (length xs)) →
   π (list_update xs i x = xs ⇔ nth i xs = x) ≔
 begin
   assume xs A i x hxs hi hlt;
-  have hmain : π (Ball omega (λ i2, lt i2 (length xs) ⇒
+  have hmain : π (Ball nat (λ i2, lt i2 (length xs) ⇒
       (list_update xs i2 x = xs ⇔ nth i2 xs = x)))
-    { refine list_induct xs A (λ w, Ball omega (λ i2, lt i2 (length w) ⇒
+    { refine list_induct xs A (λ w, Ball nat (λ i2, lt i2 (length w) ⇒
         (list_update w i2 x = w ⇔ nth i2 w = x))) hxs _ _
       { assume i2 hi2 hlt2;
         refine ⊥ₑ (not_lt0 i2 (ind_eq (eq_sym length_Nil) (λ w, lt i2 w) hlt2)) }
@@ -3981,17 +3981,17 @@ begin
 end;
 
 opaque symbol update_zip (ys B i A xy xs : τ ι) :
-  π (ys ∈ list B) → π (i ∈ omega) → π (xy ∈ Sigma A (λ _, B)) →
+  π (ys ∈ list B) → π (i ∈ nat) → π (xy ∈ Sigma A (λ _, B)) →
   π (xs ∈ list A) → π (length xs = length ys) →
   π (list_update (zip xs ys) i xy
      = zip (list_update xs i (fst xy)) (list_update ys i (snd xy))) ≔
 begin
   assume ys B i A xy xs hys hi hxy hxs hlen;
-  have hmain : π (Ball omega (λ i2, Ball (Sigma A (λ _, B)) (λ xy2, Ball (list A) (λ xs2,
+  have hmain : π (Ball nat (λ i2, Ball (Sigma A (λ _, B)) (λ xy2, Ball (list A) (λ xs2,
       length xs2 = length ys ⇒
       list_update (zip xs2 ys) i2 xy2
         = zip (list_update xs2 i2 (fst xy2)) (list_update ys i2 (snd xy2))))))
-    { refine list_induct ys B (λ w, Ball omega (λ i2, Ball (Sigma A (λ _, B))
+    { refine list_induct ys B (λ w, Ball nat (λ i2, Ball (Sigma A (λ _, B))
         (λ xy2, Ball (list A) (λ xs2, length xs2 = length w ⇒
           list_update (zip xs2 w) i2 xy2
             = zip (list_update xs2 i2 (fst xy2)) (list_update w i2 (snd xy2)))))) hys _ _
@@ -4060,14 +4060,14 @@ begin
 end;
 
 opaque symbol set_update_subset_cons (xs A i x : τ ι) :
-  π (xs ∈ list A) → π (i ∈ omega) →
+  π (xs ∈ list A) → π (i ∈ nat) →
   π (set_of_list (list_update xs i x) ⊆ cons x (set_of_list xs)) ≔
 begin
   assume xs A i x hxs hi;
-  have hmain : π (Ball omega
+  have hmain : π (Ball nat
       (λ i2, set_of_list (list_update xs i2 x) ⊆ cons x (set_of_list xs)))
     { refine list_induct xs A
-        (λ w, Ball omega
+        (λ w, Ball nat
           (λ i2, set_of_list (list_update w i2 x) ⊆ cons x (set_of_list w))) hxs _ _
       { assume i2 hi2;
         rewrite (list_update_Nil i2 x hi2);
@@ -4109,7 +4109,7 @@ begin
 end;
 
 opaque symbol set_of_list_update_subsetI (xs A x i : τ ι) :
-  π (set_of_list xs ⊆ A) → π (xs ∈ list A) → π (x ∈ A) → π (i ∈ omega) →
+  π (set_of_list xs ⊆ A) → π (xs ∈ list A) → π (x ∈ A) → π (i ∈ nat) →
   π (set_of_list (list_update xs i x) ⊆ A) ≔
 begin
   assume xs A x i hsub hxs hx hi;
@@ -4129,12 +4129,12 @@ end;
 private opaque symbol upt_0_h (i : τ ι) : π (upt i empty = Nil) ≔
   rec_0 Nil (λ j2 r, If (le i j2) (app r (Cons j2 Nil)) Nil);
 private opaque symbol upt_succ_h (i j : τ ι) :
-  π (j ∈ omega) →
+  π (j ∈ nat) →
   π (upt i (succ j) = If (le i j) (app (upt i j) (Cons j Nil)) Nil) ≔
   λ _, rec_succ j Nil (λ j2 r, If (le i j2) (app r (Cons j2 Nil)) Nil);
 
 opaque symbol upt_rec (i j : τ ι) :
-  π (j ∈ omega) → π (upt i j = If (lt i j) (Cons i (upt (succ i) j)) Nil) ≔
+  π (j ∈ nat) → π (upt i j = If (lt i j) (Cons i (upt (succ i) j)) Nil) ≔
 begin
   assume i j hj;
   refine nat_induct_ball (λ w, upt i w = If (lt i w) (Cons i (upt (succ i) w)) Nil) _ _ j hj
@@ -4184,7 +4184,7 @@ begin
 end;
 
 opaque symbol upt_conv_Nil (i j : τ ι) :
-  π (le j i) → π (j ∈ omega) → π (upt i j = Nil) ≔
+  π (le j i) → π (j ∈ nat) → π (upt i j = Nil) ≔
 begin
   assume i j hle hj;
   refine natE j (upt i j = Nil) hj _ _
@@ -4200,7 +4200,7 @@ end;
 
 // Only needed if upt_Suc is deleted from the simpset
 opaque symbol upt_succ_append (i j : τ ι) :
-  π (le i j) → π (j ∈ omega) → π (upt i (succ j) = app (upt i j) (Cons j Nil)) ≔
+  π (le i j) → π (j ∈ nat) → π (upt i (succ j) = app (upt i j) (Cons j Nil)) ≔
 begin
   assume i j hle hj;
   rewrite (upt_succ_h i j hj);
@@ -4208,34 +4208,34 @@ begin
 end;
 
 opaque symbol upt_conv_Cons (i j : τ ι) :
-  π (lt i j) → π (j ∈ omega) → π (upt i j = Cons i (upt (succ i) j)) ≔
+  π (lt i j) → π (j ∈ nat) → π (upt i j = Cons i (upt (succ i) j)) ≔
 begin
   assume i j hlt hj;
   rewrite (upt_rec i j hj);
   refine if_P (lt i j) (Cons i (upt (succ i) j)) Nil hlt
 end;
 
-opaque symbol upt_type (i j : τ ι) : π (j ∈ omega) → π (upt i j ∈ list omega) ≔
+opaque symbol upt_type (i j : τ ι) : π (j ∈ nat) → π (upt i j ∈ list nat) ≔
 begin
   assume i j hj;
-  refine nat_induct_ball (λ w, upt i w ∈ list omega) _ _ j hj
-  { refine ind_eq (upt_0_h i) (λ w, w ∈ list omega) (list_0I omega) }
+  refine nat_induct_ball (λ w, upt i w ∈ list nat) _ _ j hj
+  { refine ind_eq (upt_0_h i) (λ w, w ∈ list nat) (list_0I nat) }
   { assume j2 hj2 hIH;
-    refine ind_eq (upt_succ_h i j2 hj2) (λ w, w ∈ list omega) _;
+    refine ind_eq (upt_succ_h i j2 hj2) (λ w, w ∈ list nat) _;
     refine ∨ₑ (em (le i j2)) _ _
     { assume h;
       refine ind_eq (if_P (le i j2) (app (upt i j2) (Cons j2 Nil)) Nil h)
-        (λ w, w ∈ list omega)
-        (app_type (upt i j2) (Cons j2 Nil) omega hIH
-          (list_consI j2 Nil omega hj2 (list_0I omega))) }
+        (λ w, w ∈ list nat)
+        (app_type (upt i j2) (Cons j2 Nil) nat hIH
+          (list_consI j2 Nil nat hj2 (list_0I nat))) }
     { assume h;
       refine ind_eq (if_not_P (le i j2) (app (upt i j2) (Cons j2 Nil)) Nil h)
-        (λ w, w ∈ list omega) (list_0I omega) } }
+        (λ w, w ∈ list nat) (list_0I nat) } }
 end;
 
 // LOOPS as a simprule, since j<=j
 opaque symbol upt_add_eq_append (i j k : τ ι) :
-  π (le i j) → π (j ∈ omega) → π (k ∈ omega) →
+  π (le i j) → π (j ∈ nat) → π (k ∈ nat) →
   π (upt i (add j k) = app (upt i j) (upt j (add j k))) ≔
 begin
   assume i j k hle hj hk;
@@ -4243,7 +4243,7 @@ begin
   { simplify rule off;
     rewrite (add_0_right j hj);
     rewrite (upt_conv_Nil j j (le_refl j (nat_into_Ord j hj)) hj);
-    refine eq_sym (app_right_Nil (upt i j) omega (upt_type i j hj)) }
+    refine eq_sym (app_right_Nil (upt i j) nat (upt_type i j hj)) }
   { assume k2 hk2 hIH;
     rewrite (add_succ_right j k2);
     have hijk : π (le i (add j k2))
@@ -4251,12 +4251,12 @@ begin
     rewrite (upt_succ_append i (add j k2) hijk (add_type j k2));
     rewrite (upt_succ_append j (add j k2) (add_le_self j k2 hj) (add_type j k2));
     rewrite hIH;
-    refine app_assoc (upt i j) omega (upt j (add j k2)) (Cons (add j k2) Nil)
+    refine app_assoc (upt i j) nat (upt j (add j k2)) (Cons (add j k2) Nil)
       (upt_type i j hj) }
 end;
 
 opaque symbol length_upt (i j : τ ι) :
-  π (i ∈ omega) → π (j ∈ omega) → π (length (upt i j) = diff j i) ≔
+  π (i ∈ nat) → π (j ∈ nat) → π (length (upt i j) = diff j i) ≔
 begin
   assume i j hi hj;
   refine nat_induct_ball (λ w, length (upt i w) = diff w i) _ _ j hj
@@ -4269,8 +4269,8 @@ begin
     refine ∨ₑ (em (le i j2)) _ _
     { assume h;
       rewrite (if_P (le i j2) (app (upt i j2) (Cons j2 Nil)) Nil h);
-      rewrite (length_app (upt i j2) (Cons j2 Nil) omega (upt_type i j2 hj2)
-        (list_consI j2 Nil omega hj2 (list_0I omega)));
+      rewrite (length_app (upt i j2) (Cons j2 Nil) nat (upt_type i j2 hj2)
+        (list_consI j2 Nil nat hj2 (list_0I nat)));
       rewrite hIH;
       rewrite (length_Cons j2 Nil);
       rewrite length_Nil;
@@ -4291,13 +4291,13 @@ begin
 end;
 
 opaque symbol nth_upt (i j k : τ ι) :
-  π (i ∈ omega) → π (j ∈ omega) → π (k ∈ omega) → π (lt (add i k) j) →
+  π (i ∈ nat) → π (j ∈ nat) → π (k ∈ nat) → π (lt (add i k) j) →
   π (nth k (upt i j) = add i k) ≔
 begin
   assume i j k hi hj hk hlt;
-  have hmain : π (Ball omega (λ w, Ball omega
+  have hmain : π (Ball nat (λ w, Ball nat
       (λ i2, lt (add i2 w) j ⇒ nth w (upt i2 j) = add i2 w)))
-    { refine nat_induct_ball (λ w, Ball omega
+    { refine nat_induct_ball (λ w, Ball nat
         (λ i2, lt (add i2 w) j ⇒ nth w (upt i2 j) = add i2 w)) _ _
       { assume i2 hi2 hlt2;
         have hlti : π (lt i2 j)
@@ -4323,16 +4323,16 @@ begin
 end;
 
 opaque symbol take_upt (m n i : τ ι) :
-  π (m ∈ omega) → π (n ∈ omega) → π (i ∈ omega) → π (le (add i m) n) →
+  π (m ∈ nat) → π (n ∈ nat) → π (i ∈ nat) → π (le (add i m) n) →
   π (take m (upt i n) = upt i (add i m)) ≔
 begin
   assume m n i hm hn hi hle;
-  have hmain : π (Ball omega (λ w, Ball omega
+  have hmain : π (Ball nat (λ w, Ball nat
       (λ i2, le (add i2 w) n ⇒ take w (upt i2 n) = upt i2 (add i2 w))))
-    { refine nat_induct_ball (λ w, Ball omega
+    { refine nat_induct_ball (λ w, Ball nat
         (λ i2, le (add i2 w) n ⇒ take w (upt i2 n) = upt i2 (add i2 w))) _ _
       { assume i2 hi2 hle2;
-        rewrite (take_0 (upt i2 n) omega (upt_type i2 n hn));
+        rewrite (take_0 (upt i2 n) nat (upt_type i2 n hn));
         rewrite (add_0_right i2 hi2);
         refine eq_sym (upt_conv_Nil i2 i2
           (le_refl i2 (nat_into_Ord i2 hi2)) hi2) }
@@ -4357,7 +4357,7 @@ begin
 end;
 
 opaque symbol map_succ_upt (m n : τ ι) :
-  π (m ∈ omega) → π (n ∈ omega) → π (map succ (upt m n) = upt (succ m) (succ n)) ≔
+  π (m ∈ nat) → π (n ∈ nat) → π (map succ (upt m n) = upt (succ m) (succ n)) ≔
 begin
   assume m n hm hn;
   refine nat_induct_ball (λ w, map succ (upt m w) = upt (succ m) (succ w)) _ _ n hn
@@ -4381,7 +4381,7 @@ begin
             (Ord_succ n2 (nat_into_Ord n2 hn2)) (ltD m (succ n2) h) };
       rewrite (if_P (le (succ m) (succ n2))
         (app (upt (succ m) (succ n2)) (Cons (succ n2) Nil)) Nil hles);
-      rewrite (map_app_distrib (upt m n2) omega (Cons n2 Nil) succ
+      rewrite (map_app_distrib (upt m n2) nat (Cons n2 Nil) succ
         (upt_type m n2 hn2));
       rewrite hIH;
       rewrite (map_Cons succ n2 Nil);
@@ -4397,13 +4397,13 @@ begin
 end;
 
 opaque symbol nth_map (xs A n : τ ι) (f : τ ι → τ ι) :
-  π (xs ∈ list A) → π (n ∈ omega) → π (lt n (length xs)) →
+  π (xs ∈ list A) → π (n ∈ nat) → π (lt n (length xs)) →
   π (nth n (map f xs) = f (nth n xs)) ≔
 begin
   assume xs A n f hxs hn hlt;
-  have hmain : π (Ball omega (λ n2, lt n2 (length xs) ⇒
+  have hmain : π (Ball nat (λ n2, lt n2 (length xs) ⇒
       nth n2 (map f xs) = f (nth n2 xs)))
-    { refine list_induct xs A (λ w, Ball omega (λ n2, lt n2 (length w) ⇒
+    { refine list_induct xs A (λ w, Ball nat (λ n2, lt n2 (length w) ⇒
         nth n2 (map f w) = f (nth n2 w))) hxs _ _
       { assume n2 hn2 hlt2;
         refine ⊥ₑ (not_lt0 n2 (ind_eq (eq_sym length_Nil) (λ w, lt n2 w) hlt2)) }
@@ -4428,7 +4428,7 @@ begin
 end;
 
 opaque symbol nth_map_upt (m n i : τ ι) (f : τ ι → τ ι) :
-  π (m ∈ omega) → π (n ∈ omega) → π (i ∈ omega) → π (lt i (diff n m)) →
+  π (m ∈ nat) → π (n ∈ nat) → π (i ∈ nat) → π (lt i (diff n m)) →
   π (nth i (map f (upt m n)) = f (add m i)) ≔
 begin
   assume m n i f hm hn hi hlt;
@@ -4438,7 +4438,7 @@ begin
     { refine ind_eq (add_commute m i) (λ w, lt w n) hltadd };
   have hltlen : π (lt i (length (upt m n)))
     { refine ind_eq (length_upt m n hm hn) (λ w, lt i w) hlt };
-  rewrite (nth_map (upt m n) omega i f (upt_type m n hn) hi hltlen);
+  rewrite (nth_map (upt m n) nat i f (upt_type m n hn) hi hltlen);
   rewrite (nth_upt m n i hm hn hi hltadd2);
   reflexivity
 end;
@@ -4467,8 +4467,8 @@ opaque symbol sublist_0 (xs A : τ ι) : π (xs ∈ list A) → π (sublist xs e
 begin
   assume xs A hxs;
   rewrite (sublist_def xs empty);
-  rewrite (filter_empty_snd (zip xs (upt empty (length xs))) (Sigma A (λ _, omega))
-    (zip_type xs A (upt empty (length xs)) omega hxs
+  rewrite (filter_empty_snd (zip xs (upt empty (length xs))) (Sigma A (λ _, nat))
+    (zip_type xs A (upt empty (length xs)) nat hxs
       (upt_type empty (length xs) (length_type xs A hxs))));
   rewrite (map_Nil fst);
   reflexivity
@@ -4480,33 +4480,33 @@ begin
   rewrite (sublist_def Nil A);
   rewrite length_Nil;
   rewrite (upt_0_h empty);
-  rewrite (zip_Nil Nil omega (list_0I omega));
+  rewrite (zip_Nil Nil nat (list_0I nat));
   rewrite (filter_Nil (λ p, snd p ∈ A));
   rewrite (map_Nil fst);
   reflexivity
 end;
 
 opaque symbol sublist_shift_lemma (xs B i A : τ ι) :
-  π (xs ∈ list B) → π (i ∈ omega) →
+  π (xs ∈ list B) → π (i ∈ nat) →
   π (map fst (filter (λ p, snd p ∈ A) (zip xs (upt i (add i (length xs)))))
-     = map fst (filter (λ p, snd p ∈ omega ∧ add (snd p) i ∈ A)
+     = map fst (filter (λ p, snd p ∈ nat ∧ add (snd p) i ∈ A)
                         (zip xs (upt empty (length xs))))) ≔
 begin
   assume xs B i A hxs hi;
   refine list_append_induct xs B
     (λ w, map fst (filter (λ p, snd p ∈ A) (zip w (upt i (add i (length w)))))
-      = map fst (filter (λ p, snd p ∈ omega ∧ add (snd p) i ∈ A)
+      = map fst (filter (λ p, snd p ∈ nat ∧ add (snd p) i ∈ A)
                         (zip w (upt empty (length w))))) hxs _ _
   { simplify rule off;
-    rewrite (zip_Nil (upt i (add i (length Nil))) omega
+    rewrite (zip_Nil (upt i (add i (length Nil))) nat
       (upt_type i (add i (length Nil)) (add_type i (length Nil))));
-    rewrite (zip_Nil (upt empty (length Nil)) omega
+    rewrite (zip_Nil (upt empty (length Nil)) nat
       (upt_type empty (length Nil) (length_type Nil B (list_0I B))));
     rewrite (filter_Nil (λ p, snd p ∈ A));
-    rewrite (filter_Nil (λ p, snd p ∈ omega ∧ add (snd p) i ∈ A));
+    rewrite (filter_Nil (λ p, snd p ∈ nat ∧ add (snd p) i ∈ A));
     reflexivity }
   { assume x y hx hy hIH;
-    have hn : π (length y ∈ omega) { refine length_type y B hy };
+    have hn : π (length y ∈ nat) { refine length_type y B hy };
     have hxNil : π (Cons x Nil ∈ list B) { refine list_consI x Nil B hx (list_0I B) };
     have hln : π (length (Cons x Nil) = succ empty)
       { rewrite (length_Cons x Nil); rewrite length_Nil; reflexivity };
@@ -4539,47 +4539,47 @@ begin
     rewrite (upt_succ_append empty (length y)
       (Ord_0_le (length y) (nat_into_Ord (length y) hn)) hn);
     rewrite (zip_append y (upt i (add i (length y))) (Cons x Nil)
-      (Cons (add i (length y)) Nil) B omega hlenU1 hsingle1 hy
+      (Cons (add i (length y)) Nil) B nat hlenU1 hsingle1 hy
       (upt_type i (add i (length y)) (add_type i (length y))) hxNil
-      (list_consI (add i (length y)) Nil omega (add_type i (length y)) (list_0I omega)));
+      (list_consI (add i (length y)) Nil nat (add_type i (length y)) (list_0I nat)));
     rewrite (zip_append y (upt empty (length y)) (Cons x Nil) (Cons (length y) Nil)
-      B omega hlenU2 hsingle2 hy (upt_type empty (length y) hn) hxNil
-      (list_consI (length y) Nil omega hn (list_0I omega)));
-    rewrite (zip_Cons_Cons Nil B Nil omega x (add i (length y)) (list_0I B)
-      (list_0I omega) hx (add_type i (length y)));
-    rewrite (zip_Cons_Cons Nil B Nil omega x (length y) (list_0I B) (list_0I omega)
+      B nat hlenU2 hsingle2 hy (upt_type empty (length y) hn) hxNil
+      (list_consI (length y) Nil nat hn (list_0I nat)));
+    rewrite (zip_Cons_Cons Nil B Nil nat x (add i (length y)) (list_0I B)
+      (list_0I nat) hx (add_type i (length y)));
+    rewrite (zip_Cons_Cons Nil B Nil nat x (length y) (list_0I B) (list_0I nat)
       hx hn);
-    rewrite (zip_Nil Nil omega (list_0I omega));
-    rewrite (filter_append (zip y (upt i (add i (length y)))) (Sigma B (λ _, omega))
+    rewrite (zip_Nil Nil nat (list_0I nat));
+    rewrite (filter_append (zip y (upt i (add i (length y)))) (Sigma B (λ _, nat))
       (Cons (Pair x (add i (length y))) Nil) (λ p, snd p ∈ A)
-      (zip_type y B (upt i (add i (length y))) omega hy
+      (zip_type y B (upt i (add i (length y))) nat hy
         (upt_type i (add i (length y)) (add_type i (length y)))));
-    rewrite (filter_append (zip y (upt empty (length y))) (Sigma B (λ _, omega))
-      (Cons (Pair x (length y)) Nil) (λ p, snd p ∈ omega ∧ add (snd p) i ∈ A)
-      (zip_type y B (upt empty (length y)) omega hy (upt_type empty (length y) hn)));
+    rewrite (filter_append (zip y (upt empty (length y))) (Sigma B (λ _, nat))
+      (Cons (Pair x (length y)) Nil) (λ p, snd p ∈ nat ∧ add (snd p) i ∈ A)
+      (zip_type y B (upt empty (length y)) nat hy (upt_type empty (length y) hn)));
     rewrite (map_app_distrib (filter (λ p, snd p ∈ A) (zip y (upt i (add i (length y)))))
-      (Sigma B (λ _, omega)) (filter (λ p, snd p ∈ A) (Cons (Pair x (add i (length y))) Nil))
-      fst (filter_type (zip y (upt i (add i (length y)))) (Sigma B (λ _, omega))
-        (λ p, snd p ∈ A) (zip_type y B (upt i (add i (length y))) omega hy
+      (Sigma B (λ _, nat)) (filter (λ p, snd p ∈ A) (Cons (Pair x (add i (length y))) Nil))
+      fst (filter_type (zip y (upt i (add i (length y)))) (Sigma B (λ _, nat))
+        (λ p, snd p ∈ A) (zip_type y B (upt i (add i (length y))) nat hy
           (upt_type i (add i (length y)) (add_type i (length y))))));
-    rewrite (map_app_distrib (filter (λ p, snd p ∈ omega ∧ add (snd p) i ∈ A)
-        (zip y (upt empty (length y)))) (Sigma B (λ _, omega))
-      (filter (λ p, snd p ∈ omega ∧ add (snd p) i ∈ A) (Cons (Pair x (length y)) Nil))
-      fst (filter_type (zip y (upt empty (length y))) (Sigma B (λ _, omega))
-        (λ p, snd p ∈ omega ∧ add (snd p) i ∈ A)
-        (zip_type y B (upt empty (length y)) omega hy (upt_type empty (length y) hn))));
+    rewrite (map_app_distrib (filter (λ p, snd p ∈ nat ∧ add (snd p) i ∈ A)
+        (zip y (upt empty (length y)))) (Sigma B (λ _, nat))
+      (filter (λ p, snd p ∈ nat ∧ add (snd p) i ∈ A) (Cons (Pair x (length y)) Nil))
+      fst (filter_type (zip y (upt empty (length y))) (Sigma B (λ _, nat))
+        (λ p, snd p ∈ nat ∧ add (snd p) i ∈ A)
+        (zip_type y B (upt empty (length y)) nat hy (upt_type empty (length y) hn))));
     rewrite hIH;
     rewrite (filter_Cons (λ p, snd p ∈ A) (Pair x (add i (length y))) Nil);
-    rewrite (filter_Cons (λ p, snd p ∈ omega ∧ add (snd p) i ∈ A) (Pair x (length y)) Nil);
+    rewrite (filter_Cons (λ p, snd p ∈ nat ∧ add (snd p) i ∈ A) (Pair x (length y)) Nil);
     simplify rule off;
     rewrite (snd_conv x (add i (length y)));
     rewrite (snd_conv x (length y));
     rewrite (filter_Nil (λ p, snd p ∈ A));
-    rewrite (filter_Nil (λ p, snd p ∈ omega ∧ add (snd p) i ∈ A));
+    rewrite (filter_Nil (λ p, snd p ∈ nat ∧ add (snd p) i ∈ A));
     refine ∨ₑ (em (add i (length y) ∈ A)) _ _
     { assume hin;
       rewrite (if_P (add i (length y) ∈ A) (Cons (Pair x (add i (length y))) Nil) Nil hin);
-      rewrite (if_P (length y ∈ omega ∧ add (length y) i ∈ A)
+      rewrite (if_P (length y ∈ nat ∧ add (length y) i ∈ A)
         (Cons (Pair x (length y)) Nil) Nil
         (∧ᵢ hn (ind_eq (eq_sym (add_commute i (length y))) (λ z, z ∈ A) hin)));
       rewrite (map_Cons fst (Pair x (add i (length y))) Nil);
@@ -4591,7 +4591,7 @@ begin
     { assume hnin;
       rewrite (if_not_P (add i (length y) ∈ A) (Cons (Pair x (add i (length y))) Nil) Nil
         hnin);
-      rewrite (if_not_P (length y ∈ omega ∧ add (length y) i ∈ A)
+      rewrite (if_not_P (length y ∈ nat ∧ add (length y) i ∈ A)
         (Cons (Pair x (length y)) Nil) Nil
         (λ hconj, hnin (ind_eq (add_commute i (length y)) (λ z, z ∈ A) (∧ₑ₂ hconj))));
       rewrite (map_Nil fst);
@@ -4603,16 +4603,16 @@ begin
   assume xs B A hxs;
   rewrite (sublist_def xs A);
   refine map_type (filter (λ p, snd p ∈ A) (zip xs (upt empty (length xs))))
-    (Sigma B (λ _, omega)) B fst _ _
-  { refine filter_type (zip xs (upt empty (length xs))) (Sigma B (λ _, omega))
+    (Sigma B (λ _, nat)) B fst _ _
+  { refine filter_type (zip xs (upt empty (length xs))) (Sigma B (λ _, nat))
       (λ p, snd p ∈ A)
-      (zip_type xs B (upt empty (length xs)) omega hxs
+      (zip_type xs B (upt empty (length xs)) nat hxs
         (upt_type empty (length xs) (length_type xs B hxs))) }
-  { assume p hp; refine fst_type p B (λ _, omega) hp }
+  { assume p hp; refine fst_type p B (λ _, nat) hp }
 end;
 
 opaque symbol upt_add_eq_append2 (i j : τ ι) :
-  π (i ∈ omega) → π (j ∈ omega) →
+  π (i ∈ nat) → π (j ∈ nat) →
   π (upt empty (add i j) = app (upt empty i) (upt i (add i j))) ≔
 begin
   assume i j hi hj;
@@ -4648,11 +4648,11 @@ end;
 opaque symbol sublist_append (xs B ys A : τ ι) :
   π (xs ∈ list B) → π (ys ∈ list B) →
   π (sublist (app xs ys) A
-     = app (sublist xs A) (sublist ys (Collect omega (λ j, add j (length xs) ∈ A)))) ≔
+     = app (sublist xs A) (sublist ys (Collect nat (λ j, add j (length xs) ∈ A)))) ≔
 begin
   assume xs B ys A hxs hys;
-  have hlx : π (length xs ∈ omega) { refine length_type xs B hxs };
-  have hly : π (length ys ∈ omega) { refine length_type ys B hys };
+  have hlx : π (length xs ∈ nat) { refine length_type xs B hxs };
+  have hly : π (length ys ∈ nat) { refine length_type ys B hys };
   have hlenX : π (length xs = length (upt empty (length xs)))
     { rewrite (length_upt empty (length xs) zero_in_omega hlx);
       rewrite (diff_0 (length xs));
@@ -4669,56 +4669,56 @@ begin
   rewrite (length_app xs ys B hxs hys);
   rewrite (upt_add_eq_append2 (length xs) (length ys) hlx hly);
   rewrite (zip_append xs (upt empty (length xs)) ys
-    (upt (length xs) (add (length xs) (length ys))) B omega hlenX hlenY hxs
+    (upt (length xs) (add (length xs) (length ys))) B nat hlenX hlenY hxs
     (upt_type empty (length xs) hlx) hys
     (upt_type (length xs) (add (length xs) (length ys))
       (add_type (length xs) (length ys))));
-  rewrite (filter_append (zip xs (upt empty (length xs))) (Sigma B (λ _, omega))
+  rewrite (filter_append (zip xs (upt empty (length xs))) (Sigma B (λ _, nat))
     (zip ys (upt (length xs) (add (length xs) (length ys)))) (λ p, snd p ∈ A)
-    (zip_type xs B (upt empty (length xs)) omega hxs (upt_type empty (length xs) hlx)));
+    (zip_type xs B (upt empty (length xs)) nat hxs (upt_type empty (length xs) hlx)));
   rewrite (map_app_distrib (filter (λ p, snd p ∈ A) (zip xs (upt empty (length xs))))
-    (Sigma B (λ _, omega))
+    (Sigma B (λ _, nat))
     (filter (λ p, snd p ∈ A) (zip ys (upt (length xs) (add (length xs) (length ys)))))
-    fst (filter_type (zip xs (upt empty (length xs))) (Sigma B (λ _, omega))
+    fst (filter_type (zip xs (upt empty (length xs))) (Sigma B (λ _, nat))
       (λ p, snd p ∈ A)
-      (zip_type xs B (upt empty (length xs)) omega hxs (upt_type empty (length xs) hlx))));
+      (zip_type xs B (upt empty (length xs)) nat hxs (upt_type empty (length xs) hlx))));
   rewrite (sublist_shift_lemma ys B (length xs) A hys hlx);
   rewrite (sublist_def xs A);
-  rewrite (sublist_def ys (Collect omega (λ j, add j (length xs) ∈ A)));
-  rewrite (filter_cong (zip ys (upt empty (length ys))) (Sigma B (λ _, omega))
-    (λ p, snd p ∈ Collect omega (λ j, add j (length xs) ∈ A))
-    (λ p, snd p ∈ omega ∧ add (snd p) (length xs) ∈ A)
-    (zip_type ys B (upt empty (length ys)) omega hys (upt_type empty (length ys) hly))
-    (λ p, Collect_iff (snd p) omega (λ j, add j (length xs) ∈ A)));
+  rewrite (sublist_def ys (Collect nat (λ j, add j (length xs) ∈ A)));
+  rewrite (filter_cong (zip ys (upt empty (length ys))) (Sigma B (λ _, nat))
+    (λ p, snd p ∈ Collect nat (λ j, add j (length xs) ∈ A))
+    (λ p, snd p ∈ nat ∧ add (snd p) (length xs) ∈ A)
+    (zip_type ys B (upt empty (length ys)) nat hys (upt_type empty (length ys) hly))
+    (λ p, Collect_iff (snd p) nat (λ j, add j (length xs) ∈ A)));
   reflexivity
 end;
 
 opaque symbol sublist_Cons (xs B x A : τ ι) :
   π (xs ∈ list B) → π (x ∈ B) →
   π (sublist (Cons x xs) A
-     = app (If (empty ∈ A) (Cons x Nil) Nil) (sublist xs (Collect omega (λ j, succ j ∈ A)))) ≔
+     = app (If (empty ∈ A) (Cons x Nil) Nil) (sublist xs (Collect nat (λ j, succ j ∈ A)))) ≔
 begin
   assume xs B x A hxs hx;
-  have hCollectEq : π (Collect omega (λ j, add j (succ empty) ∈ A)
-      = Collect omega (λ j, succ j ∈ A))
+  have hCollectEq : π (Collect nat (λ j, add j (succ empty) ∈ A)
+      = Collect nat (λ j, succ j ∈ A))
     { refine equality_iffI _ _ _;
       assume c;
       refine ∧ᵢ _ _
       { assume hc;
-        have hco : π (c ∈ omega)
-          { refine CollectD1 c omega (λ j, add j (succ empty) ∈ A) hc };
+        have hco : π (c ∈ nat)
+          { refine CollectD1 c nat (λ j, add j (succ empty) ∈ A) hc };
         have hcp : π (add c (succ empty) ∈ A)
-          { refine CollectD2 c omega (λ j, add j (succ empty) ∈ A) hc };
+          { refine CollectD2 c nat (λ j, add j (succ empty) ∈ A) hc };
         have haddc : π (add c (succ empty) = succ c)
           { rewrite (add_succ_right c empty); rewrite (add_0_right c hco); reflexivity };
-        refine CollectI c omega (λ j, succ j ∈ A) hco
+        refine CollectI c nat (λ j, succ j ∈ A) hco
           (ind_eq (eq_sym haddc) (λ z, z ∈ A) hcp) }
       { assume hc;
-        have hco : π (c ∈ omega) { refine CollectD1 c omega (λ j, succ j ∈ A) hc };
-        have hcp : π (succ c ∈ A) { refine CollectD2 c omega (λ j, succ j ∈ A) hc };
+        have hco : π (c ∈ nat) { refine CollectD1 c nat (λ j, succ j ∈ A) hc };
+        have hcp : π (succ c ∈ A) { refine CollectD2 c nat (λ j, succ j ∈ A) hc };
         have haddc : π (add c (succ empty) = succ c)
           { rewrite (add_succ_right c empty); rewrite (add_0_right c hco); reflexivity };
-        refine CollectI c omega (λ j, add j (succ empty) ∈ A) hco
+        refine CollectI c nat (λ j, add j (succ empty) ∈ A) hco
           (ind_eq haddc (λ z, z ∈ A) hcp) } };
   have hsing : π (sublist (Cons x Nil) A = If (empty ∈ A) (Cons x Nil) Nil)
     { rewrite (sublist_def (Cons x Nil) A);
@@ -4727,9 +4727,9 @@ begin
       rewrite (upt_succ_append empty empty (le_refl empty Ord_0) zero_in_omega);
       rewrite (upt_0_h empty);
       rewrite (app_Nil (Cons empty Nil));
-      rewrite (zip_Cons_Cons Nil (singleton x) Nil omega x empty
-        (list_0I (singleton x)) (list_0I omega) (singletonI x) zero_in_omega);
-      rewrite (zip_Nil Nil omega (list_0I omega));
+      rewrite (zip_Cons_Cons Nil (singleton x) Nil nat x empty
+        (list_0I (singleton x)) (list_0I nat) (singletonI x) zero_in_omega);
+      rewrite (zip_Nil Nil nat (list_0I nat));
       rewrite (filter_Cons (λ p, snd p ∈ A) (Pair x empty) Nil);
       simplify rule off;
       rewrite (snd_conv x empty);
@@ -4768,9 +4768,9 @@ begin
   rewrite (upt_succ_append empty empty (le_refl empty Ord_0) zero_in_omega);
   rewrite (upt_0_h empty);
   rewrite (app_Nil (Cons empty Nil));
-  rewrite (zip_Cons_Cons Nil (singleton x) Nil omega x empty
-    (list_0I (singleton x)) (list_0I omega) (singletonI x) zero_in_omega);
-  rewrite (zip_Nil Nil omega (list_0I omega));
+  rewrite (zip_Cons_Cons Nil (singleton x) Nil nat x empty
+    (list_0I (singleton x)) (list_0I nat) (singletonI x) zero_in_omega);
+  rewrite (zip_Nil Nil nat (list_0I nat));
   rewrite (filter_Cons (λ p, snd p ∈ A) (Pair x empty) Nil);
   simplify rule off;
   rewrite (snd_conv x empty);
@@ -4791,11 +4791,11 @@ begin
 end;
 
 opaque symbol sublist_upt_eq_take (xs A n : τ ι) :
-  π (xs ∈ list A) → π (n ∈ omega) → π (sublist xs n = take n xs) ≔
+  π (xs ∈ list A) → π (n ∈ nat) → π (sublist xs n = take n xs) ≔
 begin
   assume xs A n hxs hn;
-  have hmain : π (Ball omega (λ n2, sublist xs n2 = take n2 xs))
-    { refine list_induct xs A (λ w, Ball omega (λ n2, sublist w n2 = take n2 w)) hxs _ _
+  have hmain : π (Ball nat (λ n2, sublist xs n2 = take n2 xs))
+    { refine list_induct xs A (λ w, Ball nat (λ n2, sublist w n2 = take n2 w)) hxs _ _
       { assume n2 hn2;
         rewrite (sublist_Nil n2);
         refine eq_sym (take_Nil n2 hn2) }
@@ -4806,18 +4806,18 @@ begin
           rewrite (sublist_0 (Cons a l) A (list_consI a l A ha hl));
           refine eq_sym (take_0 (Cons a l) A (list_consI a l A ha hl)) }
         { assume m hm hnm;
-          have hCollM : π (Collect omega (λ j, succ j ∈ succ m) = m)
+          have hCollM : π (Collect nat (λ j, succ j ∈ succ m) = m)
             { refine equality_iffI _ _ _;
               assume c;
               refine ∧ᵢ _ _
               { assume hc;
                 have hsc : π (succ c ∈ succ m)
-                  { refine CollectD2 c omega (λ j, succ j ∈ succ m) hc };
+                  { refine CollectD2 c nat (λ j, succ j ∈ succ m) hc };
                 refine ltD c m (succ_leE c m
                   (ltI (succ c) (succ m) hsc (Ord_succ m (nat_into_Ord m hm)))) }
               { assume hcm;
                 have hltcm : π (lt c m) { refine ltI c m hcm (nat_into_Ord m hm) };
-                refine CollectI c omega (λ j, succ j ∈ succ m)
+                refine CollectI c nat (λ j, succ j ∈ succ m)
                   (lt_nat_in_nat c m hltcm hm)
                   (ltD (succ c) (succ m) (succ_lt_mono c m hltcm)) } };
           rewrite hnm;
@@ -4833,37 +4833,37 @@ begin
 end;
 
 // port-internal helper — on a list whose entries have their 2nd component in
-// omega, filtering by `snd p ∈ A ∩ omega` is the same as by `snd p ∈ A`.
+// nat, filtering by `snd p ∈ A ∩ nat` is the same as by `snd p ∈ A`.
 private opaque symbol filter_Int_omega_snd (zs C A : τ ι) :
-  π (zs ∈ list (Sigma C (λ _, omega))) →
-  π (filter (λ p, snd p ∈ Int A omega) zs = filter (λ p, snd p ∈ A) zs) ≔
+  π (zs ∈ list (Sigma C (λ _, nat))) →
+  π (filter (λ p, snd p ∈ Int A nat) zs = filter (λ p, snd p ∈ A) zs) ≔
 begin
   assume zs C A hzs;
-  refine list_induct zs (Sigma C (λ _, omega))
-    (λ w, filter (λ p, snd p ∈ Int A omega) w = filter (λ p, snd p ∈ A) w) hzs _ _
+  refine list_induct zs (Sigma C (λ _, nat))
+    (λ w, filter (λ p, snd p ∈ Int A nat) w = filter (λ p, snd p ∈ A) w) hzs _ _
   { simplify rule off;
-    rewrite (filter_Nil (λ p, snd p ∈ Int A omega));
+    rewrite (filter_Nil (λ p, snd p ∈ Int A nat));
     rewrite (filter_Nil (λ p, snd p ∈ A));
     reflexivity }
   { assume x l hx hl hIH;
-    rewrite (filter_Cons (λ p, snd p ∈ Int A omega) x l);
+    rewrite (filter_Cons (λ p, snd p ∈ Int A nat) x l);
     rewrite (filter_Cons (λ p, snd p ∈ A) x l);
     simplify rule off;
-    have hsndω : π (snd x ∈ omega) { refine snd_type x C (λ _, omega) hx };
+    have hsndω : π (snd x ∈ nat) { refine snd_type x C (λ _, nat) hx };
     refine ∨ₑ (em (snd x ∈ A)) _ _
     { assume hin;
-      rewrite (if_P (snd x ∈ Int A omega)
-        (Cons x (filter (λ p, snd p ∈ Int A omega) l))
-        (filter (λ p, snd p ∈ Int A omega) l) (IntI (snd x) A omega hin hsndω));
+      rewrite (if_P (snd x ∈ Int A nat)
+        (Cons x (filter (λ p, snd p ∈ Int A nat) l))
+        (filter (λ p, snd p ∈ Int A nat) l) (IntI (snd x) A nat hin hsndω));
       rewrite (if_P (snd x ∈ A) (Cons x (filter (λ p, snd p ∈ A) l))
         (filter (λ p, snd p ∈ A) l) hin);
       rewrite hIH;
       reflexivity }
     { assume hnin;
-      rewrite (if_not_P (snd x ∈ Int A omega)
-        (Cons x (filter (λ p, snd p ∈ Int A omega) l))
-        (filter (λ p, snd p ∈ Int A omega) l)
-        (λ h, hnin (IntD1 (snd x) A omega h)));
+      rewrite (if_not_P (snd x ∈ Int A nat)
+        (Cons x (filter (λ p, snd p ∈ Int A nat) l))
+        (filter (λ p, snd p ∈ Int A nat) l)
+        (λ h, hnin (IntD1 (snd x) A nat h)));
       rewrite (if_not_P (snd x ∈ A) (Cons x (filter (λ p, snd p ∈ A) l))
         (filter (λ p, snd p ∈ A) l) hnin);
       rewrite hIH;
@@ -4871,13 +4871,13 @@ begin
 end;
 
 opaque symbol sublist_Int_eq (xs B A : τ ι) :
-  π (xs ∈ list B) → π (sublist xs (Int A omega) = sublist xs A) ≔
+  π (xs ∈ list B) → π (sublist xs (Int A nat) = sublist xs A) ≔
 begin
   assume xs B A hxs;
-  rewrite (sublist_def xs (Int A omega));
+  rewrite (sublist_def xs (Int A nat));
   rewrite (sublist_def xs A);
   rewrite (filter_Int_omega_snd (zip xs (upt empty (length xs))) B A
-    (zip_type xs B (upt empty (length xs)) omega hxs
+    (zip_type xs B (upt empty (length xs)) nat hxs
       (upt_type empty (length xs) (length_type xs B hxs))));
   reflexivity
 end;
@@ -4890,10 +4890,10 @@ end;
 private opaque symbol repeat_0_h (a : τ ι) : π (list_repeat a empty = Nil) ≔
   rec_0 Nil (λ n2 r, Cons a r);
 private opaque symbol repeat_succ_h (a n : τ ι) :
-  π (n ∈ omega) → π (list_repeat a (succ n) = Cons a (list_repeat a n)) ≔
+  π (n ∈ nat) → π (list_repeat a (succ n) = Cons a (list_repeat a n)) ≔
   λ _, rec_succ n Nil (λ n2 r, Cons a r);
 
-opaque symbol length_repeat (a n : τ ι) : π (n ∈ omega) → π (length (list_repeat a n) = n) ≔
+opaque symbol length_repeat (a n : τ ι) : π (n ∈ nat) → π (length (list_repeat a n) = n) ≔
 begin
   assume a n hn;
   refine nat_induct_ball (λ w, length (list_repeat a w) = w) _ _ n hn
@@ -4908,10 +4908,10 @@ begin
 end;
 
 opaque symbol repeat_succ_app (a n : τ ι) :
-  π (n ∈ omega) → π (list_repeat a (succ n) = app (list_repeat a n) (Cons a Nil)) ≔
+  π (n ∈ nat) → π (list_repeat a (succ n) = app (list_repeat a n) (Cons a Nil)) ≔
 begin
   assume a n hn;
-  have hcons : π (Ball omega
+  have hcons : π (Ball nat
       (λ w, Cons a (list_repeat a w) = app (list_repeat a w) (Cons a Nil)))
     { refine nat_induct_ball
         (λ w, Cons a (list_repeat a w) = app (list_repeat a w) (Cons a Nil)) _ _
@@ -4929,7 +4929,7 @@ begin
 end;
 
 opaque symbol repeat_type (a A n : τ ι) :
-  π (a ∈ A) → π (n ∈ omega) → π (list_repeat a n ∈ list A) ≔
+  π (a ∈ A) → π (n ∈ nat) → π (list_repeat a n ∈ list A) ≔
 begin
   assume a A n ha hn;
   refine nat_induct_ball (λ w, list_repeat a w ∈ list A) _ _ n hn

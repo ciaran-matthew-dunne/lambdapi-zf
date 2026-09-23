@@ -821,13 +821,13 @@ end;
 
 // Every natural number is a finite subset of nat.
 private opaque symbol nat_into_Fin (n : τ ι) :
-  π (n ∈ omega) → π (n ∈ Fin omega) ≔
+  π (n ∈ nat) → π (n ∈ Fin nat) ≔
 begin
   assume n hn;
-  refine nat_induct_ball (λ m, m ∈ Fin omega) (Fin_0I omega) _ n hn;
+  refine nat_induct_ball (λ m, m ∈ Fin nat) (Fin_0I nat) _ n hn;
   assume m hm hmF;
   rewrite succ_def;
-  refine Fin_consI omega m m hm hmF
+  refine Fin_consI nat m m hm hmF
 end;
 
 // A function on a finite domain b ⊆ X is a finite subset of X*A.
@@ -856,10 +856,10 @@ end;
 
 // nat_fun_subset_Fin : n ∈ nat ⟹ n->A ⊆ Fin(nat*A)
 opaque symbol nat_fun_subset_Fin (n A : τ ι) :
-  π (n ∈ omega) → π (Pi n (λ _, A) ⊆ Fin (Sigma omega (λ _, A))) ≔
+  π (n ∈ nat) → π (Pi n (λ _, A) ⊆ Fin (Sigma nat (λ _, A))) ≔
 begin
   assume n A hn f hf;
-  refine fun_subset_Fin n omega A (nat_into_Fin n hn) f hf
+  refine fun_subset_Fin n nat A (nat_into_Fin n hn) f hf
 end;
 
 // ===========================================================================

@@ -129,11 +129,11 @@ symbol RESPECTS2 (f : τ ι → τ ι → τ ι) (r : τ ι) : Prop ≔ congruen
 
 // sym_trans_comp_subset: sym(r) → trans(r) → converse(r) O r ⊆ r
 opaque symbol sym_trans_comp_subset (r : τ ι) :
-  π (sym r) → π (trans r) → π (rcomp (converse r) r ⊆ r) ≔
+  π (sym r) → π (trans r) → π (comp (converse r) r ⊆ r) ≔
 begin
   assume r hsym htrans p hp;
-  // p ∈ rcomp(converse(r), r)
-  // rcomp is Collect(Sigma(domain(r), λ_. range(converse(r))), ...)
+  // p ∈ comp(converse(r), r)
+  // comp is Collect(Sigma(domain(r), λ_. range(converse(r))), ...)
   // p must be in Sigma, so it's a pair
   have hSig : π (p ∈ Sigma (domain r) (λ _, range (converse r)))
     { refine rcomp_subset (converse r) r p hp };
@@ -147,7 +147,7 @@ begin
   assume z hz;
   have hzrng : π (z ∈ range (converse r)) { refine ∧ₑ₁ hz };
   have hpeq : π (p = Pair x z) { refine ∧ₑ₂ hz };
-  // Now get the witness from rcomp
+  // Now get the witness from comp
   have hfst_eq : π (fst (Pair x z) = x) { refine fst_conv x z };
   have hsnd_eq : π (snd (Pair x z) = z) { refine snd_conv x z };
   have hex : π (`∃ (y : τ ι), Pair (fst p) y ∈ r ∧ Pair y (snd p) ∈ converse r)
@@ -180,7 +180,7 @@ end;
 
 // refl_comp_subset: refl(A,r) → r ⊆ A×A → r ⊆ converse(r) O r
 opaque symbol refl_comp_subset (A r : τ ι) :
-  π (refl A r) → π (r ⊆ Sigma A (λ _, A)) → π (r ⊆ rcomp (converse r) r) ≔
+  π (refl A r) → π (r ⊆ Sigma A (λ _, A)) → π (r ⊆ comp (converse r) r) ≔
 begin
   assume A r hrefl hsub p hp;
   // p ∈ r, and r ⊆ A×A, so p = Pair(x,y) for some x ∈ A, y ∈ A
@@ -201,20 +201,20 @@ begin
   have hxx : π (Pair x x ∈ r) { refine reflD A r x hrefl hxA };
   // converse(r): Pair(x,x) ∈ r → Pair(x,x) ∈ converse(r)
   have hxx_conv : π (Pair x x ∈ converse r) { refine converseI x x r hxx };
-  // rcomp(converse(r), r): Pair(x,y) ∈ r ∧ Pair(x,x) ∈ converse(r) → Pair(x,y) ∈ rcomp
-  // rcompI: Pair(a,b) ∈ s → Pair(b,c) ∈ r → Pair(a,c) ∈ rcomp(r,s)
-  // We need Pair(x,x) ∈ r (first arg to rcomp is 2nd relation)
-  // rcomp(converse(r), r) means: ∃m. Pair(x,m) ∈ r ∧ Pair(m,y) ∈ converse(r)
+  // comp(converse(r), r): Pair(x,y) ∈ r ∧ Pair(x,x) ∈ converse(r) → Pair(x,y) ∈ comp
+  // rcompI: Pair(a,b) ∈ s → Pair(b,c) ∈ r → Pair(a,c) ∈ comp(r,s)
+  // We need Pair(x,x) ∈ r (first arg to comp is 2nd relation)
+  // comp(converse(r), r) means: ∃m. Pair(x,m) ∈ r ∧ Pair(m,y) ∈ converse(r)
   // Take m = x: Pair(x,x) ∈ r ✓ and Pair(x,y) ∈ converse(r)
   // Wait: we need Pair(x,y) ∈ converse(r), i.e., Pair(y,x) ∈ r
   // Actually let's use m = y: Pair(x,y) ∈ r ✓ and Pair(y,y) ∈ converse(r)
   // Pair(y,y) ∈ r since y ∈ A and refl
   have hyy : π (Pair y y ∈ r) { refine reflD A r y hrefl hyA };
   have hyy_conv : π (Pair y y ∈ converse r) { refine converseI y y r hyy };
-  // rcompI a b c r s: Pair(a,b) ∈ s → Pair(b,c) ∈ r → Pair(a,c) ∈ rcomp(r,s)
-  // rcomp(converse(r), r): s=r, r=converse(r)
-  // Need: Pair(x,y) ∈ r and Pair(y,y) ∈ converse(r) → Pair(x,y) ∈ rcomp(converse(r), r)
-  have hres : π (Pair x y ∈ rcomp (converse r) r)
+  // rcompI a b c r s: Pair(a,b) ∈ s → Pair(b,c) ∈ r → Pair(a,c) ∈ comp(r,s)
+  // comp(converse(r), r): s=r, r=converse(r)
+  // Need: Pair(x,y) ∈ r and Pair(y,y) ∈ converse(r) → Pair(x,y) ∈ comp(converse(r), r)
+  have hres : π (Pair x y ∈ comp (converse r) r)
     { refine rcompI x y y (converse r) r hxy hyy_conv };
   rewrite hpeq;
   apply hres
@@ -222,24 +222,24 @@ end;
 
 // equiv_comp_eq: equiv(A,r) → converse(r) O r = r
 opaque symbol equiv_comp_eq (A r : τ ι) :
-  π (equiv A r) → π (rcomp (converse r) r = r) ≔
+  π (equiv A r) → π (comp (converse r) r = r) ≔
 begin
   assume A r heq;
-  refine subset_antisym (rcomp (converse r) r) r _ _
+  refine subset_antisym (comp (converse r) r) r _ _
   { refine sym_trans_comp_subset r (equiv_sym A r heq) (equiv_trans A r heq) }
   { refine refl_comp_subset A r (equiv_refl A r heq) (equiv_type A r heq) }
 end;
 
 // comp_equivI: converse(r) O r = r → domain(r) = A → equiv(A,r)
 opaque symbol comp_equivI (A r : τ ι) :
-  π (rcomp (converse r) r = r) → π (domain r = A) → π (equiv A r) ≔
+  π (comp (converse r) r = r) → π (domain r = A) → π (equiv A r) ≔
 begin
   assume A r hcomp hdom;
   // Symmetry: converse(r)∘r is inherently symmetric, and it equals r.
   have hsym : π (sym r) {
     refine symI r _;
     assume a b hab;
-    have hin : π (Pair a b ∈ rcomp (converse r) r)
+    have hin : π (Pair a b ∈ comp (converse r) r)
       { refine ind_eq hcomp (λ w, Pair a b ∈ w) hab };
     refine ∃ₑ (rcompE_pair a b (converse r) r hin) _; assume y hy;
     have hby : π (Pair b y ∈ r) { refine converseD y b r (∧ₑ₂ hy) };
@@ -264,7 +264,7 @@ begin
   // r ⊆ A×A: elements of r = converse(r)∘r are pairs; both projections lie in domain(r)=A.
   have hsub : π (r ⊆ Sigma A (λ _, A)) {
     assume z hz;
-    have hzc : π (z ∈ rcomp (converse r) r) { refine ind_eq hcomp (λ w, z ∈ w) hz };
+    have hzc : π (z ∈ comp (converse r) r) { refine ind_eq hcomp (λ w, z ∈ w) hz };
     have hzS : π (z ∈ Sigma (domain r) (λ _, range (converse r)))
       { refine rcomp_subset (converse r) r z hzc };
     refine ∃ₑ (SigmaD z (domain r) (λ _, range (converse r)) hzS) _; assume a haz;

@@ -16,23 +16,23 @@ require open ZF.Arith;
 opaque symbol diff_self_eq_0 (m : τ ι) : π (diff m m = empty) ≔
 begin
   assume m;
-  have hkey : π (Ball omega (λ x, diff x x = empty)) {
+  have hkey : π (Ball nat (λ x, diff x x = empty)) {
     refine nat_induct_ball (λ x, diff x x = empty) _ _
     { simplify rule off; rewrite (diff_0 empty); refine natify_0 }
     { assume x hx hIH; rewrite (diff_succ_succ x x); refine hIH }
   };
   rewrite left (diff_natify1 m m);
   rewrite left (diff_natify2 (natify m) m);
-  refine bspec omega (λ x, diff x x = empty) (natify m) hkey (natify_in_nat m)
+  refine bspec nat (λ x, diff x x = empty) (natify m) hkey (natify_in_nat m)
 end;
 
 // We need m:nat even if we replace the RHS by natify(m), for consider e.g.
-// n=2, m=omega; then n + (m-n) = 2 + (0-2) = 2 ≠ 0 = natify(m).
+// n=2, m=nat; then n + (m-n) = 2 + (0-2) = 2 ≠ 0 = natify(m).
 opaque symbol add_diff_inverse (n m : τ ι) :
-  π (le n m) → π (m ∈ omega) → π (add n (diff m n) = m) ≔
+  π (le n m) → π (m ∈ nat) → π (add n (diff m n) = m) ≔
 begin
   assume n m hle hm;
-  have hn : π (n ∈ omega) { refine le_in_nat n m hle hm };
+  have hn : π (n ∈ nat) { refine le_in_nat n m hle hm };
   have hkey : π (le n m ⇒ add n (diff m n) = m) {
     refine diff_induct m n (λ x y, le y x ⇒ add y (diff x y) = x) hm hn _ _ _
     { assume x hx h0;
@@ -52,7 +52,7 @@ begin
 end;
 
 opaque symbol add_diff_inverse2 (n m : τ ι) :
-  π (le n m) → π (m ∈ omega) → π (add (diff m n) n = m) ≔
+  π (le n m) → π (m ∈ nat) → π (add (diff m n) n = m) ≔
 begin
   assume n m hle hm;
   rewrite (add_commute (diff m n) n);
@@ -61,10 +61,10 @@ end;
 
 // Proof is IDENTICAL to that of add_diff_inverse
 opaque symbol diff_succ (n m : τ ι) :
-  π (le n m) → π (m ∈ omega) → π (diff (succ m) n = succ (diff m n)) ≔
+  π (le n m) → π (m ∈ nat) → π (diff (succ m) n = succ (diff m n)) ≔
 begin
   assume n m hle hm;
-  have hn : π (n ∈ omega) { refine le_in_nat n m hle hm };
+  have hn : π (n ∈ nat) { refine le_in_nat n m hle hm };
   have hkey : π (le n m ⇒ diff (succ m) n = succ (diff m n)) {
     refine diff_induct m n (λ x y, le y x ⇒ diff (succ x) y = succ (diff x y)) hm hn _ _ _
     { assume x hx h0;
@@ -86,7 +86,7 @@ begin
 end;
 
 opaque symbol zero_less_diff (m n : τ ι) :
-  π (m ∈ omega) → π (n ∈ omega) → π (lt empty (diff n m) ⇔ lt m n) ≔
+  π (m ∈ nat) → π (n ∈ nat) → π (lt empty (diff n m) ⇔ lt m n) ≔
 begin
   assume m n hm hn;
   refine diff_induct m n (λ x y, lt empty (diff y x) ⇔ lt x y) hm hn _ _ _
@@ -155,10 +155,10 @@ end;
 
 // We need m:nat even with natify
 opaque symbol div_termination (n m : τ ι) :
-  π (lt empty n) → π (le n m) → π (m ∈ omega) → π (lt (diff m n) m) ≔
+  π (lt empty n) → π (le n m) → π (m ∈ nat) → π (lt (diff m n) m) ≔
 begin
   assume n m h0 hle hm;
-  have hn : π (n ∈ omega) { refine le_in_nat n m hle hm };
+  have hn : π (n ∈ nat) { refine le_in_nat n m hle hm };
   have hkey : π (lt empty n ⇒ le n m ⇒ lt (diff m n) m) {
     refine diff_induct m n (λ x y, lt empty y ⇒ le y x ⇒ lt (diff x y) x) hm hn _ _ _
     { assume x hx h0' hle';
@@ -202,10 +202,10 @@ begin
 end;
 
 opaque symbol raw_mod_type (m n : τ ι) :
-  π (m ∈ omega) → π (n ∈ omega) → π (raw_mod m n ∈ omega) ≔
+  π (m ∈ nat) → π (n ∈ nat) → π (raw_mod m n ∈ nat) ≔
 begin
   assume m n hm hn;
-  refine complete_induct_rule m (λ z, raw_mod z n ∈ omega) hm _;
+  refine complete_induct_rule m (λ z, raw_mod z n ∈ nat) hm _;
   assume x hx hIH;
   rewrite (raw_mod_unfold x n);
   refine ∨ₑ (em (lt x n ∨ (n = empty))) _ _
@@ -227,7 +227,7 @@ begin
     refine hIH (diff x n) hmem }
 end;
 
-opaque symbol mod_type (m n : τ ι) : π (mod m n ∈ omega) ≔
+opaque symbol mod_type (m n : τ ι) : π (mod m n ∈ nat) ≔
 begin
   assume m n;
   rewrite mod_def;
@@ -263,17 +263,17 @@ begin
     (fapply (Lambda m (λ x, raw_mod x n)) (diff m n)) (∨ᵢ₁ hlt)
 end;
 
-opaque symbol mod_less (m n : τ ι) : π (lt m n) → π (n ∈ omega) → π (mod m n = m) ≔
+opaque symbol mod_less (m n : τ ι) : π (lt m n) → π (n ∈ nat) → π (mod m n = m) ≔
 begin
   assume m n hlt hn;
-  have hm : π (m ∈ omega) { refine lt_nat_in_nat m n hlt hn };
+  have hm : π (m ∈ nat) { refine lt_nat_in_nat m n hlt hn };
   rewrite mod_def;
   rewrite (natify_ident m hm); rewrite (natify_ident n hn);
   refine raw_mod_less m n hlt
 end;
 
 opaque symbol raw_mod_geq (n m : τ ι) :
-  π (lt empty n) → π (le n m) → π (m ∈ omega) →
+  π (lt empty n) → π (le n m) → π (m ∈ nat) →
   π (raw_mod m n = raw_mod (diff m n) n) ≔
 begin
   assume n m h0n hle hm;
@@ -293,10 +293,10 @@ begin
 end;
 
 opaque symbol mod_geq (n m : τ ι) :
-  π (le n m) → π (m ∈ omega) → π (mod m n = mod (diff m n) n) ≔
+  π (le n m) → π (m ∈ nat) → π (mod m n = mod (diff m n) n) ≔
 begin
   assume n m hle hm;
-  have hn : π (n ∈ omega) { refine le_in_nat n m hle hm };
+  have hn : π (n ∈ nat) { refine le_in_nat n m hle hm };
   refine ∨ₑ (em (n = empty)) _ _
   { assume heq; rewrite heq;
     rewrite (DIVISION_BY_ZERO_MOD m);
@@ -317,10 +317,10 @@ end;
 // ===========================================================================
 
 opaque symbol raw_div_type (m n : τ ι) :
-  π (m ∈ omega) → π (n ∈ omega) → π (raw_div m n ∈ omega) ≔
+  π (m ∈ nat) → π (n ∈ nat) → π (raw_div m n ∈ nat) ≔
 begin
   assume m n hm hn;
-  refine complete_induct_rule m (λ z, raw_div z n ∈ omega) hm _;
+  refine complete_induct_rule m (λ z, raw_div z n ∈ nat) hm _;
   assume x hx hIH;
   rewrite (raw_div_unfold x n);
   refine ∨ₑ (em (lt x n ∨ (n = empty))) _ _
@@ -342,7 +342,7 @@ begin
     refine succ_in_omega (raw_div (diff x n) n) (hIH (diff x n) hmem) }
 end;
 
-opaque symbol div_type (m n : τ ι) : π (div m n ∈ omega) ≔
+opaque symbol div_type (m n : τ ι) : π (div m n ∈ nat) ≔
 begin
   assume m n;
   rewrite div_def;
@@ -357,17 +357,17 @@ begin
     (succ (fapply (Lambda m (λ x, raw_div x n)) (diff m n))) (∨ᵢ₁ hlt)
 end;
 
-opaque symbol div_less (m n : τ ι) : π (lt m n) → π (n ∈ omega) → π (div m n = empty) ≔
+opaque symbol div_less (m n : τ ι) : π (lt m n) → π (n ∈ nat) → π (div m n = empty) ≔
 begin
   assume m n hlt hn;
-  have hm : π (m ∈ omega) { refine lt_nat_in_nat m n hlt hn };
+  have hm : π (m ∈ nat) { refine lt_nat_in_nat m n hlt hn };
   rewrite div_def;
   rewrite (natify_ident m hm); rewrite (natify_ident n hn);
   refine raw_div_less m n hlt
 end;
 
 opaque symbol raw_div_geq (n m : τ ι) :
-  π (lt empty n) → π (le n m) → π (m ∈ omega) →
+  π (lt empty n) → π (le n m) → π (m ∈ nat) →
   π (raw_div m n = succ (raw_div (diff m n) n)) ≔
 begin
   assume n m h0n hle hm;
@@ -388,11 +388,11 @@ begin
 end;
 
 opaque symbol div_geq (n m : τ ι) :
-  π (lt empty n) → π (le n m) → π (m ∈ omega) →
+  π (lt empty n) → π (le n m) → π (m ∈ nat) →
   π (div m n = succ (div (diff m n) n)) ≔
 begin
   assume n m h0n hle hm;
-  have hn : π (n ∈ omega) { refine le_in_nat n m hle hm };
+  have hn : π (n ∈ nat) { refine le_in_nat n m hle hm };
   rewrite (div_def m n);
   rewrite (natify_ident m hm); rewrite (natify_ident n hn);
   rewrite (div_def (diff m n) n);
@@ -403,7 +403,7 @@ end;
 
 // A key result
 opaque symbol mod_div_lemma (m n : τ ι) :
-  π (m ∈ omega) → π (n ∈ omega) → π (add (mult (div m n) n) (mod m n) = m) ≔
+  π (m ∈ nat) → π (n ∈ nat) → π (add (mult (div m n) n) (mod m n) = m) ≔
 begin
   assume m n hm hn;
   refine ∨ₑ (em (n = empty)) _ _
@@ -451,7 +451,7 @@ begin
 end;
 
 opaque symbol mod_div_equality (m n : τ ι) :
-  π (m ∈ omega) → π (add (mult (div m n) n) (mod m n) = m) ≔
+  π (m ∈ nat) → π (add (mult (div m n) n) (mod m n) = m) ≔
 begin
   assume m n hm;
   refine eq_trans (mod_div_equality_natify m n) (natify_ident m hm)
@@ -463,7 +463,7 @@ end;
 
 // (mainly for mutilated chess board)
 opaque symbol mod_succ_lemma (n m : τ ι) :
-  π (lt empty n) → π (m ∈ omega) → π (n ∈ omega) →
+  π (lt empty n) → π (m ∈ nat) → π (n ∈ nat) →
   π (mod (succ m) n = If (succ (mod m n) = n) empty (succ (mod m n))) ≔
 begin
   assume n m h0n hm hn;
@@ -471,7 +471,7 @@ begin
     (λ z, mod (succ z) n = If (succ (mod z n) = n) empty (succ (mod z n))) hm _;
   assume x hx hIH;
   have hOx : π (Ord x) { refine nat_into_Ord x hx };
-  have hsx : π (succ x ∈ omega) { refine succ_in_omega x hx };
+  have hsx : π (succ x ∈ nat) { refine succ_in_omega x hx };
   refine ∨ₑ (em (lt (succ x) n)) _ _
   { assume hA;
     have hxn : π (lt x n) { refine lt_trans x (succ x) n (lt_succ x hOx) hA };
@@ -508,7 +508,7 @@ begin
 end;
 
 opaque symbol mod_succ (n m : τ ι) :
-  π (n ∈ omega) →
+  π (n ∈ nat) →
   π (mod (succ m) n = If (succ (mod m n) = n) empty (succ (mod m n))) ≔
 begin
   assume n m hn;
@@ -529,7 +529,7 @@ begin
 end;
 
 opaque symbol mod_less_divisor (n m : τ ι) :
-  π (lt empty n) → π (n ∈ omega) → π (lt (mod m n) n) ≔
+  π (lt empty n) → π (n ∈ nat) → π (lt (mod m n) n) ≔
 begin
   assume n m h0n hn;
   have hkey : π (lt (mod (natify m) n) n) {
@@ -644,7 +644,7 @@ opaque symbol mod2_add_more (m n : τ ι) :
   π (mod (add (add m m) n) (succ (succ empty)) = mod n (succ (succ empty))) ≔
 begin
   assume m n;
-  have hkey : π (Ball omega
+  have hkey : π (Ball nat
       (λ c, mod (add (add c c) n) (succ (succ empty)) = mod n (succ (succ empty)))) {
     refine nat_induct_ball
       (λ c, mod (add (add c c) n) (succ (succ empty)) = mod n (succ (succ empty))) _ _
@@ -663,7 +663,7 @@ begin
   };
   rewrite left (add_natify1 m m);
   rewrite left (add_natify2 (natify m) m);
-  refine bspec omega
+  refine bspec nat
     (λ c, mod (add (add c c) n) (succ (succ empty)) = mod n (succ (succ empty)))
     (natify m) hkey (natify_in_nat m)
 end;
@@ -686,7 +686,7 @@ end;
 // Additional theorems about ≤
 // ===========================================================================
 
-opaque symbol add_le_self (m n : τ ι) : π (m ∈ omega) → π (le m (add m n)) ≔
+opaque symbol add_le_self (m n : τ ι) : π (m ∈ nat) → π (le m (add m n)) ≔
 begin
   assume m n hm;
   rewrite (add_commute m n);
@@ -697,7 +697,7 @@ begin
       (natify_in_nat n))
 end;
 
-opaque symbol add_le_self2 (m n : τ ι) : π (m ∈ omega) → π (le m (add n m)) ≔
+opaque symbol add_le_self2 (m n : τ ι) : π (m ∈ nat) → π (le m (add n m)) ≔
 begin
   assume m n hm;
   rewrite (add_commute n m);
@@ -707,10 +707,10 @@ end;
 // *** Monotonicity of Multiplication ***
 
 opaque symbol mult_le_mono1 (i j k : τ ι) :
-  π (le i j) → π (j ∈ omega) → π (le (mult i k) (mult j k)) ≔
+  π (le i j) → π (j ∈ nat) → π (le (mult i k) (mult j k)) ≔
 begin
   assume i j k hij hj;
-  have hkey : π (Ball omega (λ c, le (mult i c) (mult j c))) {
+  have hkey : π (Ball nat (λ c, le (mult i c) (mult j c))) {
     refine nat_induct_ball (λ c, le (mult i c) (mult j c)) _ _
     { simplify rule off;
       rewrite (mult_0_right i); rewrite (mult_0_right j);
@@ -721,12 +721,12 @@ begin
   };
   rewrite left (mult_natify2 i k);
   rewrite left (mult_natify2 j k);
-  refine bspec omega (λ c, le (mult i c) (mult j c)) (natify k) hkey (natify_in_nat k)
+  refine bspec nat (λ c, le (mult i c) (mult j c)) (natify k) hkey (natify_in_nat k)
 end;
 
 // ≤ monotonicity, BOTH arguments
 opaque symbol mult_le_mono (i j k l : τ ι) :
-  π (le i j) → π (le k l) → π (j ∈ omega) → π (l ∈ omega) →
+  π (le i j) → π (le k l) → π (j ∈ nat) → π (l ∈ nat) →
   π (le (mult i k) (mult j l)) ≔
 begin
   assume i j k l hij hkl hj hl;
@@ -738,12 +738,12 @@ end;
 
 // strict, in 1st argument; proof is by induction on k>0.
 opaque symbol mult_lt_mono2 (i j k : τ ι) :
-  π (lt i j) → π (lt empty k) → π (j ∈ omega) → π (k ∈ omega) →
+  π (lt i j) → π (lt empty k) → π (j ∈ nat) → π (k ∈ nat) →
   π (lt (mult k i) (mult k j)) ≔
 begin
   assume i j k hij h0k hj hk;
-  have hi : π (i ∈ omega) { refine lt_nat_in_nat i j hij hj };
-  have hkey : π (Ball omega (λ c, lt (mult (succ c) i) (mult (succ c) j))) {
+  have hi : π (i ∈ nat) { refine lt_nat_in_nat i j hij hj };
+  have hkey : π (Ball nat (λ c, lt (mult (succ c) i) (mult (succ c) j))) {
     refine nat_induct_ball (λ c, lt (mult (succ c) i) (mult (succ c) j)) _ _
     { simplify rule off;
       rewrite (mult_1_natify i); rewrite (mult_1_natify j);
@@ -754,15 +754,15 @@ begin
       refine add_lt_mono i j (mult (succ c) i) (mult (succ c) j)
         hij hIH hj (mult_type (succ c) j) }
   };
-  refine bexE omega (λ x, k = succ x) (lt (mult k i) (mult k j))
+  refine bexE nat (λ x, k = succ x) (lt (mult k i) (mult k j))
     (zero_lt_lemma k h0k hk) _;
   assume x hx heq;
   rewrite heq;
-  refine bspec omega (λ c, lt (mult (succ c) i) (mult (succ c) j)) x hkey hx
+  refine bspec nat (λ c, lt (mult (succ c) i) (mult (succ c) j)) x hkey hx
 end;
 
 opaque symbol mult_lt_mono1 (i j k : τ ι) :
-  π (lt i j) → π (lt empty k) → π (j ∈ omega) → π (k ∈ omega) →
+  π (lt i j) → π (lt empty k) → π (j ∈ nat) → π (k ∈ nat) →
   π (lt (mult i k) (mult j k)) ≔
 begin
   assume i j k hij h0k hj hk;
@@ -817,7 +817,7 @@ begin
           (Ord_0_lt (succ x) (nat_into_Ord (succ x) (succ_in_omega x hx)) (succ_not_0 x))
           (Ord_0_lt (succ y) (nat_into_Ord (succ y) (succ_in_omega y hy)) (succ_not_0 y)) }
       { assume h;
-        have hz : π (succ (add y (mult x (succ y))) ∈ omega)
+        have hz : π (succ (add y (mult x (succ y))) ∈ nat)
           { refine succ_in_omega (add y (mult x (succ y))) (add_type y (mult x (succ y))) };
         refine Ord_0_lt (succ (add y (mult x (succ y))))
           (nat_into_Ord (succ (add y (mult x (succ y)))) hz)
@@ -872,7 +872,7 @@ begin
 end;
 
 opaque symbol mult_is_zero (m n : τ ι) :
-  π (m ∈ omega) → π (n ∈ omega) →
+  π (m ∈ nat) → π (n ∈ nat) →
   π (mult m n = empty ⇔ (m = empty ∨ n = empty)) ≔
 begin
   assume m n hm hn;
@@ -912,7 +912,7 @@ end;
 // ===========================================================================
 
 opaque symbol mult_less_cancel_lemma (k m n : τ ι) :
-  π (k ∈ omega) → π (m ∈ omega) → π (n ∈ omega) →
+  π (k ∈ nat) → π (m ∈ nat) → π (n ∈ nat) →
   π (lt (mult m k) (mult n k) ⇔ (lt empty k ∧ lt m n)) ≔
 begin
   assume k m n hk hm hn;
@@ -1006,7 +1006,7 @@ begin
 end;
 
 opaque symbol mult_le_cancel_le1 (k m : τ ι) :
-  π (k ∈ omega) →
+  π (k ∈ nat) →
   π (le (mult k m) k ⇔ (lt empty k ⇒ le (natify m) (succ empty))) ≔
 begin
   assume k m hk;
@@ -1035,7 +1035,7 @@ begin
 end;
 
 opaque symbol mult_cancel2_lemma (k m n : τ ι) :
-  π (k ∈ omega) → π (m ∈ omega) → π (n ∈ omega) →
+  π (k ∈ nat) → π (m ∈ nat) → π (n ∈ nat) →
   π (mult m k = mult n k ⇔ (m = n ∨ k = empty)) ≔
 begin
   assume k m n hk hm hn;
@@ -1090,11 +1090,11 @@ end;
 // ** Cancellation law for division **
 
 opaque symbol div_cancel_raw (n k m : τ ι) :
-  π (lt empty n) → π (lt empty k) → π (k ∈ omega) → π (m ∈ omega) → π (n ∈ omega) →
+  π (lt empty n) → π (lt empty k) → π (k ∈ nat) → π (m ∈ nat) → π (n ∈ nat) →
   π (div (mult k m) (mult k n) = div m n) ≔
 begin
   assume n k m h0n h0k hk hm hn;
-  have hkn : π (mult k n ∈ omega) { refine mult_type k n };
+  have hkn : π (mult k n ∈ nat) { refine mult_type k n };
   have h0kn : π (lt empty (mult k n)) {
     refine ∧ₑ₂ (zero_lt_mult_iff k n) (∧ᵢ
       (ind_eq (natify_ident k hk) (λ w, lt empty w) h0k)
@@ -1140,7 +1140,7 @@ end;
 // ===========================================================================
 
 opaque symbol mult_mod_distrib_raw (k m n : τ ι) :
-  π (k ∈ omega) → π (m ∈ omega) → π (n ∈ omega) →
+  π (k ∈ nat) → π (m ∈ nat) → π (n ∈ nat) →
   π (mod (mult k m) (mult k n) = mult k (mod m n)) ≔
 begin
   assume k m n hk hm hn;
@@ -1160,7 +1160,7 @@ begin
       reflexivity }
     { assume hnne;
       have h0n : π (lt empty n) { refine Ord_0_lt n (nat_into_Ord n hn) hnne };
-      have hkn : π (mult k n ∈ omega) { refine mult_type k n };
+      have hkn : π (mult k n ∈ nat) { refine mult_type k n };
       have h0kn : π (lt empty (mult k n)) {
         refine ∧ₑ₂ (zero_lt_mult_iff k n) (∧ᵢ
           (ind_eq (natify_ident k hk) (λ w, lt empty w) h0k)
@@ -1212,7 +1212,7 @@ begin
 end;
 
 opaque symbol mod_add_self2_raw (n m : τ ι) :
-  π (n ∈ omega) → π (mod (add m n) n = mod m n) ≔
+  π (n ∈ nat) → π (mod (add m n) n = mod m n) ≔
 begin
   assume n m hn;
   rewrite (add_commute m n);
@@ -1238,10 +1238,10 @@ begin
 end;
 
 opaque symbol mod_mult_self1_raw (k m n : τ ι) :
-  π (k ∈ omega) → π (mod (add m (mult k n)) n = mod m n) ≔
+  π (k ∈ nat) → π (mod (add m (mult k n)) n = mod m n) ≔
 begin
   assume k m n hk;
-  refine bspec omega (λ c, mod (add m (mult c n)) n = mod m n) k _ hk;
+  refine bspec nat (λ c, mod (add m (mult c n)) n = mod m n) k _ hk;
   refine nat_induct_ball (λ c, mod (add m (mult c n)) n = mod m n) _ _
   { simplify rule off;
     rewrite (mult_0 n);
@@ -1275,7 +1275,7 @@ opaque symbol mult_eq_self_implies_10 (m n : τ ι) :
   π (m = mult m n) → π (natify n = succ empty ∨ m = empty) ≔
 begin
   assume m n h;
-  have hm : π (m ∈ omega) { refine ind_eq h (λ w, w ∈ omega) (mult_type m n) };
+  have hm : π (m ∈ nat) { refine ind_eq h (λ w, w ∈ nat) (mult_type m n) };
   refine ∨ₑ (em (m = empty)) _ _
   { assume he; refine ∨ᵢ₂ he }
   { assume hmne;
@@ -1312,51 +1312,51 @@ begin
 end;
 
 opaque symbol less_imp_succ_add (m n : τ ι) :
-  π (lt m n) → π (n ∈ omega) → π (Bex omega (λ k, n = succ (add m k))) ≔
+  π (lt m n) → π (n ∈ nat) → π (Bex nat (λ k, n = succ (add m k))) ≔
 begin
   assume m n hlt hn;
-  have hall : π (Ball omega (λ b, lt m b ⇒ Bex omega (λ k, b = succ (add m k)))) {
-    refine nat_induct_ball (λ b, lt m b ⇒ Bex omega (λ k, b = succ (add m k))) _ _
+  have hall : π (Ball nat (λ b, lt m b ⇒ Bex nat (λ k, b = succ (add m k)))) {
+    refine nat_induct_ball (λ b, lt m b ⇒ Bex nat (λ k, b = succ (add m k))) _ _
     { simplify rule off; assume h; refine ⊥ₑ (not_lt0 m h) }
     { assume b hb hIH hlt2;
       refine ∨ₑ (leD_or m b hlt2) _ _
       { assume hmem;
-        refine bexE omega (λ k, b = succ (add m k)) _
+        refine bexE nat (λ k, b = succ (add m k)) _
           (hIH (ltI m b hmem (nat_into_Ord b hb))) _;
         assume k hk heqb;
-        refine bexI omega (λ k2, succ b = succ (add m k2)) (succ k)
+        refine bexI nat (λ k2, succ b = succ (add m k2)) (succ k)
           (feq succ (eq_sym (eq_trans (add_succ_right m k) (eq_sym heqb))))
           (succ_in_omega k hk) }
       { assume heq;
-        have hm : π (m ∈ omega) { refine ind_eq heq (λ w, w ∈ omega) hb };
-        refine bexI omega (λ k2, succ b = succ (add m k2)) empty
+        have hm : π (m ∈ nat) { refine ind_eq heq (λ w, w ∈ nat) hb };
+        refine bexI nat (λ k2, succ b = succ (add m k2)) empty
           (feq succ (eq_sym (eq_trans (add_0_right_natify m)
             (eq_trans (natify_ident m hm) heq))))
           zero_in_omega } }
   };
-  refine bspec omega (λ b, lt m b ⇒ Bex omega (λ k, b = succ (add m k))) n hall hn hlt
+  refine bspec nat (λ b, lt m b ⇒ Bex nat (λ k, b = succ (add m k))) n hall hn hlt
 end;
 
 opaque symbol less_iff_succ_add (m n : τ ι) :
-  π (m ∈ omega) → π (n ∈ omega) →
-  π (lt m n ⇔ Bex omega (λ k, n = succ (add m k))) ≔
+  π (m ∈ nat) → π (n ∈ nat) →
+  π (lt m n ⇔ Bex nat (λ k, n = succ (add m k))) ≔
 begin
   assume m n hm hn;
   refine ∧ᵢ _ _
   { assume h; refine less_imp_succ_add m n h hn }
   { assume h;
-    refine bexE omega (λ k, n = succ (add m k)) (lt m n) h _;
+    refine bexE nat (λ k, n = succ (add m k)) (lt m n) h _;
     assume k hk heqn;
     rewrite heqn;
     refine add_le_self m k hm }
 end;
 
 opaque symbol add_lt_elim2 (a d b c : τ ι) :
-  π (add a d = add b c) → π (lt a b) → π (b ∈ omega) → π (c ∈ omega) → π (d ∈ omega) →
+  π (add a d = add b c) → π (lt a b) → π (b ∈ nat) → π (c ∈ nat) → π (d ∈ nat) →
   π (lt c d) ≔
 begin
   assume a d b c heq hab hb hc hd;
-  refine bexE omega (λ k, b = succ (add a k)) (lt c d)
+  refine bexE nat (λ k, b = succ (add a k)) (lt c d)
     (less_imp_succ_add a b hab hb) _;
   assume k hk heqb;
   have h2 : π (add a d = add a (succ (add k c))) {
@@ -1378,7 +1378,7 @@ begin
 end;
 
 opaque symbol add_le_elim2 (a d b c : τ ι) :
-  π (add a d = add b c) → π (le a b) → π (b ∈ omega) → π (c ∈ omega) → π (d ∈ omega) →
+  π (add a d = add b c) → π (le a b) → π (b ∈ nat) → π (c ∈ nat) → π (d ∈ nat) →
   π (le c d) ≔
 begin
   assume a d b c heq hab hb hc hd;
@@ -1402,7 +1402,7 @@ end;
 // ===========================================================================
 
 opaque symbol diff_is_0_lemma (m n : τ ι) :
-  π (m ∈ omega) → π (n ∈ omega) → π (diff m n = empty ⇔ le m n) ≔
+  π (m ∈ nat) → π (n ∈ nat) → π (diff m n = empty ⇔ le m n) ≔
 begin
   assume m n hm hn;
   refine diff_induct m n (λ x y, diff x y = empty ⇔ le x y) hm hn _ _ _
@@ -1438,7 +1438,7 @@ begin
 end;
 
 opaque symbol nat_lt_imp_diff_eq_0 (a b : τ ι) :
-  π (a ∈ omega) → π (b ∈ omega) → π (lt a b) → π (diff a b = empty) ≔
+  π (a ∈ nat) → π (b ∈ nat) → π (lt a b) → π (diff a b = empty) ≔
 begin
   assume a b ha hb hab;
   refine ∧ₑ₂ (diff_is_0_lemma a b ha hb)
@@ -1446,8 +1446,8 @@ begin
 end;
 
 opaque symbol raw_nat_diff_split (a b : τ ι) (P : τ ι → Prop) :
-  π (a ∈ omega) → π (b ∈ omega) →
-  π (P (diff a b) ⇔ ((lt a b ⇒ P empty) ∧ Ball omega (λ d, a = add b d ⇒ P d))) ≔
+  π (a ∈ nat) → π (b ∈ nat) →
+  π (P (diff a b) ⇔ ((lt a b ⇒ P empty) ∧ Ball nat (λ d, a = add b d ⇒ P d))) ≔
 begin
   assume a b P ha hb;
   refine ∨ₑ (em (lt a b)) _ _
@@ -1476,41 +1476,41 @@ begin
               (eq_trans (diff_add_inverse b d) (natify_ident d hd)) };
         refine ind_eq (eq_sym e) (λ w, P w) h } }
     { assume h;
-      refine bspec omega (λ d, a = add b d ⇒ P d) (diff a b) (∧ₑ₂ h) (diff_type a b)
+      refine bspec nat (λ d, a = add b d ⇒ P d) (diff a b) (∧ₑ₂ h) (diff_type a b)
         (eq_sym (add_diff_inverse b a hba ha)) } }
 end;
 
 opaque symbol nat_diff_split (a b : τ ι) (P : τ ι → Prop) :
   π (P (diff a b) ⇔
      ((lt (natify a) (natify b) ⇒ P empty) ∧
-      Ball omega (λ d, natify a = add b d ⇒ P d))) ≔
+      Ball nat (λ d, natify a = add b d ⇒ P d))) ≔
 begin
   assume a b P;
   have hraw : π (P (diff (natify a) (natify b)) ⇔
       ((lt (natify a) (natify b) ⇒ P empty) ∧
-       Ball omega (λ d, natify a = add (natify b) d ⇒ P d)))
+       Ball nat (λ d, natify a = add (natify b) d ⇒ P d)))
     { refine raw_nat_diff_split (natify a) (natify b) P (natify_in_nat a) (natify_in_nat b) };
   rewrite left (diff_natify1 a b);
   rewrite left (diff_natify2 (natify a) b);
   refine ∧ᵢ _ _
   { assume h;
     have hc : π ((lt (natify a) (natify b) ⇒ P empty) ∧
-                 Ball omega (λ d, natify a = add (natify b) d ⇒ P d))
+                 Ball nat (λ d, natify a = add (natify b) d ⇒ P d))
       { refine ∧ₑ₁ hraw h };
     refine ∧ᵢ (∧ₑ₁ hc) _;
     assume d hd heq;
-    refine bspec omega (λ d2, natify a = add (natify b) d2 ⇒ P d2) d (∧ₑ₂ hc) hd
+    refine bspec nat (λ d2, natify a = add (natify b) d2 ⇒ P d2) d (∧ₑ₂ hc) hd
       (eq_trans heq (eq_sym (add_natify1 b d))) }
   { assume h;
     refine ∧ₑ₂ hraw (∧ᵢ (∧ₑ₁ h) _);
     assume d hd heq;
-    refine bspec omega (λ d2, natify a = add b d2 ⇒ P d2) d (∧ₑ₂ h) hd
+    refine bspec nat (λ d2, natify a = add b d2 ⇒ P d2) d (∧ₑ₂ h) hd
       (eq_trans heq (add_natify1 b d)) }
 end;
 
 // Difference and less-than
 opaque symbol diff_lt_imp_lt (k i j : τ ι) :
-  π (lt (diff k i) (diff k j)) → π (i ∈ omega) → π (j ∈ omega) → π (k ∈ omega) →
+  π (lt (diff k i) (diff k j)) → π (i ∈ nat) → π (j ∈ nat) → π (k ∈ nat) →
   π (lt j i) ≔
 begin
   assume k i j h hi hj hk;
@@ -1541,11 +1541,11 @@ begin
 end;
 
 opaque symbol lt_imp_diff_lt (j i k : τ ι) :
-  π (lt j i) → π (le i k) → π (k ∈ omega) → π (lt (diff k i) (diff k j)) ≔
+  π (lt j i) → π (le i k) → π (k ∈ nat) → π (lt (diff k i) (diff k j)) ≔
 begin
   assume j i k hji hik hk;
-  have hi : π (i ∈ omega) { refine le_in_nat i k hik hk };
-  have hj : π (j ∈ omega) { refine lt_nat_in_nat j i hji hi };
+  have hi : π (i ∈ nat) { refine le_in_nat i k hik hk };
+  have hj : π (j ∈ nat) { refine lt_nat_in_nat j i hji hi };
   have hjk : π (le j k)
     { refine leI_mem j k (ltD j k (lt_trans2 j i k hji hik)) (nat_into_Ord k hk) };
   refine ∨ₑ (em (lt (diff k i) (diff k j))) _ _
@@ -1564,10 +1564,10 @@ begin
 end;
 
 opaque symbol diff_lt_iff_lt (i k j : τ ι) :
-  π (le i k) → π (j ∈ omega) → π (k ∈ omega) → π (lt (diff k i) (diff k j) ⇔ lt j i) ≔
+  π (le i k) → π (j ∈ nat) → π (k ∈ nat) → π (lt (diff k i) (diff k j) ⇔ lt j i) ≔
 begin
   assume i k j hik hj hk;
-  have hi : π (i ∈ omega) { refine le_in_nat i k hik hk };
+  have hi : π (i ∈ nat) { refine le_in_nat i k hik hk };
   refine ∧ᵢ _ _
   { assume h; refine diff_lt_imp_lt k i j h hi hj hk }
   { assume h; refine lt_imp_diff_lt j i k h hik hk }

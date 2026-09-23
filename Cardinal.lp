@@ -6,7 +6,7 @@
 // Isabelle infix/binder notation is rendered with the plain function names:
 //   |A|   = cardinal A      A ≈ B = eqpoll A B     A ≼ B = lepoll A B
 //   A ≺ B = lesspoll A B    μ i. P i = Least (λ i, P i)
-// nat (ω) = omega ;  A*B = Sigma A (λ _, B) ;  A+B = sum A B ;  A-B = Diff A B.
+// nat (ω) = nat ;  A*B = Sigma A (λ _, B) ;  A+B = sum A B ;  A-B = Diff A B.
 
 require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.func ZF.Fixedpt ZF.Trancl ZF.WF ZF.Perm ZF.Bool_ZF ZF.Sum ZF.Ordinal ZF.OrdQuant ZF.Nat_ZF ZF.QPair ZF.Epsilon ZF.Inductive ZF.Order ZF.OrderArith ZF.OrderType ZF.Finite;
 
@@ -42,7 +42,7 @@ constant symbol cardinal_def (A : τ ι) :
 // Finite(A) ≡ ∃n∈nat. A ≈ n      (defined HERE, not in ZF.Finite)
 constant symbol Finite (A : τ ι) : Prop;
 constant symbol Finite_def (A : τ ι) :
-  π (Finite A = Bex omega (λ n, eqpoll A n));
+  π (Finite A = Bex nat (λ n, eqpoll A n));
 
 // Card(i) ≡ (i = |i|)
 constant symbol Card (i : τ ι) : Prop;
@@ -203,7 +203,7 @@ end;
 opaque symbol eqpoll_refl (A : τ ι) :
   π (eqpoll A A) ≔
 begin
-  assume A; refine bij_imp_eqpoll (id_fun A) A A (id_bij A)
+  assume A; refine bij_imp_eqpoll (id A) A A (id_bij A)
 end;
 
 opaque symbol eqpoll_sym (X Y : τ ι) :
@@ -228,7 +228,7 @@ begin
   rewrite eqpoll_def;
   refine ∃ₑ hXY' _; assume f hf;
   refine ∃ₑ hYZ' _; assume g hg;
-  refine ∃ᵢ (rcomp g f) (comp_bij g f X Y Z hf hg)
+  refine ∃ᵢ (comp g f) (comp_bij g f X Y Z hf hg)
 end;
 
 // ===========================================================================
@@ -240,8 +240,8 @@ opaque symbol subset_imp_lepoll (X Y : τ ι) :
 begin
   assume X Y hsub;
   rewrite lepoll_def;
-  refine ∃ᵢ (id_fun X) _;
-  rewrite id_fun_def;
+  refine ∃ᵢ (id X) _;
+  rewrite id_def;
   refine lam_injective X Y (λ x, x) (λ x, x) _ _
   { assume x hx; refine hsub x hx }
   { assume x hx; refine eq_refl x }
@@ -283,7 +283,7 @@ begin
   rewrite lepoll_def;
   refine ∃ₑ hXY' _; assume f hf;
   refine ∃ₑ hYZ' _; assume g hg;
-  refine ∃ᵢ (rcomp g f) (comp_inj g f X Y Z hf hg)
+  refine ∃ᵢ (comp g f) (comp_inj g f X Y Z hf hg)
 end;
 
 opaque symbol eq_lepoll_trans (X Y Z : τ ι) :
@@ -1342,11 +1342,11 @@ begin
 end;
 
 opaque symbol nat_lepoll_imp_le (m n : τ ι) :
-  π (m ∈ omega) → π (n ∈ omega) → π (lepoll m n) → π (le m n) ≔
+  π (m ∈ nat) → π (n ∈ nat) → π (lepoll m n) → π (le m n) ≔
 begin
   assume m n hm hn hlep;
-  have hall : π (Ball omega (λ m2, Ball omega (λ n2, lepoll m2 n2 ⇒ le m2 n2)))
-    { refine nat_induct_ball (λ m2, Ball omega (λ n2, lepoll m2 n2 ⇒ le m2 n2)) _ _
+  have hall : π (Ball nat (λ m2, Ball nat (λ n2, lepoll m2 n2 ⇒ le m2 n2)))
+    { refine nat_induct_ball (λ m2, Ball nat (λ n2, lepoll m2 n2 ⇒ le m2 n2)) _ _
       { simplify rule off;
         assume n2 hn2 hlep2;
         refine Ord_0_le n2 (nat_into_Ord n2 hn2) }
@@ -1367,11 +1367,11 @@ begin
                 (Ord_succ_mem_iff_bwd m2 (succ np) hOsnp (ltD m2 (succ np) hle))
                 (Ord_succ (succ np) hOsnp) };
           refine ind_eq hneq (λ w, le (succ m2) w) hlt2 } } };
-  refine bspec omega (λ m2, Ball omega (λ n2, lepoll m2 n2 ⇒ le m2 n2)) m hall hm n hn hlep
+  refine bspec nat (λ m2, Ball nat (λ n2, lepoll m2 n2 ⇒ le m2 n2)) m hall hm n hn hlep
 end;
 
 opaque symbol nat_eqpoll_iff (m n : τ ι) :
-  π (m ∈ omega) → π (n ∈ omega) → π (eqpoll m n ⇔ (m = n)) ≔
+  π (m ∈ nat) → π (n ∈ nat) → π (eqpoll m n ⇔ (m = n)) ≔
 begin
   assume m n hm hn;
   apply ∧ᵢ
@@ -1384,12 +1384,12 @@ begin
 end;
 
 opaque symbol nat_into_Card (n : τ ι) :
-  π (n ∈ omega) → π (Card n) ≔
+  π (n ∈ nat) → π (Card n) ≔
 begin
   assume n hn;
   refine CardI n (nat_into_Ord n hn) _;
   assume j hj he;
-  have hjn : π (j ∈ omega) { refine lt_nat_in_nat j n hj hn };
+  have hjn : π (j ∈ nat) { refine lt_nat_in_nat j n hj hn };
   have heq : π (j = n) { refine ∧ₑ₁ (nat_eqpoll_iff j n hjn hn) he };
   refine mem_not_refl n (ind_eq (eq_sym heq) (λ w, w ∈ n) (ltD j n hj))
 end;
@@ -1421,7 +1421,7 @@ end;
 
 // schematic conclusion P
 opaque symbol succ_lepoll_natE (n : τ ι) (P : Prop) :
-  π (lepoll (succ n) n) → π (n ∈ omega) → π P ≔
+  π (lepoll (succ n) n) → π (n ∈ nat) → π P ≔
 begin
   assume n P hlep hn;
   have hle : π (le (succ n) n)
@@ -1430,20 +1430,20 @@ begin
 end;
 
 opaque symbol nat_lepoll_imp_ex_eqpoll_n (n X : τ ι) :
-  π (n ∈ omega) → π (lepoll omega X) →
+  π (n ∈ nat) → π (lepoll nat X) →
   π (`∃ (Y : τ ι), Y ⊆ X ∧ eqpoll n Y) ≔
 begin
   assume n X hn hlep;
-  have hlep' : π (`∃ (f : τ ι), f ∈ inj omega X)
-    { refine ind_eq (eq_sym (lepoll_def omega X)) (λ p, p) hlep };
+  have hlep' : π (`∃ (f : τ ι), f ∈ inj nat X)
+    { refine ind_eq (eq_sym (lepoll_def nat X)) (λ p, p) hlep };
   refine ∃ₑ hlep' _;
   assume f hf;
-  have hnw : π (n ⊆ omega) { refine OrdmemD omega n hn Ord_omega };
+  have hnw : π (n ⊆ nat) { refine OrdmemD nat n hn Ord_omega };
   have hbij : π (restrict f n ∈ bij n (Image f n))
-    { refine restrict_bij f omega X n hf hnw };
+    { refine restrict_bij f nat X n hf hnw };
   refine ∃ᵢ (Image f n) _;
   apply ∧ᵢ
-  { refine Image_fun_subset f omega X n (inj_is_fun f omega X hf) }
+  { refine Image_fun_subset f nat X n (inj_is_fun f nat X hf) }
   { rewrite eqpoll_def;
     refine ∃ᵢ (restrict f n) hbij }
 end;
@@ -1460,7 +1460,7 @@ begin
 end;
 
 opaque symbol lepoll_imp_lesspoll_succ (A m : τ ι) :
-  π (lepoll A m) → π (m ∈ omega) → π (lesspoll A (succ m)) ≔
+  π (lepoll A m) → π (m ∈ nat) → π (lesspoll A (succ m)) ≔
 begin
   assume A m hlep hm;
   rewrite lesspoll_def;
@@ -1472,7 +1472,7 @@ begin
 end;
 
 opaque symbol lesspoll_succ_imp_lepoll (A m : τ ι) :
-  π (lesspoll A (succ m)) → π (m ∈ omega) → π (lepoll A m) ≔
+  π (lesspoll A (succ m)) → π (m ∈ nat) → π (lepoll A m) ≔
 begin
   assume A m hless hm;
   have hless' : π (lepoll A (succ m) ∧ ¬ eqpoll A (succ m))
@@ -1492,7 +1492,7 @@ begin
 end;
 
 opaque symbol lesspoll_succ_iff (m A : τ ι) :
-  π (m ∈ omega) → π (lesspoll A (succ m) ⇔ lepoll A m) ≔
+  π (m ∈ nat) → π (lesspoll A (succ m) ⇔ lepoll A m) ≔
 begin
   assume m A hm;
   apply ∧ᵢ
@@ -1501,7 +1501,7 @@ begin
 end;
 
 opaque symbol lepoll_succ_disj (A m : τ ι) :
-  π (lepoll A (succ m)) → π (m ∈ omega) →
+  π (lepoll A (succ m)) → π (m ∈ nat) →
   π (lepoll A m ∨ eqpoll A (succ m)) ≔
 begin
   assume A m hlep hm;
@@ -1535,7 +1535,7 @@ end;
 // ===========================================================================
 
 opaque symbol lt_not_lepoll (n i : τ ι) :
-  π (lt n i) → π (n ∈ omega) → π (¬ (lepoll i n)) ≔
+  π (lt n i) → π (n ∈ nat) → π (¬ (lepoll i n)) ≔
 begin
   assume n i hlt hn hlep;
   have hsle : π (le (succ n) i)
@@ -1545,14 +1545,14 @@ begin
 end;
 
 opaque symbol Ord_nat_eqpoll_iff (i n : τ ι) :
-  π (Ord i) → π (n ∈ omega) → π (eqpoll i n ⇔ (i = n)) ≔
+  π (Ord i) → π (n ∈ nat) → π (eqpoll i n ⇔ (i = n)) ≔
 begin
   assume i n hOi hn;
   apply ∧ᵢ
   { assume he;
     refine ∨ₑ (Ord_linear i n hOi (nat_into_Ord n hn)) _ _
     { assume hin;
-      have hiw : π (i ∈ omega)
+      have hiw : π (i ∈ nat)
         { refine lt_nat_in_nat i n (ltI i n hin (nat_into_Ord n hn)) hn };
       refine ∧ₑ₁ (nat_eqpoll_iff i n hiw hn) he }
     { assume hd;
@@ -1566,37 +1566,37 @@ begin
 end;
 
 opaque symbol Card_nat :
-  π (Card omega) ≔
+  π (Card nat) ≔
 begin
-  refine CardI omega Ord_omega _;
+  refine CardI nat Ord_omega _;
   assume j hj he;
-  have hjw : π (j ∈ omega) { refine ltD j omega hj };
-  have hlep : π (lepoll omega j)
-    { refine eqpoll_imp_lepoll omega j (eqpoll_sym j omega he) };
-  refine lt_not_lepoll j omega hj hjw hlep
+  have hjw : π (j ∈ nat) { refine ltD j nat hj };
+  have hlep : π (lepoll nat j)
+    { refine eqpoll_imp_lepoll nat j (eqpoll_sym j nat he) };
+  refine lt_not_lepoll j nat hj hjw hlep
 end;
 
 opaque symbol nat_le_cardinal (i : τ ι) :
-  π (le omega i) → π (le omega (cardinal i)) ≔
+  π (le nat i) → π (le nat (cardinal i)) ≔
 begin
   assume i hle;
-  have h1 : π (le (cardinal omega) (cardinal i)) { refine cardinal_mono omega i hle };
-  have h2 : π (cardinal omega = omega) { refine Card_cardinal_eq omega Card_nat };
+  have h1 : π (le (cardinal nat) (cardinal i)) { refine cardinal_mono nat i hle };
+  have h2 : π (cardinal nat = nat) { refine Card_cardinal_eq nat Card_nat };
   refine ind_eq (eq_sym h2) (λ w, le w (cardinal i)) h1
 end;
 
 opaque symbol n_lesspoll_nat (n : τ ι) :
-  π (n ∈ omega) → π (lesspoll n omega) ≔
+  π (n ∈ nat) → π (lesspoll n nat) ≔
 begin
   assume n hn;
   rewrite lesspoll_def;
   refine ∧ᵢ _ _
-  { refine subset_imp_lepoll n omega
-      (OrdmemD omega n hn Ord_omega) }
+  { refine subset_imp_lepoll n nat
+      (OrdmemD nat n hn Ord_omega) }
   { assume he;
-    have hlep : π (lepoll omega n)
-      { refine eqpoll_imp_lepoll omega n (eqpoll_sym n omega he) };
-    refine lt_not_lepoll n omega (ltI n omega hn Ord_omega) hn hlep }
+    have hlep : π (lepoll nat n)
+      { refine eqpoll_imp_lepoll nat n (eqpoll_sym n nat he) };
+    refine lt_not_lepoll n nat (ltI n nat hn Ord_omega) hn hlep }
 end;
 
 // ===========================================================================
@@ -1755,14 +1755,14 @@ begin
   refine ∃ₑ hBD' _;
   assume g hg;
   refine ∃ᵢ (Lambda (sum A B)
-    (λ z, case_sum (λ a, Inl (fapply f a)) (λ b, Inr (fapply g b)) z)) _;
+    (λ z, case (λ a, Inl (fapply f a)) (λ b, Inr (fapply g b)) z)) _;
   refine lam_bijective (sum A B) (sum C D)
-    (λ z, case_sum (λ a, Inl (fapply f a)) (λ b, Inr (fapply g b)) z)
-    (λ z, case_sum (λ c, Inl (fapply (converse f) c)) (λ d, Inr (fapply (converse g) d)) z)
+    (λ z, case (λ a, Inl (fapply f a)) (λ b, Inr (fapply g b)) z)
+    (λ z, case (λ c, Inl (fapply (converse f) c)) (λ d, Inr (fapply (converse g) d)) z)
     _ _ _ _
   { assume z hz;
     refine sumE z A B
-      (case_sum (λ a, Inl (fapply f a)) (λ b, Inr (fapply g b)) z ∈ sum C D) hz _ _
+      (case (λ a, Inl (fapply f a)) (λ b, Inr (fapply g b)) z ∈ sum C D) hz _ _
     { assume a ha hze;
       rewrite hze;
       refine ind_eq (case_Inl (λ a2, Inl (fapply f a2)) (λ b2, Inr (fapply g b2)) a)
@@ -1775,7 +1775,7 @@ begin
         (InrI (fapply g b) C D (bij_apply g B D b hg hb)) } }
   { assume z hz;
     refine sumE z C D
-      (case_sum (λ c, Inl (fapply (converse f) c)) (λ d, Inr (fapply (converse g) d)) z ∈ sum A B) hz _ _
+      (case (λ c, Inl (fapply (converse f) c)) (λ d, Inr (fapply (converse g) d)) z ∈ sum A B) hz _ _
     { assume c hc hze;
       rewrite hze;
       refine ind_eq (case_Inl (λ c2, Inl (fapply (converse f) c2)) (λ d2, Inr (fapply (converse g) d2)) c)
@@ -1788,52 +1788,52 @@ begin
         (InrI (fapply (converse g) d) A B (converse_apply_type g B D d hg hd)) } }
   { assume z hz;
     refine sumE z A B
-      (case_sum (λ c, Inl (fapply (converse f) c)) (λ d, Inr (fapply (converse g) d))
-         (case_sum (λ a, Inl (fapply f a)) (λ b, Inr (fapply g b)) z) = z) hz _ _
+      (case (λ c, Inl (fapply (converse f) c)) (λ d, Inr (fapply (converse g) d))
+         (case (λ a, Inl (fapply f a)) (λ b, Inr (fapply g b)) z) = z) hz _ _
     { assume a ha hze;
       rewrite hze;
-      have h1 : π (case_sum (λ a2, Inl (fapply f a2)) (λ b2, Inr (fapply g b2)) (Inl a)
+      have h1 : π (case (λ a2, Inl (fapply f a2)) (λ b2, Inr (fapply g b2)) (Inl a)
           = Inl (fapply f a))
         { refine case_Inl (λ a2, Inl (fapply f a2)) (λ b2, Inr (fapply g b2)) a };
       rewrite h1;
-      have h2 : π (case_sum (λ c2, Inl (fapply (converse f) c2)) (λ d2, Inr (fapply (converse g) d2))
+      have h2 : π (case (λ c2, Inl (fapply (converse f) c2)) (λ d2, Inr (fapply (converse g) d2))
           (Inl (fapply f a)) = Inl (fapply (converse f) (fapply f a)))
         { refine case_Inl (λ c2, Inl (fapply (converse f) c2)) (λ d2, Inr (fapply (converse g) d2)) (fapply f a) };
       rewrite h2;
       refine feq Inl (left_inverse_bij f A C a hf ha) }
     { assume b hb hze;
       rewrite hze;
-      have h1 : π (case_sum (λ a2, Inl (fapply f a2)) (λ b2, Inr (fapply g b2)) (Inr b)
+      have h1 : π (case (λ a2, Inl (fapply f a2)) (λ b2, Inr (fapply g b2)) (Inr b)
           = Inr (fapply g b))
         { refine case_Inr (λ a2, Inl (fapply f a2)) (λ b2, Inr (fapply g b2)) b };
       rewrite h1;
-      have h2 : π (case_sum (λ c2, Inl (fapply (converse f) c2)) (λ d2, Inr (fapply (converse g) d2))
+      have h2 : π (case (λ c2, Inl (fapply (converse f) c2)) (λ d2, Inr (fapply (converse g) d2))
           (Inr (fapply g b)) = Inr (fapply (converse g) (fapply g b)))
         { refine case_Inr (λ c2, Inl (fapply (converse f) c2)) (λ d2, Inr (fapply (converse g) d2)) (fapply g b) };
       rewrite h2;
       refine feq Inr (left_inverse_bij g B D b hg hb) } }
   { assume z hz;
     refine sumE z C D
-      (case_sum (λ a, Inl (fapply f a)) (λ b, Inr (fapply g b))
-         (case_sum (λ c, Inl (fapply (converse f) c)) (λ d, Inr (fapply (converse g) d)) z) = z) hz _ _
+      (case (λ a, Inl (fapply f a)) (λ b, Inr (fapply g b))
+         (case (λ c, Inl (fapply (converse f) c)) (λ d, Inr (fapply (converse g) d)) z) = z) hz _ _
     { assume c hc hze;
       rewrite hze;
-      have h1 : π (case_sum (λ c2, Inl (fapply (converse f) c2)) (λ d2, Inr (fapply (converse g) d2)) (Inl c)
+      have h1 : π (case (λ c2, Inl (fapply (converse f) c2)) (λ d2, Inr (fapply (converse g) d2)) (Inl c)
           = Inl (fapply (converse f) c))
         { refine case_Inl (λ c2, Inl (fapply (converse f) c2)) (λ d2, Inr (fapply (converse g) d2)) c };
       rewrite h1;
-      have h2 : π (case_sum (λ a2, Inl (fapply f a2)) (λ b2, Inr (fapply g b2))
+      have h2 : π (case (λ a2, Inl (fapply f a2)) (λ b2, Inr (fapply g b2))
           (Inl (fapply (converse f) c)) = Inl (fapply f (fapply (converse f) c)))
         { refine case_Inl (λ a2, Inl (fapply f a2)) (λ b2, Inr (fapply g b2)) (fapply (converse f) c) };
       rewrite h2;
       refine feq Inl (right_inverse_bij f A C c hf hc) }
     { assume d hd hze;
       rewrite hze;
-      have h1 : π (case_sum (λ c2, Inl (fapply (converse f) c2)) (λ d2, Inr (fapply (converse g) d2)) (Inr d)
+      have h1 : π (case (λ c2, Inl (fapply (converse f) c2)) (λ d2, Inr (fapply (converse g) d2)) (Inr d)
           = Inr (fapply (converse g) d))
         { refine case_Inr (λ c2, Inl (fapply (converse f) c2)) (λ d2, Inr (fapply (converse g) d2)) d };
       rewrite h1;
-      have h2 : π (case_sum (λ a2, Inl (fapply f a2)) (λ b2, Inr (fapply g b2))
+      have h2 : π (case (λ a2, Inl (fapply f a2)) (λ b2, Inr (fapply g b2))
           (Inr (fapply (converse g) d)) = Inr (fapply g (fapply (converse g) d)))
         { refine case_Inr (λ a2, Inl (fapply f a2)) (λ b2, Inr (fapply g b2)) (fapply (converse g) d) };
       rewrite h2;
@@ -2170,7 +2170,7 @@ begin
   refine ∃ᵢ (Lambda (Un A B) (λ x, If (x ∈ A) (Inl x) (Inr x))) _;
   refine lam_bijective (Un A B) (sum A B)
     (λ x, If (x ∈ A) (Inl x) (Inr x))
-    (λ z, case_sum (λ a, a) (λ b, b) z) _ _ _ _
+    (λ z, case (λ a, a) (λ b, b) z) _ _ _ _
   { assume x hx;
     refine ∨ₑ (em (x ∈ A)) _ _
     { assume hA;
@@ -2180,7 +2180,7 @@ begin
       refine ind_eq (if_not_P (x ∈ A) (Inl x) (Inr x) hnA) (λ w, w ∈ sum A B)
         (InrI x A B (hBmem x hx hnA)) } }
   { assume z hz;
-    refine sumE z A B (case_sum (λ a, a) (λ b, b) z ∈ Un A B) hz _ _
+    refine sumE z A B (case (λ a, a) (λ b, b) z ∈ Un A B) hz _ _
     { assume a ha hze;
       rewrite hze;
       refine ind_eq (case_Inl (λ a2, a2) (λ b2, b2) a) (λ w, w ∈ Un A B)
@@ -2203,17 +2203,17 @@ begin
       refine case_Inr (λ a2, a2) (λ b2, b2) x } }
   { assume z hz;
     refine sumE z A B
-      (If (case_sum (λ a, a) (λ b, b) z ∈ A) (Inl (case_sum (λ a, a) (λ b, b) z))
-          (Inr (case_sum (λ a, a) (λ b, b) z)) = z) hz _ _
+      (If (case (λ a, a) (λ b, b) z ∈ A) (Inl (case (λ a, a) (λ b, b) z))
+          (Inr (case (λ a, a) (λ b, b) z)) = z) hz _ _
     { assume a ha hze;
       rewrite hze;
-      have h1 : π (case_sum (λ a2, a2) (λ b2, b2) (Inl a) = a)
+      have h1 : π (case (λ a2, a2) (λ b2, b2) (Inl a) = a)
         { refine case_Inl (λ a2, a2) (λ b2, b2) a };
       rewrite h1;
       refine if_P (a ∈ A) (Inl a) (Inr a) ha }
     { assume b hb hze;
       rewrite hze;
-      have h1 : π (case_sum (λ a2, a2) (λ b2, b2) (Inr b) = b)
+      have h1 : π (case (λ a2, a2) (λ b2, b2) (Inr b) = b)
         { refine case_Inr (λ a2, a2) (λ b2, b2) b };
       rewrite h1;
       have hnA : π (¬ (b ∈ A))
@@ -2232,14 +2232,14 @@ begin
   assume A B he;
   apply ∧ᵢ
   { assume hF;
-    have hF' : π (Bex omega (λ n, eqpoll A n))
+    have hF' : π (Bex nat (λ n, eqpoll A n))
       { refine ind_eq (eq_sym (Finite_def A)) (λ p, p) hF };
     rewrite Finite_def;
     refine ∃ₑ hF' _;
     assume n hn;
     refine ∃ᵢ n (∧ᵢ (∧ₑ₁ hn) (eqpoll_trans B A n (eqpoll_sym A B he) (∧ₑ₂ hn))) }
   { assume hF;
-    have hF' : π (Bex omega (λ n, eqpoll B n))
+    have hF' : π (Bex nat (λ n, eqpoll B n))
       { refine ind_eq (eq_sym (Finite_def B)) (λ p, p) hF };
     rewrite Finite_def;
     refine ∃ₑ hF' _;
@@ -2271,7 +2271,7 @@ begin
         { assume hz; refine consI2 z y x hz } };
     refine ind_eq heq (λ w, Finite w) hF }
   { assume hny;
-    have hF' : π (Bex omega (λ n, eqpoll x n))
+    have hF' : π (Bex nat (λ n, eqpoll x n))
       { refine ind_eq (eq_sym (Finite_def x)) (λ p, p) hF };
     rewrite Finite_def;
     refine ∃ₑ hF' _;
@@ -2291,10 +2291,10 @@ begin
 end;
 
 opaque symbol lepoll_nat_imp_Finite (A n : τ ι) :
-  π (lepoll A n) → π (n ∈ omega) → π (Finite A) ≔
+  π (lepoll A n) → π (n ∈ nat) → π (Finite A) ≔
 begin
   assume A n hlep hn;
-  have hall : π (Ball omega (λ n2, `∀ (X : τ ι), lepoll X n2 ⇒ Finite X))
+  have hall : π (Ball nat (λ n2, `∀ (X : τ ι), lepoll X n2 ⇒ Finite X))
     { refine nat_induct_ball (λ n2, `∀ (X : τ ι), lepoll X n2 ⇒ Finite X) _ _
       { simplify rule off;
         assume X hX;
@@ -2306,26 +2306,26 @@ begin
         { assume he;
           rewrite Finite_def;
           refine ∃ᵢ (succ m) (∧ᵢ (succ_in_omega m hm) he) } } };
-  refine bspec omega (λ n2, `∀ (X : τ ι), lepoll X n2 ⇒ Finite X) n hall hn A hlep
+  refine bspec nat (λ n2, `∀ (X : τ ι), lepoll X n2 ⇒ Finite X) n hall hn A hlep
 end;
 
 opaque symbol lesspoll_nat_is_Finite (A : τ ι) :
-  π (lesspoll A omega) → π (Finite A) ≔
+  π (lesspoll A nat) → π (Finite A) ≔
 begin
   assume A hless;
-  have hlt : π (lt (cardinal A) omega)
-    { refine lesspoll_cardinal_lt A omega hless Ord_omega };
+  have hlt : π (lt (cardinal A) nat)
+    { refine lesspoll_cardinal_lt A nat hless Ord_omega };
   have hAcA : π (eqpoll A (cardinal A))
-    { refine eqpoll_sym (cardinal A) A (lesspoll_imp_eqpoll A omega hless Ord_omega) };
+    { refine eqpoll_sym (cardinal A) A (lesspoll_imp_eqpoll A nat hless Ord_omega) };
   rewrite Finite_def;
-  refine ∃ᵢ (cardinal A) (∧ᵢ (ltD (cardinal A) omega hlt) hAcA)
+  refine ∃ᵢ (cardinal A) (∧ᵢ (ltD (cardinal A) nat hlt) hAcA)
 end;
 
 opaque symbol lepoll_Finite (Y X : τ ι) :
   π (lepoll Y X) → π (Finite X) → π (Finite Y) ≔
 begin
   assume Y X hlep hF;
-  have hF' : π (Bex omega (λ n, eqpoll X n))
+  have hF' : π (Bex nat (λ n, eqpoll X n))
     { refine ind_eq (eq_sym (Finite_def X)) (λ p, p) hF };
   refine ∃ₑ hF' _;
   assume n hn;
@@ -2388,14 +2388,14 @@ begin
 end;
 
 opaque symbol nat_le_infinite_Ord (i : τ ι) :
-  π (Ord i) → π (¬ (Finite i)) → π (le omega i) ≔
+  π (Ord i) → π (¬ (Finite i)) → π (le nat i) ≔
 begin
   assume i hOi hnF;
-  refine ∨ₑ (Ord_linear omega i Ord_omega hOi) _ _
-  { assume h; refine leI_mem omega i h hOi }
+  refine ∨ₑ (Ord_linear nat i Ord_omega hOi) _ _
+  { assume h; refine leI_mem nat i h hOi }
   { assume hd;
     refine ∨ₑ hd _ _
-    { assume he; refine le_eqI omega i he hOi }
+    { assume he; refine le_eqI nat i he hOi }
     { assume hiw;
       refine ⊥ₑ (hnF _);
       rewrite Finite_def;
@@ -2406,7 +2406,7 @@ opaque symbol Finite_imp_well_ord (A : τ ι) :
   π (Finite A) → π (`∃ (r : τ ι), well_ord A r) ≔
 begin
   assume A hF;
-  have hF' : π (Bex omega (λ n, eqpoll A n))
+  have hF' : π (Bex nat (λ n, eqpoll A n))
     { refine ind_eq (eq_sym (Finite_def A)) (λ p, p) hF };
   refine ∃ₑ hF' _;
   assume n hn;
@@ -2436,10 +2436,10 @@ end;
 // Port-internal: Finite_Fin_lemma before [rule_format]
 //   n ∈ nat ⟹ ∀A. (A≈n ∧ A ⊆ X) ⟶ A ∈ Fin(X)
 opaque symbol Finite_Fin_lemma_all (n X : τ ι) :
-  π (n ∈ omega) → π (`∀ (A : τ ι), (eqpoll A n ∧ A ⊆ X) ⇒ A ∈ Fin X) ≔
+  π (n ∈ nat) → π (`∀ (A : τ ι), (eqpoll A n ∧ A ⊆ X) ⇒ A ∈ Fin X) ≔
 begin
   assume n X hn;
-  have hall : π (Ball omega (λ n2, `∀ (A : τ ι), (eqpoll A n2 ∧ A ⊆ X) ⇒ A ∈ Fin X))
+  have hall : π (Ball nat (λ n2, `∀ (A : τ ι), (eqpoll A n2 ∧ A ⊆ X) ⇒ A ∈ Fin X))
     { refine nat_induct_ball (λ n2, `∀ (A : τ ι), (eqpoll A n2 ∧ A ⊆ X) ⇒ A ∈ Fin X) _ _
       { simplify rule off;
         assume A h;
@@ -2475,12 +2475,12 @@ begin
                 assume hzs;
                 refine hne2 (∧ₑ₁ (singleton_iff z a) hzs) } } };
         refine ind_eq (eq_sym heq) (λ w, w ∈ Fin X) hcons } };
-  refine bspec omega (λ n2, `∀ (A : τ ι), (eqpoll A n2 ∧ A ⊆ X) ⇒ A ∈ Fin X) n hall hn
+  refine bspec nat (λ n2, `∀ (A : τ ι), (eqpoll A n2 ∧ A ⊆ X) ⇒ A ∈ Fin X) n hall hn
 end;
 
 // Finite_Fin_lemma [rule_format]: ⟦n ∈ nat; A≈n ∧ A ⊆ X⟧ ⟹ A ∈ Fin(X)
 opaque symbol Finite_Fin_lemma (n A X : τ ι) :
-  π (n ∈ omega) → π (eqpoll A n ∧ A ⊆ X) → π (A ∈ Fin X) ≔
+  π (n ∈ nat) → π (eqpoll A n ∧ A ⊆ X) → π (A ∈ Fin X) ≔
 begin
   assume n A X hn h;
   refine Finite_Fin_lemma_all n X hn A h
@@ -2490,7 +2490,7 @@ opaque symbol Finite_Fin (A X : τ ι) :
   π (Finite A) → π (A ⊆ X) → π (A ∈ Fin X) ≔
 begin
   assume A X hF hsub;
-  have hF' : π (Bex omega (λ n, eqpoll A n))
+  have hF' : π (Bex nat (λ n, eqpoll A n))
     { refine ind_eq (eq_sym (Finite_def A)) (λ p, p) hF };
   refine ∃ₑ hF' _;
   assume n hn;
@@ -2500,7 +2500,7 @@ end;
 // Port-internal: Fin_lemma before [rule_format]
 //   n ∈ nat ⟹ ∀A. A ≈ n ⟶ A ∈ Fin(A)
 opaque symbol Fin_lemma_all (n : τ ι) :
-  π (n ∈ omega) → π (`∀ (A : τ ι), eqpoll A n ⇒ A ∈ Fin A) ≔
+  π (n ∈ nat) → π (`∀ (A : τ ι), eqpoll A n ⇒ A ∈ Fin A) ≔
 begin
   assume n hn A he;
   refine Finite_Fin_lemma_all n A hn A (∧ᵢ he (subset_refl A))
@@ -2508,7 +2508,7 @@ end;
 
 // Fin_lemma [rule_format]: ⟦n ∈ nat; A ≈ n⟧ ⟹ A ∈ Fin(A)
 opaque symbol Fin_lemma (n A : τ ι) :
-  π (n ∈ omega) → π (eqpoll A n) → π (A ∈ Fin A) ≔
+  π (n ∈ nat) → π (eqpoll A n) → π (A ∈ Fin A) ≔
 begin
   assume n A hn he;
   refine Fin_lemma_all n hn A he
@@ -2829,12 +2829,12 @@ begin
 end;
 
 opaque symbol nat_wf_on_converse_Memrel (n : τ ι) :
-  π (n ∈ omega) → π (wf_on n (converse (Memrel n))) ≔
+  π (n ∈ nat) → π (wf_on n (converse (Memrel n))) ≔
 begin
   assume n hn;
   // maximal-element form: every nonempty Z ⊆ n has an element in no other
   // member of Z. Induct on n.
-  have hall : π (Ball omega (λ m, `∀ (Z : τ ι), Z ⊆ m ⇒ Z ≠ empty ⇒
+  have hall : π (Ball nat (λ m, `∀ (Z : τ ι), Z ⊆ m ⇒ Z ≠ empty ⇒
       Bex Z (λ x0, Ball Z (λ y, x0 ∉ y))))
     { refine nat_induct_ball (λ m, `∀ (Z : τ ι), Z ⊆ m ⇒ Z ≠ empty ⇒
         Bex Z (λ x0, Ball Z (λ y, x0 ∉ y))) _ _
@@ -2863,7 +2863,7 @@ begin
           refine IH Z hZm hZne } } };
   rewrite wf_on_unfold;
   assume Z hZsub hZne;
-  refine ∃ₑ (bspec omega (λ m, `∀ (Z2 : τ ι), Z2 ⊆ m ⇒ Z2 ≠ empty ⇒
+  refine ∃ₑ (bspec nat (λ m, `∀ (Z2 : τ ι), Z2 ⊆ m ⇒ Z2 ≠ empty ⇒
       Bex Z2 (λ x0, Ball Z2 (λ y, x0 ∉ y))) n hall hn Z hZsub hZne) _;
   assume x0 hx0;
   refine ∃ᵢ x0 (∧ᵢ (∧ₑ₁ hx0) _);
@@ -2876,7 +2876,7 @@ begin
 end;
 
 opaque symbol nat_well_ord_converse_Memrel (n : τ ι) :
-  π (n ∈ omega) → π (well_ord n (converse (Memrel n))) ≔
+  π (n ∈ nat) → π (well_ord n (converse (Memrel n))) ≔
 begin
   assume n hn;
   refine well_ordI n (converse (Memrel n)) (nat_wf_on_converse_Memrel n hn) _;
@@ -2925,7 +2925,7 @@ begin
 end;
 
 opaque symbol ordertype_eq_n (A r n : τ ι) :
-  π (well_ord A r) → π (eqpoll A n) → π (n ∈ omega) →
+  π (well_ord A r) → π (eqpoll A n) → π (n ∈ nat) →
   π (ordertype A r = n) ≔
 begin
   assume A r n hwo he hn;
@@ -2944,7 +2944,7 @@ opaque symbol Finite_well_ord_converse (A r : τ ι) :
   π (Finite A) → π (well_ord A r) → π (well_ord A (converse r)) ≔
 begin
   assume A r hF hwo;
-  have hF' : π (Bex omega (λ n, eqpoll A n))
+  have hF' : π (Bex nat (λ n, eqpoll A n))
     { refine ind_eq (eq_sym (Finite_def A)) (λ p, p) hF };
   refine ∃ₑ hF' _;
   assume n hn;
@@ -2959,7 +2959,7 @@ begin
 end;
 
 opaque symbol nat_into_Finite (n : τ ι) :
-  π (n ∈ omega) → π (Finite n) ≔
+  π (n ∈ nat) → π (Finite n) ≔
 begin
   assume n hn;
   rewrite Finite_def;
@@ -2967,13 +2967,13 @@ begin
 end;
 
 opaque symbol nat_not_Finite :
-  π (¬ (Finite omega)) ≔
+  π (¬ (Finite nat)) ≔
 begin
   assume hF;
-  have hF' : π (Bex omega (λ n, eqpoll omega n))
-    { refine ind_eq (eq_sym (Finite_def omega)) (λ p, p) hF };
+  have hF' : π (Bex nat (λ n, eqpoll nat n))
+    { refine ind_eq (eq_sym (Finite_def nat)) (λ p, p) hF };
   refine ∃ₑ hF' _;
   assume n hn;
-  refine lt_not_lepoll n omega (ltI n omega (∧ₑ₁ hn) Ord_omega) (∧ₑ₁ hn)
-    (eqpoll_imp_lepoll omega n (∧ₑ₂ hn))
+  refine lt_not_lepoll n nat (ltI n nat (∧ₑ₁ hn) Ord_omega) (∧ₑ₁ hn)
+    (eqpoll_imp_lepoll nat n (∧ₑ₂ hn))
 end;

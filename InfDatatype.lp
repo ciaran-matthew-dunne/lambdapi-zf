@@ -157,11 +157,11 @@ end;
 
 // port-internal helper (Isabelle Univ.nat_into_VLimit)
 private opaque symbol priv_nat_into_VLimit (n A i : τ ι) :
-  π (n ∈ omega) → π (Limit i) → π (n ∈ Vfrom A i) ≔
+  π (n ∈ nat) → π (Limit i) → π (n ∈ Vfrom A i) ≔
 begin
   assume n A i hn hLim;
   refine i_subset_Vfrom A i n
-    (le_imp_subset omega i (nat_le_Limit i hLim) n hn)
+    (le_imp_subset nat i (nat_le_Limit i hLim) n hn)
 end;
 
 // port-internal helper (Isabelle func.Pi_type, membership form:
@@ -419,7 +419,7 @@ end;
 
 // nat_into_Vcsucc = nat_into_VLimit [OF _ Limit_csucc]
 opaque symbol nat_into_Vcsucc (n K A : τ ι) :
-  π (n ∈ omega) → π (InfCard K) → π (n ∈ Vfrom A (csucc K)) ≔
+  π (n ∈ nat) → π (InfCard K) → π (n ∈ Vfrom A (csucc K)) ≔
 begin
   assume n K A hn hICK;
   refine priv_nat_into_VLimit n A (csucc K) hn (Limit_csucc K hICK)
@@ -428,18 +428,18 @@ end;
 // For handling Cardinals of the form  nat ∪ |X|
 
 // InfCard_nat_Un_cardinal = InfCard_Un [OF InfCard_nat Card_cardinal]
-opaque symbol InfCard_nat_Un_cardinal (A : τ ι) : π (InfCard (Un omega (cardinal A))) ≔
+opaque symbol InfCard_nat_Un_cardinal (A : τ ι) : π (InfCard (Un nat (cardinal A))) ≔
 begin
   assume A;
-  refine InfCard_Un omega (cardinal A) InfCard_nat (Card_cardinal A)
+  refine InfCard_Un nat (cardinal A) InfCard_nat (Card_cardinal A)
 end;
 
 // le_nat_Un_cardinal = Un_upper2_le [OF Ord_nat Card_cardinal [THEN Card_is_Ord]]
 opaque symbol le_nat_Un_cardinal (A : τ ι) :
-  π (le (cardinal A) (Un omega (cardinal A))) ≔
+  π (le (cardinal A) (Un nat (cardinal A))) ≔
 begin
   assume A;
-  refine Un_upper2_le omega (cardinal A) Ord_omega
+  refine Un_upper2_le nat (cardinal A) Ord_omega
     (Card_is_Ord (cardinal A) (Card_cardinal A))
 end;
 

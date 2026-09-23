@@ -226,18 +226,18 @@ end;
 // ===========================================================================
 
 // Helper: decompose rtrancl membership into id_rel ∨ trancl
-// rtrancl(r) = Un(id_rel(field(r)), rcomp(r, rtrancl(r))) = Un(id_rel(field(r)), trancl(r))
+// rtrancl(r) = Un(id_rel(field(r)), comp(r, rtrancl(r))) = Un(id_rel(field(r)), trancl(r))
 opaque symbol rtrancl_cases (p r : τ ι) :
   π (p ∈ rtrancl r) → π (p ∈ id_rel (field r) ∨ p ∈ trancl r) ≔
 begin
   assume p r hp;
   rewrite trancl_def;
-  have hunfold : π (rtrancl r = Un (id_rel (field r)) (rcomp r (rtrancl r)))
+  have hunfold : π (rtrancl r = Un (id_rel (field r)) (comp r (rtrancl r)))
     { refine rtrancl_unfold_diag r };
-  // Transport p ∈ rtrancl(r) to p ∈ Un(id_rel(field(r)), rcomp(r, rtrancl(r)))
-  have hp2 : π (p ∈ Un (id_rel (field r)) (rcomp r (rtrancl r)))
+  // Transport p ∈ rtrancl(r) to p ∈ Un(id_rel(field(r)), comp(r, rtrancl(r)))
+  have hp2 : π (p ∈ Un (id_rel (field r)) (comp r (rtrancl r)))
     { refine ind_eq (eq_sym hunfold) (λ z, p ∈ z) hp };
-  refine UnD p (id_rel (field r)) (rcomp r (rtrancl r)) hp2
+  refine UnD p (id_rel (field r)) (comp r (rtrancl r)) hp2
 end;
 
 // Downward closure: r-predecessors of elements of A are in A
@@ -264,9 +264,9 @@ begin
         Bex Z (λ x0, Ball Z (λ w, Pair w x0 ∉ trancl r)))))
   {
     assume x hxA ih z hzA hzt hzZ;
-    // Pair(z,x) ∈ trancl(r) = rcomp(r, rtrancl(r))
+    // Pair(z,x) ∈ trancl(r) = comp(r, rtrancl(r))
     // Decompose: ∃w. Pair(z,w) ∈ rtrancl(r) ∧ Pair(w,x) ∈ r
-    have hzt' : π (Pair z x ∈ rcomp r (rtrancl r))
+    have hzt' : π (Pair z x ∈ comp r (rtrancl r))
       { refine ind_eq (eq_sym (trancl_def r)) (λ w, Pair z x ∈ w) hzt };
     have hex : π (`∃ (m : τ ι), Pair z m ∈ rtrancl r ∧ Pair m x ∈ r)
       { refine rcompE_pair z x r (rtrancl r) hzt' };
@@ -452,7 +452,7 @@ begin
     // Step 1: Prove the inductive step for Q using wf_induct.
     // For each x, given IH: ∀m. Pair(m,x)∈r → Q(m), prove Q(x).
     // Q(x): given z with Pair(z,x) ∈ trancl(r) and z ∈ Z, prove CONCL.
-    // Decompose Pair(z,x) ∈ trancl(r) = rcomp(r, rtrancl(r)):
+    // Decompose Pair(z,x) ∈ trancl(r) = comp(r, rtrancl(r)):
     //   ∃m. Pair(z,m) ∈ rtrancl(r) ∧ Pair(m,x) ∈ r.
     // By IH with m: Q(m).
     // Case Pair(z,m) ∈ rtrancl(r):
@@ -470,8 +470,8 @@ begin
             Bex Z (λ x0, `∀ (w : τ ι), Pair w x0 ∈ trancl r ⇒ w ∉ Z))
     {
       assume x ih z hzt hzZ;
-      // Decompose Pair(z,x) ∈ trancl(r) = rcomp(r, rtrancl(r))
-      have hzt' : π (Pair z x ∈ rcomp r (rtrancl r))
+      // Decompose Pair(z,x) ∈ trancl(r) = comp(r, rtrancl(r))
+      have hzt' : π (Pair z x ∈ comp r (rtrancl r))
         { refine ind_eq (eq_sym (trancl_def r)) (λ w, Pair z x ∈ w) hzt };
       have hex : π (`∃ (m : τ ι), Pair z m ∈ rtrancl r ∧ Pair m x ∈ r)
         { refine rcompE_pair z x r (rtrancl r) hzt' };

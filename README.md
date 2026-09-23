@@ -34,22 +34,19 @@ Build, census and anti-cheat gates are one tool:
 
 ## Known fidelity gaps
 
-Completeness is total; a few definitions and statements are not yet
-*verbatim* Isabelle (all provably equivalent unless noted):
+Completeness is total, definitions and statement shapes have been audited
+against the `.thy` sources, and names are Isabelle's except where Lambdapi
+forces a change (tagged `// isa: <isabelle name>`, e.g. `fapply` for `apply`,
+`list_repeat` for `repeat`). What is knowingly not yet verbatim:
 
-- Definitions: `Limit` (uses `≠ 0`/`∈` for `0<`/`<`), Nat's `Le/Lt/Ge/Gt`,
-  List's `upt`/`repeat` (via `nat_rec`, not the package's `recursor` — these
-  differ off `nat`), `FiniteFun`, `TFin`, `quotient`, `rtrancl` (a helper for
-  `id`); Bool's `not`/`and`/`xor` are still transparent.
-- Duplicate constants: Order.lp redeclares `refl_on`/`irrefl_on`/`trans_on`
-  and EquivClass.lp `equiv`/`refl_on` (Isabelle: Trancl's `refl`, `irrefl`,
-  `trans_on`, `equiv`); OrderType.lp has a local `Lt`.
-- Statements: `Fixedpt.bnd_monoI`/`induct`, `EquivClass.quotientE`,
-  `Zorn.increasing_trans`, `Transset_doubleton_D` and some Univ doubleton
-  lemmas (`Upair` for `{a,b}`), a handful of Order/OrderArith lemmas.
-- Non-forced renames: `rcomp` (Isabelle `comp`), `id_fun` (`id`), `omega`
-  (`nat`), `case_sum` (`case`). Names Lambdapi forces are tagged
-  `// isa: <isabelle name>` (e.g. `fapply` for `apply`).
+- The inductive-package operators of `Fin`, `FiniteFun` and `TFin` state
+  their rule disjuncts with a different ∃-order / conjunct bracketing than
+  the package's `Balanced_Tree` output (the sets are provably equal).
+- Some older lemmas take their Π-parameters in a different order than
+  Isabelle's first-occurrence order (e.g. `beta`, `fun_extension`, `consI2`,
+  `SigmaI`, `comp_fun`) — the hypotheses and conclusion are Isabelle's.
+- Isabelle's meta-level `≡` premises/conclusions (`def_transrec`,
+  `def_Vrec`, `eq_cong2`, …) are stated with object-level `=`/`⇔`.
 
 Port-shaped helper lemmas kept for convenience carry non-Isabelle names
 (`*_bex`, `*_ex`, `*_mem`, `leD_or`, …); an Isabelle name always carries

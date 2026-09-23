@@ -14,7 +14,7 @@ require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities
 
 constant symbol eclose (A : τ ι) : τ ι;
 constant symbol eclose_def (A : τ ι) :
-  π (eclose A = Union (RepFun omega (λ n, nat_rec n A (λ m r, Union r))));
+  π (eclose A = Union (RepFun nat (λ n, nat_rec n A (λ m r, Union r))));
 
 // A ⊆ eclose(A):  A = nat_rec(0,A,b) is the 0th stage, and 0 ∈ ω.
 opaque symbol arg_subset_eclose (A : τ ι) : π (A ⊆ eclose A) ≔
@@ -24,10 +24,10 @@ begin
   have hxnr : π (x ∈ nat_rec empty A (λ m r, Union r))
     { rewrite (nat_rec_0 A (λ m r, Union r)); apply hx };
   have hmem : π (nat_rec empty A (λ m r, Union r)
-                 ∈ RepFun omega (λ n, nat_rec n A (λ m r, Union r)))
-    { refine RepFunI empty omega (λ n, nat_rec n A (λ m r, Union r)) zero_in_omega };
+                 ∈ RepFun nat (λ n, nat_rec n A (λ m r, Union r)))
+    { refine RepFunI empty nat (λ n, nat_rec n A (λ m r, Union r)) zero_in_omega };
   refine UnionI x (nat_rec empty A (λ m r, Union r))
-    (RepFun omega (λ n, nat_rec n A (λ m r, Union r))) hxnr hmem
+    (RepFun nat (λ n, nat_rec n A (λ m r, Union r))) hxnr hmem
 end;
 
 // arg_into_eclose = arg_subset_eclose [THEN subsetD]:  c ∈ A → c ∈ eclose(A)
@@ -46,20 +46,20 @@ begin
   rewrite Transset_def;
   assume x hx z hzx;
   rewrite eclose_def;
-  have hx' : π (x ∈ Union (RepFun omega (λ n, nat_rec n A (λ m r, Union r))))
+  have hx' : π (x ∈ Union (RepFun nat (λ n, nat_rec n A (λ m r, Union r))))
     { refine ind_eq (eq_sym (eclose_def A)) (λ w, x ∈ w) hx };
   // x ∈ eclose A → ∃ S ∈ RepFun ω (λ n. stage n). x ∈ S
-  have hbex1 : π (Bex (RepFun omega (λ n, nat_rec n A (λ m r, Union r))) (λ S, x ∈ S))
-    { refine UnionE_bex x (RepFun omega (λ n, nat_rec n A (λ m r, Union r))) hx' };
+  have hbex1 : π (Bex (RepFun nat (λ n, nat_rec n A (λ m r, Union r))) (λ S, x ∈ S))
+    { refine UnionE_bex x (RepFun nat (λ n, nat_rec n A (λ m r, Union r))) hx' };
   refine ∃ₑ hbex1 _;
   assume S hS;
-  have hSrep : π (S ∈ RepFun omega (λ n, nat_rec n A (λ m r, Union r))) { refine ∧ₑ₁ hS };
+  have hSrep : π (S ∈ RepFun nat (λ n, nat_rec n A (λ m r, Union r))) { refine ∧ₑ₁ hS };
   have hxS : π (x ∈ S) { refine ∧ₑ₂ hS };
-  have hbex2 : π (Bex omega (λ n, S = nat_rec n A (λ m r, Union r)))
-    { refine ∧ₑ₁ (RepFun_iff S omega (λ n, nat_rec n A (λ m r, Union r))) hSrep };
+  have hbex2 : π (Bex nat (λ n, S = nat_rec n A (λ m r, Union r)))
+    { refine ∧ₑ₁ (RepFun_iff S nat (λ n, nat_rec n A (λ m r, Union r))) hSrep };
   refine ∃ₑ hbex2 _;
   assume n hn;
-  have hnω : π (n ∈ omega) { refine ∧ₑ₁ hn };
+  have hnω : π (n ∈ nat) { refine ∧ₑ₁ hn };
   have hSeq : π (S = nat_rec n A (λ m r, Union r)) { refine ∧ₑ₂ hn };
   have hxnr : π (x ∈ nat_rec n A (λ m r, Union r)) { rewrite (eq_sym hSeq); apply hxS };
   // z ∈ ⋃(stage n) = stage (n+1)
@@ -68,11 +68,11 @@ begin
   have hznr : π (z ∈ nat_rec (succ n) A (λ m r, Union r))
     { rewrite (nat_rec_succ n A (λ m r, Union r) hnω); apply hzU };
   have hmem : π (nat_rec (succ n) A (λ m r, Union r)
-                 ∈ RepFun omega (λ k, nat_rec k A (λ m r, Union r)))
-    { refine RepFunI (succ n) omega (λ k, nat_rec k A (λ m r, Union r))
+                 ∈ RepFun nat (λ k, nat_rec k A (λ m r, Union r)))
+    { refine RepFunI (succ n) nat (λ k, nat_rec k A (λ m r, Union r))
         (succ_in_omega n hnω) };
   refine UnionI z (nat_rec (succ n) A (λ m r, Union r))
-    (RepFun omega (λ k, nat_rec k A (λ m r, Union r))) hznr hmem
+    (RepFun nat (λ k, nat_rec k A (λ m r, Union r))) hznr hmem
 end;
 
 // x ∈ eclose(A) → x ⊆ eclose(A)
@@ -87,13 +87,13 @@ symbol ecloseD (A B c : τ ι) :
 
 // Each stage nat_rec(n,A,b) is contained in any transitive X ⊇ A (by induction).
 opaque symbol eclose_least_lemma (X A n : τ ι) :
-  π (Transset X) → π (A ⊆ X) → π (n ∈ omega) →
+  π (Transset X) → π (A ⊆ X) → π (n ∈ nat) →
   π (nat_rec n A (λ m r, Union r) ⊆ X) ≔
 begin
   assume X A n0 hTX hAX hn0;
   // nat_induct_ball leaves each goal as a β-redex (λ n. …) k; `refine ind_eq …`
   // matches up to conversion, so no `rewrite`/`change` on the redex is needed.
-  have hall : π (Ball omega (λ n, nat_rec n A (λ m r, Union r) ⊆ X)) {
+  have hall : π (Ball nat (λ n, nat_rec n A (λ m r, Union r) ⊆ X)) {
   refine nat_induct_ball (λ n, nat_rec n A (λ m r, Union r) ⊆ X) _ _
   { // stage 0 = A ⊆ X
     refine ind_eq (nat_rec_0 A (λ m r, Union r)) (λ w, w ⊆ X) hAX }
@@ -120,19 +120,19 @@ opaque symbol eclose_least (X A : τ ι) :
   π (Transset X) → π (A ⊆ X) → π (eclose A ⊆ X) ≔
 begin
   assume X A hTX hAX z hz;
-  have hz' : π (z ∈ Union (RepFun omega (λ n, nat_rec n A (λ m r, Union r))))
+  have hz' : π (z ∈ Union (RepFun nat (λ n, nat_rec n A (λ m r, Union r))))
     { refine ind_eq (eq_sym (eclose_def A)) (λ w, z ∈ w) hz };
-  have hbex : π (Bex (RepFun omega (λ n, nat_rec n A (λ m r, Union r))) (λ S, z ∈ S))
-    { refine UnionE_bex z (RepFun omega (λ n, nat_rec n A (λ m r, Union r))) hz' };
+  have hbex : π (Bex (RepFun nat (λ n, nat_rec n A (λ m r, Union r))) (λ S, z ∈ S))
+    { refine UnionE_bex z (RepFun nat (λ n, nat_rec n A (λ m r, Union r))) hz' };
   refine ∃ₑ hbex _;
   assume S hS;
-  have hSrep : π (S ∈ RepFun omega (λ n, nat_rec n A (λ m r, Union r))) { refine ∧ₑ₁ hS };
+  have hSrep : π (S ∈ RepFun nat (λ n, nat_rec n A (λ m r, Union r))) { refine ∧ₑ₁ hS };
   have hzS : π (z ∈ S) { refine ∧ₑ₂ hS };
-  have hbex2 : π (Bex omega (λ n, S = nat_rec n A (λ m r, Union r)))
-    { refine ∧ₑ₁ (RepFun_iff S omega (λ n, nat_rec n A (λ m r, Union r))) hSrep };
+  have hbex2 : π (Bex nat (λ n, S = nat_rec n A (λ m r, Union r)))
+    { refine ∧ₑ₁ (RepFun_iff S nat (λ n, nat_rec n A (λ m r, Union r))) hSrep };
   refine ∃ₑ hbex2 _;
   assume n hn;
-  have hnω : π (n ∈ omega) { refine ∧ₑ₁ hn };
+  have hnω : π (n ∈ nat) { refine ∧ₑ₁ hn };
   have hSeq : π (S = nat_rec n A (λ m r, Union r)) { refine ∧ₑ₂ hn };
   have hzNR : π (z ∈ nat_rec n A (λ m r, Union r)) { rewrite (eq_sym hSeq); apply hzS };
   refine eclose_least_lemma X A n hTX hAX hnω z hzNR
@@ -636,19 +636,19 @@ end;
 
 // rec_type: ⟦n∈nat; a∈C(0); ⋀m z. ⟦m∈nat; z∈C(m)⟧⟹b(m,z)∈C(succ m)⟧ ⟹ rec(n,a,b)∈C(n)
 opaque symbol rec_type (n a : τ ι) (b : τ ι → τ ι → τ ι) (C : τ ι → τ ι)
-  (hn : π (n ∈ omega)) (ha : π (a ∈ C empty))
-  (hstep : Π m z, π (m ∈ omega) → π (z ∈ C m) → π (b m z ∈ C (succ m))) :
+  (hn : π (n ∈ nat)) (ha : π (a ∈ C empty))
+  (hstep : Π m z, π (m ∈ nat) → π (z ∈ C m) → π (b m z ∈ C (succ m))) :
   π (rec n a b ∈ C n) ≔
 begin
   assume n a b C hn ha hstep;
-  have hall : π (Ball omega (λ k, rec k a b ∈ C k)) {
+  have hall : π (Ball nat (λ k, rec k a b ∈ C k)) {
     refine nat_induct_ball (λ k, rec k a b ∈ C k) _ _
     { simplify rule off; rewrite (rec_0 a b); refine ha }
     { assume k hk hIH;
       rewrite (rec_succ k a b);
       refine hstep k (rec k a b) hk hIH }
   };
-  refine bspec omega (λ k, rec k a b ∈ C k) n hall hn
+  refine bspec nat (λ k, rec k a b ∈ C k) n hall hn
 end;
 
 // ===========================================================================

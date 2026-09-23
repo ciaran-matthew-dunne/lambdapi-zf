@@ -42,7 +42,7 @@ symbol bin : τ ι ≔
     z = Pls ∨ z = Min ∨ (`∃ (b : τ ι), `∃ (w : τ ι), z = Bit w b ∧ w ∈ X ∧ b ∈ bool)));
 
 symbol bin_case (f_Pls f_Min : τ ι) (f_Bit : τ ι → τ ι → τ ι) (z : τ ι) : τ ι ≔
-  case_sum (λ _, f_Pls) (case_sum (λ _, f_Min) (split f_Bit)) z;
+  case (λ _, f_Pls) (case (λ _, f_Min) (split f_Bit)) z;
 
 // bin_rec(f_Pls,f_Min,f_Bit) ≡ Vrecursor(λrec. bin_case(f_Pls, f_Min, λw b. f_Bit(w,b,rec`w)))
 // (stated applied to the datatype argument z, i.e. η-expanded)
@@ -179,7 +179,7 @@ private opaque symbol bin_case_Pls (f_Pls f_Min : τ ι) (f_Bit : τ ι → τ �
   π (bin_case f_Pls f_Min f_Bit Pls = f_Pls) ≔
 begin
   assume f_Pls f_Min f_Bit;
-  refine case_Inl (λ _, f_Pls) (case_sum (λ _, f_Min) (split f_Bit)) empty
+  refine case_Inl (λ _, f_Pls) (case (λ _, f_Min) (split f_Bit)) empty
 end;
 
 private opaque symbol bin_case_Min (f_Pls f_Min : τ ι) (f_Bit : τ ι → τ ι → τ ι) :
@@ -187,7 +187,7 @@ private opaque symbol bin_case_Min (f_Pls f_Min : τ ι) (f_Bit : τ ι → τ �
 begin
   assume f_Pls f_Min f_Bit;
   refine eq_trans
-    (case_Inr (λ _, f_Pls) (case_sum (λ _, f_Min) (split f_Bit)) (Inl empty))
+    (case_Inr (λ _, f_Pls) (case (λ _, f_Min) (split f_Bit)) (Inl empty))
     (case_Inl (λ _, f_Min) (split f_Bit) empty)
 end;
 
@@ -198,7 +198,7 @@ begin
   have h2 : π (split f_Bit (Pair w b) = f_Bit w b)
     { rewrite split_def; rewrite fst_conv; rewrite snd_conv; reflexivity };
   refine eq_trans
-    (case_Inr (λ _, f_Pls) (case_sum (λ _, f_Min) (split f_Bit)) (Inr (Pair w b)))
+    (case_Inr (λ _, f_Pls) (case (λ _, f_Min) (split f_Bit)) (Inr (Pair w b)))
     (eq_trans (case_Inr (λ _, f_Min) (split f_Bit) (Pair w b)) h2)
 end;
 
@@ -1549,7 +1549,7 @@ begin
   rewrite (iszero_def (integ_of w));
   refine ∃ₑ (int_cases (integ_of w) (integ_of_type w hw)) _;
   assume n hn;
-  have hnw : π (n ∈ omega) { refine ∧ₑ₁ hn };
+  have hnw : π (n ∈ nat) { refine ∧ₑ₁ hn };
   refine ∨ₑ (∧ₑ₂ hn) _ _
   { assume hpos; rewrite hpos;
     refine boolE_h x _ hx _ _
@@ -1932,7 +1932,7 @@ begin
 end;
 
 opaque symbol zless_nat_iff_int_zless (m z : τ ι) :
-  π (m ∈ omega) → π (z ∈ int) → π (lt m (nat_of z) ⇔ zless (int_of m) z) ≔
+  π (m ∈ nat) → π (z ∈ int) → π (lt m (nat_of z) ⇔ zless (int_of m) z) ≔
 begin
   assume m z hm hz;
   refine ∨ₑ (em (znegative z)) _ _

@@ -9,7 +9,7 @@
 //  * `bool`, `cond`, `not`, `and`, `or`, `xor`, `bool_of_o` are Isabelle
 //    definitions → declared constant + `_def` axiom whose RHS is Isabelle's
 //    body verbatim.
-//  * `bool_set` is a port-internal alias of `bool`, kept because downstream
+//  * `bool` is a port-internal alias of `bool`, kept because downstream
 //    modules (Bin, Nat_ZF, QUniv) name the set that way.
 
 require open ZF.ZF_Base ZF.upair ZF.pair;
@@ -36,7 +36,6 @@ constant symbol bool : τ ι;
 constant symbol bool_def : π (bool = cons empty (singleton one));
 
 // Port-internal alias (see header).
-symbol bool_set : τ ι ≔ bool;
 
 // cond(b,c,d) ≡ if(b=1,c,d)
 constant symbol cond (b c d : τ ι) : τ ι;
@@ -109,13 +108,13 @@ begin
 end;
 
 // 0 ∈ bool   (port-internal name, used downstream)
-opaque symbol zero_in_bool : π (empty ∈ bool_set) ≔
+opaque symbol zero_in_bool : π (empty ∈ bool) ≔
 begin
   refine bool_0I
 end;
 
 // 1 ∈ bool   (port-internal name, used downstream)
-opaque symbol one_in_bool : π (one ∈ bool_set) ≔
+opaque symbol one_in_bool : π (one ∈ bool) ≔
 begin
   refine bool_1I
 end;
@@ -516,7 +515,7 @@ end;
 // bool is not empty   (port-internal)
 // ---------------------------------------------------------------------------
 
-opaque symbol bool_not_empty : π (bool_set ≠ empty) ≔
+opaque symbol bool_not_empty : π (bool ≠ empty) ≔
 begin
-  refine ne_empty bool_set empty zero_in_bool
+  refine ne_empty bool empty zero_in_bool
 end;

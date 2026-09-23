@@ -96,8 +96,8 @@ begin
   rewrite quniv_def; rewrite quniv_def;
   have hu : π (univ (eclose A) ⊆ univ (eclose B))
     { rewrite univ_def; rewrite univ_def;
-      refine Vfrom_mono (eclose A) (eclose B) omega omega
-        (eclose_mono A B hAB) (subset_refl omega) };
+      refine Vfrom_mono (eclose A) (eclose B) nat nat
+        (eclose_mono A B hAB) (subset_refl nat) };
   refine Pow_mono (univ (eclose A)) (univ (eclose B)) hu
 end;
 
@@ -111,7 +111,7 @@ begin
   rewrite quniv_def;
   have hT : π (Transset (univ (eclose A)))
     { rewrite univ_def;
-      refine Transset_Vfrom (eclose A) omega (Transset_eclose A) };
+      refine Transset_Vfrom (eclose A) nat (Transset_eclose A) };
   refine Transset_iff_Pow_fwd (univ (eclose A)) hT
 end;
 
@@ -121,8 +121,8 @@ begin
   assume A;
   have hu : π (univ A ⊆ univ (eclose A))
     { rewrite univ_def; rewrite univ_def;
-      refine Vfrom_mono A (eclose A) omega omega
-        (arg_subset_eclose A) (subset_refl omega) };
+      refine Vfrom_mono A (eclose A) nat nat
+        (arg_subset_eclose A) (subset_refl nat) };
   refine subset_trans (univ A) (univ (eclose A)) (quniv A) hu
     (univ_eclose_subset_quniv A)
 end;
@@ -139,8 +139,8 @@ begin
   rewrite quniv_def;
   have hu : π (univ A ⊆ univ (eclose A))
     { rewrite univ_def; rewrite univ_def;
-      refine Vfrom_mono A (eclose A) omega omega
-        (arg_subset_eclose A) (subset_refl omega) };
+      refine Vfrom_mono A (eclose A) nat nat
+        (arg_subset_eclose A) (subset_refl nat) };
   refine Pow_mono (univ A) (univ (eclose A)) hu
 end;
 
@@ -159,28 +159,28 @@ end;
 opaque symbol one_in_quniv (A : τ ι) : π (one ∈ quniv A) ≔
 begin
   assume A;
-  have hno : π (omega ⊆ univ (eclose A))
-    { rewrite univ_def; refine i_subset_Vfrom (eclose A) omega };
-  have h1 : π (one ⊆ omega)
-    { refine TranssetD omega one (Ord_is_Transset omega Ord_omega) nat_1I };
-  refine qunivI one A (subset_trans one omega (univ (eclose A)) h1 hno)
+  have hno : π (nat ⊆ univ (eclose A))
+    { rewrite univ_def; refine i_subset_Vfrom (eclose A) nat };
+  have h1 : π (one ⊆ nat)
+    { refine TranssetD nat one (Ord_is_Transset nat Ord_omega) nat_1I };
+  refine qunivI one A (subset_trans one nat (univ (eclose A)) h1 hno)
 end;
 
 opaque symbol two_in_quniv (A : τ ι) : π (succ one ∈ quniv A) ≔
 begin
   assume A;
-  have hno : π (omega ⊆ univ (eclose A))
-    { rewrite univ_def; refine i_subset_Vfrom (eclose A) omega };
-  have h2 : π (succ one ⊆ omega)
-    { refine TranssetD omega (succ one) (Ord_is_Transset omega Ord_omega) nat_2I };
-  refine qunivI (succ one) A (subset_trans (succ one) omega (univ (eclose A)) h2 hno)
+  have hno : π (nat ⊆ univ (eclose A))
+    { rewrite univ_def; refine i_subset_Vfrom (eclose A) nat };
+  have h2 : π (succ one ⊆ nat)
+    { refine TranssetD nat (succ one) (Ord_is_Transset nat Ord_omega) nat_2I };
+  refine qunivI (succ one) A (subset_trans (succ one) nat (univ (eclose A)) h2 hno)
 end;
 
 opaque symbol A_subset_quniv (A : τ ι) : π (A ⊆ quniv A) ≔
 begin
   assume A;
   have hAu : π (A ⊆ univ A)
-    { rewrite univ_def; refine A_subset_Vfrom A omega };
+    { rewrite univ_def; refine A_subset_Vfrom A nat };
   refine subset_trans A (univ A) (quniv A) hAu (univ_subset_quniv A)
 end;
 
@@ -197,41 +197,41 @@ opaque symbol QPair_subset_univ (a A b : τ ι) :
   π (a ⊆ univ A) → π (b ⊆ univ A) → π (QPair a b ⊆ univ A) ≔
 begin
   assume a A b ha hb;
-  have ha' : π (a ⊆ Vfrom A omega)
+  have ha' : π (a ⊆ Vfrom A nat)
     { refine ind_eq (eq_sym (univ_def A)) (λ w, a ⊆ w) ha };
-  have hb' : π (b ⊆ Vfrom A omega)
+  have hb' : π (b ⊆ Vfrom A nat)
     { refine ind_eq (eq_sym (univ_def A)) (λ w, b ⊆ w) hb };
-  have hTom : π (Transset omega) { refine Ord_is_Transset omega Ord_omega };
-  have homV : π (omega ⊆ Vfrom A omega) { refine i_subset_Vfrom A omega };
+  have hTom : π (Transset nat) { refine Ord_is_Transset nat Ord_omega };
+  have homV : π (nat ⊆ Vfrom A nat) { refine i_subset_Vfrom A nat };
   // Local Pair_in_univ (Univ.thy's Pair_in_VLimit at i := ω):
   // members of Vfrom A ω live at finite levels; pairs climb two levels.
-  have hPairV : Π (x y : τ ι), π (x ∈ Vfrom A omega) → π (y ∈ Vfrom A omega) →
-                π (Pair x y ∈ Vfrom A omega)
+  have hPairV : Π (x y : τ ι), π (x ∈ Vfrom A nat) → π (y ∈ Vfrom A nat) →
+                π (Pair x y ∈ Vfrom A nat)
     { assume x y hx hy;
-      have heq : π (Vfrom A omega = Union (RepFun omega (λ j, Vfrom A j)))
-        { refine Limit_Vfrom_eq A omega Limit_omega };
-      have hxU : π (x ∈ Union (RepFun omega (λ j, Vfrom A j)))
+      have heq : π (Vfrom A nat = Union (RepFun nat (λ j, Vfrom A j)))
+        { refine Limit_Vfrom_eq A nat Limit_omega };
+      have hxU : π (x ∈ Union (RepFun nat (λ j, Vfrom A j)))
         { refine ind_eq (eq_sym heq) (λ w, x ∈ w) hx };
-      have hyU : π (y ∈ Union (RepFun omega (λ j, Vfrom A j)))
+      have hyU : π (y ∈ Union (RepFun nat (λ j, Vfrom A j)))
         { refine ind_eq (eq_sym heq) (λ w, y ∈ w) hy };
-      have hxbex : π (Bex (RepFun omega (λ j, Vfrom A j)) (λ S, x ∈ S))
-        { refine UnionE_bex x (RepFun omega (λ j, Vfrom A j)) hxU };
+      have hxbex : π (Bex (RepFun nat (λ j, Vfrom A j)) (λ S, x ∈ S))
+        { refine UnionE_bex x (RepFun nat (λ j, Vfrom A j)) hxU };
       refine ∃ₑ hxbex _; assume S hS;
-      have hSbex : π (Bex omega (λ j, S = Vfrom A j))
-        { refine ∧ₑ₁ (RepFun_iff S omega (λ j, Vfrom A j)) (∧ₑ₁ hS) };
+      have hSbex : π (Bex nat (λ j, S = Vfrom A j))
+        { refine ∧ₑ₁ (RepFun_iff S nat (λ j, Vfrom A j)) (∧ₑ₁ hS) };
       refine ∃ₑ hSbex _; assume i hi;
       have hxi : π (x ∈ Vfrom A i)
         { refine ind_eq (eq_sym (∧ₑ₂ hi)) (λ w, x ∈ w) (∧ₑ₂ hS) };
-      have hybex : π (Bex (RepFun omega (λ j, Vfrom A j)) (λ S, y ∈ S))
-        { refine UnionE_bex y (RepFun omega (λ j, Vfrom A j)) hyU };
+      have hybex : π (Bex (RepFun nat (λ j, Vfrom A j)) (λ S, y ∈ S))
+        { refine UnionE_bex y (RepFun nat (λ j, Vfrom A j)) hyU };
       refine ∃ₑ hybex _; assume T hT;
-      have hTbex : π (Bex omega (λ j, T = Vfrom A j))
-        { refine ∧ₑ₁ (RepFun_iff T omega (λ j, Vfrom A j)) (∧ₑ₁ hT) };
+      have hTbex : π (Bex nat (λ j, T = Vfrom A j))
+        { refine ∧ₑ₁ (RepFun_iff T nat (λ j, Vfrom A j)) (∧ₑ₁ hT) };
       refine ∃ₑ hTbex _; assume j hj;
       have hyj : π (y ∈ Vfrom A j)
         { refine ind_eq (eq_sym (∧ₑ₂ hj)) (λ w, y ∈ w) (∧ₑ₂ hT) };
       // lift both to the common level i ∪ j ∈ ω
-      have hk : π (Un i j ∈ omega) { refine Un_nat_type i j (∧ₑ₁ hi) (∧ₑ₁ hj) };
+      have hk : π (Un i j ∈ nat) { refine Un_nat_type i j (∧ₑ₁ hi) (∧ₑ₁ hj) };
       have hxk : π (x ∈ Vfrom A (Un i j))
         { refine Vfrom_mono A A i (Un i j) (subset_refl A) (Un_upper1 i j) x hxi };
       have hyk : π (y ∈ Vfrom A (Un i j))
@@ -269,35 +269,35 @@ begin
         { refine ind_eq hVs2 (λ w, Pair x y ∈ w)
             (UnI2 (Pair x y) A (Pow (Vfrom A (succ (Un i j))))
               (PowI (Pair x y) (Vfrom A (succ (Un i j))) hpair_sub)) };
-      have hss : π (succ (succ (Un i j)) ∈ omega)
+      have hss : π (succ (succ (Un i j)) ∈ nat)
         { refine succ_in_omega (succ (Un i j)) (succ_in_omega (Un i j) hk) };
-      have hVsub : π (Vfrom A (succ (succ (Un i j))) ⊆ Vfrom A omega)
-        { refine Vfrom_mono A A (succ (succ (Un i j))) omega (subset_refl A)
-            (TranssetD omega (succ (succ (Un i j))) hTom hss) };
+      have hVsub : π (Vfrom A (succ (succ (Un i j))) ⊆ Vfrom A nat)
+        { refine Vfrom_mono A A (succ (succ (Un i j))) nat (subset_refl A)
+            (TranssetD nat (succ (succ (Un i j))) hTom hss) };
       refine hVsub (Pair x y) hpair_mem };
   // main goal: <a;b> = a+b = Σ{0}a ∪ Σ{1}b ⊆ univ A
   rewrite QPair_def; rewrite sum_def; rewrite univ_def;
-  have h0V : π (empty ∈ Vfrom A omega) { refine homV empty zero_in_omega };
-  have h1V : π (one ∈ Vfrom A omega) { refine homV one nat_1I };
+  have h0V : π (empty ∈ Vfrom A nat) { refine homV empty zero_in_omega };
+  have h1V : π (one ∈ Vfrom A nat) { refine homV one nat_1I };
   refine Un_least (Sigma (singleton empty) (λ _, a))
-    (Sigma (singleton one) (λ _, b)) (Vfrom A omega) _ _
+    (Sigma (singleton one) (λ _, b)) (Vfrom A nat) _ _
   { assume p hp;
     have hbex : π (Bex (singleton empty) (λ x, Bex a (λ y, p = Pair x y)))
       { refine SigmaD p (singleton empty) (λ _, a) hp };
     refine ∃ₑ hbex _; assume x hx;
     refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
-    have hxV : π (x ∈ Vfrom A omega)
-      { refine ind_eq (singletonD x empty (∧ₑ₁ hx)) (λ w, w ∈ Vfrom A omega) h0V };
-    refine ind_eq (∧ₑ₂ hy) (λ w, w ∈ Vfrom A omega)
+    have hxV : π (x ∈ Vfrom A nat)
+      { refine ind_eq (singletonD x empty (∧ₑ₁ hx)) (λ w, w ∈ Vfrom A nat) h0V };
+    refine ind_eq (∧ₑ₂ hy) (λ w, w ∈ Vfrom A nat)
       (hPairV x y hxV (ha' y (∧ₑ₁ hy))) }
   { assume p hp;
     have hbex : π (Bex (singleton one) (λ x, Bex b (λ y, p = Pair x y)))
       { refine SigmaD p (singleton one) (λ _, b) hp };
     refine ∃ₑ hbex _; assume x hx;
     refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
-    have hxV : π (x ∈ Vfrom A omega)
-      { refine ind_eq (singletonD x one (∧ₑ₁ hx)) (λ w, w ∈ Vfrom A omega) h1V };
-    refine ind_eq (∧ₑ₂ hy) (λ w, w ∈ Vfrom A omega)
+    have hxV : π (x ∈ Vfrom A nat)
+      { refine ind_eq (singletonD x one (∧ₑ₁ hx)) (λ w, w ∈ Vfrom A nat) h1V };
+    refine ind_eq (∧ₑ₂ hy) (λ w, w ∈ Vfrom A nat)
       (hPairV x y hxV (hb' y (∧ₑ₁ hy))) }
 end;
 
@@ -312,18 +312,18 @@ begin
   refine QPair_subset_univ empty A a (empty_subset (univ A)) h
 end;
 
-opaque symbol naturals_subset_nat (n : τ ι) : π (n ∈ omega) → π (n ⊆ omega) ≔
+opaque symbol naturals_subset_nat (n : τ ι) : π (n ∈ nat) → π (n ⊆ nat) ≔
 begin
   assume n h;
-  refine TranssetD omega n (Ord_is_Transset omega Ord_omega) h
+  refine TranssetD nat n (Ord_is_Transset nat Ord_omega) h
 end;
 
-opaque symbol naturals_subset_univ (n A : τ ι) : π (n ∈ omega) → π (n ⊆ univ A) ≔
+opaque symbol naturals_subset_univ (n A : τ ι) : π (n ∈ nat) → π (n ⊆ univ A) ≔
 begin
   assume n A h;
-  have hno : π (omega ⊆ univ A)
-    { rewrite univ_def; refine i_subset_Vfrom A omega };
-  refine subset_trans n omega (univ A) (naturals_subset_nat n h) hno
+  have hno : π (nat ⊆ univ A)
+    { rewrite univ_def; refine i_subset_Vfrom A nat };
+  refine subset_trans n nat (univ A) (naturals_subset_nat n h) hno
 end;
 
 opaque symbol QInr_subset_univ (a A : τ ι) : π (a ⊆ univ A) → π (QInr a ⊆ univ A) ≔
@@ -373,7 +373,7 @@ begin
   have hsum : π (sum a b ⊆ univ (eclose A))
     { refine ind_eq (eq_sym (QPair_def a b)) (λ w, w ⊆ univ (eclose A)) hsub };
   have hT : π (Transset (univ (eclose A)))
-    { rewrite univ_def; refine Transset_Vfrom (eclose A) omega (Transset_eclose A) };
+    { rewrite univ_def; refine Transset_Vfrom (eclose A) nat (Transset_eclose A) };
   have hab : π (a ⊆ univ (eclose A) ∧ b ⊆ univ (eclose A))
     { refine Transset_includes_summands (univ (eclose A)) a b hT hsum };
   refine ∧ᵢ (qunivI a A (∧ₑ₁ hab)) (qunivI b A (∧ₑ₂ hab))
@@ -436,27 +436,27 @@ end;
 // The Natural Numbers
 // ===========================================================================
 
-opaque symbol nat_subset_quniv (A : τ ι) : π (omega ⊆ quniv A) ≔
+opaque symbol nat_subset_quniv (A : τ ι) : π (nat ⊆ quniv A) ≔
 begin
   assume A;
-  have hno : π (omega ⊆ univ A)
-    { rewrite univ_def; refine i_subset_Vfrom A omega };
-  refine subset_trans omega (univ A) (quniv A) hno (univ_subset_quniv A)
+  have hno : π (nat ⊆ univ A)
+    { rewrite univ_def; refine i_subset_Vfrom A nat };
+  refine subset_trans nat (univ A) (quniv A) hno (univ_subset_quniv A)
 end;
 
-opaque symbol nat_into_quniv (n A : τ ι) : π (n ∈ omega) → π (n ∈ quniv A) ≔
+opaque symbol nat_into_quniv (n A : τ ι) : π (n ∈ nat) → π (n ∈ quniv A) ≔
 begin
   assume n A h;
   refine nat_subset_quniv A n h
 end;
 
-opaque symbol bool_subset_quniv (A : τ ι) : π (bool_set ⊆ quniv A) ≔
+opaque symbol bool_subset_quniv (A : τ ι) : π (bool ⊆ quniv A) ≔
 begin
   assume A;
-  refine subset_trans bool_set omega (quniv A) bool_subset_nat (nat_subset_quniv A)
+  refine subset_trans bool nat (quniv A) bool_subset_nat (nat_subset_quniv A)
 end;
 
-opaque symbol bool_into_quniv (b A : τ ι) : π (b ∈ bool_set) → π (b ∈ quniv A) ≔
+opaque symbol bool_into_quniv (b A : τ ι) : π (b ∈ bool) → π (b ∈ quniv A) ≔
 begin
   assume b A h;
   refine bool_subset_quniv A b h

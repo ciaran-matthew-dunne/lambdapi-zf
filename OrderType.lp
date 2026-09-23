@@ -597,19 +597,19 @@ begin
       ∈ ord_iso (ordertype A r) (Memrel (ordertype A r)) A r)
     { refine ord_iso_sym (ordermap A r) A r (ordertype A r)
         (Memrel (ordertype A r)) (ordertype_ord_iso A r hwoA) };
-  have g2 : π (rcomp f (converse (ordermap A r))
+  have g2 : π (comp f (converse (ordermap A r))
       ∈ ord_iso (ordertype A r) (Memrel (ordertype A r)) B s)
     { refine ord_iso_trans (converse (ordermap A r)) f (ordertype A r)
         (Memrel (ordertype A r)) A r B s g1 hf };
-  have g3 : π (rcomp (ordermap B s) (rcomp f (converse (ordermap A r)))
+  have g3 : π (comp (ordermap B s) (comp f (converse (ordermap A r)))
       ∈ ord_iso (ordertype A r) (Memrel (ordertype A r))
                 (ordertype B s) (Memrel (ordertype B s)))
-    { refine ord_iso_trans (rcomp f (converse (ordermap A r))) (ordermap B s)
+    { refine ord_iso_trans (comp f (converse (ordermap A r))) (ordermap B s)
         (ordertype A r) (Memrel (ordertype A r)) B s
         (ordertype B s) (Memrel (ordertype B s)) g2
         (ordertype_ord_iso B s hwoB) };
   refine Ord_iso_implies_eq (ordertype A r) (ordertype B s)
-    (rcomp (ordermap B s) (rcomp f (converse (ordermap A r))))
+    (comp (ordermap B s) (comp f (converse (ordermap A r))))
     (Ord_ordertype A r hwoA) (Ord_ordertype B s hwoB) g3
 end;
 
@@ -629,7 +629,7 @@ begin
       ∈ ord_iso (ordertype B s) (Memrel (ordertype B s)) B s)
     { refine ord_iso_sym (ordermap B s) B s (ordertype B s)
         (Memrel (ordertype B s)) (ordertype_ord_iso B s hwoB) };
-  refine ∃ᵢ (rcomp (converse (ordermap B s)) (ordermap A r))
+  refine ∃ᵢ (comp (converse (ordermap B s)) (ordermap A r))
     (ord_iso_trans (ordermap A r) (converse (ordermap B s)) A r
       (ordertype B s) (Memrel (ordertype B s)) B s h1b h2)
 end;
@@ -916,10 +916,10 @@ end;
 // ===========================================================================
 
 // The identity case-analysis function used by bij_sum_0 / bij_0_sum.
-private symbol idcase (z : τ ι) : τ ι ≔ case_sum (λ x, x) (λ y, y) z;
+private symbol idcase (z : τ ι) : τ ι ≔ case (λ x, x) (λ y, y) z;
 
 opaque symbol bij_sum_0 (A : τ ι) :
-  π (Lambda (sum A empty) (λ z, case_sum (λ x, x) (λ y, y) z)
+  π (Lambda (sum A empty) (λ z, case (λ x, x) (λ y, y) z)
      ∈ bij (sum A empty) A) ≔
 begin
   assume A;
@@ -986,7 +986,7 @@ begin
 end;
 
 opaque symbol bij_0_sum (A : τ ι) :
-  π (Lambda (sum empty A) (λ z, case_sum (λ x, x) (λ y, y) z)
+  π (Lambda (sum empty A) (λ z, case (λ x, x) (λ y, y) z)
      ∈ bij (sum empty A) A) ≔
 begin
   assume A;
@@ -1202,11 +1202,11 @@ end;
 //   id(A+pred(B,b,s)) ∈ bij(A+pred(B,b,s), pred(A+B, Inr(b), radd(A,r,B,s)))
 opaque symbol pred_Inr_bij (b A r B s : τ ι) :
   π (b ∈ B) →
-  π (id_fun (sum A (pred B b s))
+  π (id (sum A (pred B b s))
      ∈ bij (sum A (pred B b s)) (pred (sum A B) (Inr b) (radd A r B s))) ≔
 begin
   assume b A r B s hbB;
-  rewrite id_fun_def;
+  rewrite id_def;
   refine pred_Inr_bij_lam b A r B s hbB
 end;
 
@@ -1508,13 +1508,13 @@ begin
 end;
 
 opaque symbol id_ord_iso_Memrel (A B : τ ι) :
-  π (A ⊆ B) → π (id_fun A ∈ ord_iso A (Memrel A) A (Memrel B)) ≔
+  π (A ⊆ B) → π (id A ∈ ord_iso A (Memrel A) A (Memrel B)) ≔
 begin
   assume A B hAB;
-  refine ord_isoI (id_fun A) A (Memrel A) A (Memrel B) (id_bij A) _;
+  refine ord_isoI (id A) A (Memrel A) A (Memrel B) (id_bij A) _;
   assume x hx y hy;
-  have hix : π (fapply (id_fun A) x = x) { refine id_conv A x hx };
-  have hiy : π (fapply (id_fun A) y = y) { refine id_conv A y hy };
+  have hix : π (fapply (id A) x = x) { refine id_conv A x hx };
+  have hiy : π (fapply (id A) y = y) { refine id_conv A y hy };
   rewrite hix;
   rewrite hiy;
   apply ∧ᵢ
@@ -1608,12 +1608,12 @@ begin
   have hOk : π (Ord k) { refine lt_Ord k j hlt };
   have hOj : π (Ord j) { refine lt_Ord2 k j hlt };
   have hksub : π (k ⊆ j) { refine OrdmemD j k hkj hOj };
-  have hg : π (converse (id_fun k) ∈ ord_iso k (Memrel j) k (Memrel k))
-    { refine ord_iso_sym (id_fun k) k (Memrel k) k (Memrel j)
+  have hg : π (converse (id k) ∈ ord_iso k (Memrel j) k (Memrel k))
+    { refine ord_iso_sym (id k) k (Memrel k) k (Memrel j)
         (id_ord_iso_Memrel k j hksub) };
   refine ordertype_eq _
     (sum A k) (radd A r k (Memrel j)) (sum A k) (radd A r k (Memrel k))
-    (sum_ord_iso_cong (id_fun A) (converse (id_fun k))
+    (sum_ord_iso_cong (id A) (converse (id k))
        A r A r k (Memrel j) k (Memrel k) (ord_iso_refl A r) hg)
     (well_ord_radd A r k (Memrel k) hwoA (well_ord_Memrel k hOk))
 end;
@@ -1943,7 +1943,7 @@ begin
         (sum (ordertype (sum i j) (radd i (Memrel i) j (Memrel j))) k)
         (radd (ordertype (sum i j) (radd i (Memrel i) j (Memrel j)))
               (Memrel (ordertype (sum i j) (radd i (Memrel i) j (Memrel j)))) k (Memrel k))
-        (sum_ord_iso_cong (ordermap (sum i j) (radd i (Memrel i) j (Memrel j))) (id_fun k)
+        (sum_ord_iso_cong (ordermap (sum i j) (radd i (Memrel i) j (Memrel j))) (id k)
           (sum i j) (radd i (Memrel i) j (Memrel j))
           (ordertype (sum i j) (radd i (Memrel i) j (Memrel j)))
           (Memrel (ordertype (sum i j) (radd i (Memrel i) j (Memrel j))))
@@ -1972,7 +1972,7 @@ begin
         (sum i (ordertype (sum j k) (radd j (Memrel j) k (Memrel k))))
         (radd i (Memrel i) (ordertype (sum j k) (radd j (Memrel j) k (Memrel k)))
               (Memrel (ordertype (sum j k) (radd j (Memrel j) k (Memrel k)))))
-        (sum_ord_iso_cong (id_fun i) (ordermap (sum j k) (radd j (Memrel j) k (Memrel k)))
+        (sum_ord_iso_cong (id i) (ordermap (sum j k) (radd j (Memrel j) k (Memrel k)))
           i (Memrel i) i (Memrel i)
           (sum j k) (radd j (Memrel j) k (Memrel k))
           (ordertype (sum j k) (radd j (Memrel j) k (Memrel k)))
@@ -2552,9 +2552,9 @@ opaque symbol Ord_imp_greater_Limit (i : τ ι) :
   π (Ord i) → π (`∃ (k : τ ι), lt i k ∧ Limit k) ≔
 begin
   assume i hOi;
-  have h0 : π (lt empty omega) { refine Limit_has_0 omega Limit_omega };
-  refine ∃ᵢ (oadd i omega)
-    (∧ᵢ (oadd_lt_self i omega hOi h0) (oadd_LimitI i omega hOi Limit_omega))
+  have h0 : π (lt empty nat) { refine Limit_has_0 nat Limit_omega };
+  refine ∃ᵢ (oadd i nat)
+    (∧ᵢ (oadd_lt_self i nat hOi h0) (oadd_LimitI i nat hOi Limit_omega))
 end;
 
 opaque symbol Ord2_imp_greater_Limit (i j : τ ι) :
@@ -2735,7 +2735,7 @@ begin
   have hwoCod : π (well_ord (sum i (Diff j i))
       (radd i (Memrel j) (Diff j i) (Memrel j)))
     { refine well_ord_radd i (Memrel j) (Diff j i) (Memrel j) hwoiMj hwoDiff };
-  have hf : π (id_fun i ∈ ord_iso i (Memrel i) i (Memrel j))
+  have hf : π (id i ∈ ord_iso i (Memrel i) i (Memrel j))
     { refine id_ord_iso_Memrel i j hisub };
   have hg0 : π (ordermap (Diff j i) (Memrel j)
       ∈ ord_iso (Diff j i) (Memrel j)
@@ -2909,7 +2909,7 @@ opaque symbol ordertype_pred_Pair_eq (a A b B r s : τ ι) :
 begin
   assume a A b B r s haA hbB hwoA hwoB;
   have hiso : π (Lambda (sum (Sigma (pred A a r) (λ _, B)) (pred B b s))
-              (λ x, case_sum (λ x2, x2) (λ y, Pair a y) x)
+              (λ x, case (λ x2, x2) (λ y, Pair a y) x)
        ∈ ord_iso (sum (Sigma (pred A a r) (λ _, B)) (pred B b s))
                  (radd (Sigma A (λ _, B)) (rmult A r B s) B s)
                  (Un (Sigma (pred A a r) (λ _, B))
@@ -3073,18 +3073,18 @@ begin
         (sum (omult j ip) jp)
         (radd (omult j ip) (Memrel (omult j ip)) jp (Memrel jp))
         (sum_ord_iso_cong (ordermap (Sigma ip (λ _, j)) (rmult ip (Memrel ip) j (Memrel j)))
-          (id_fun jp) (Sigma ip (λ _, j)) (rmult ip (Memrel ip) j (Memrel j))
+          (id jp) (Sigma ip (λ _, j)) (rmult ip (Memrel ip) j (Memrel j))
           (omult j ip) (Memrel (omult j ip)) jp (Memrel jp) jp (Memrel jp)
           hf (ord_iso_refl jp (Memrel jp)))
         (well_ord_radd (omult j ip) (Memrel (omult j ip)) jp (Memrel jp)
           (well_ord_Memrel (omult j ip) hOmult) hwojp) };
   // Step A: id ord_iso changing the radd relations on sum (Sigma ip (λ_,j)) jp
-  have hisoA : π (id_fun (sum (Sigma ip (λ _, j)) jp)
+  have hisoA : π (id (sum (Sigma ip (λ _, j)) jp)
       ∈ ord_iso (sum (Sigma ip (λ _, j)) jp)
                 (radd (Sigma i (λ _, j)) (rmult i (Memrel i) j (Memrel j)) j (Memrel j))
                 (sum (Sigma ip (λ _, j)) jp)
                 (radd (Sigma ip (λ _, j)) (rmult ip (Memrel ip) j (Memrel j)) jp (Memrel jp)))
-    { refine ord_isoI (id_fun (sum (Sigma ip (λ _, j)) jp)) (sum (Sigma ip (λ _, j)) jp)
+    { refine ord_isoI (id (sum (Sigma ip (λ _, j)) jp)) (sum (Sigma ip (λ _, j)) jp)
         (radd (Sigma i (λ _, j)) (rmult i (Memrel i) j (Memrel j)) j (Memrel j))
         (sum (Sigma ip (λ _, j)) jp)
         (radd (Sigma ip (λ _, j)) (rmult ip (Memrel ip) j (Memrel j)) jp (Memrel jp))
@@ -3161,7 +3161,7 @@ begin
                      (radd (Sigma i (λ _, j)) (rmult i (Memrel i) j (Memrel j)) j (Memrel j))
       = ordertype (sum (Sigma ip (λ _, j)) jp)
                   (radd (Sigma ip (λ _, j)) (rmult ip (Memrel ip) j (Memrel j)) jp (Memrel jp)))
-    { refine ordertype_eq (id_fun (sum (Sigma ip (λ _, j)) jp))
+    { refine ordertype_eq (id (sum (Sigma ip (λ _, j)) jp))
         (sum (Sigma ip (λ _, j)) jp)
         (radd (Sigma i (λ _, j)) (rmult i (Memrel i) j (Memrel j)) j (Memrel j))
         (sum (Sigma ip (λ _, j)) jp)
@@ -3560,7 +3560,7 @@ begin
         (Sigma (ordertype (sum j k) (radd j (Memrel j) k (Memrel k))) (λ _, i))
         (rmult (ordertype (sum j k) (radd j (Memrel j) k (Memrel k)))
                (Memrel (ordertype (sum j k) (radd j (Memrel j) k (Memrel k)))) i (Memrel i))
-        (prod_ord_iso_cong_fs (ordermap (sum j k) (radd j (Memrel j) k (Memrel k))) (id_fun i)
+        (prod_ord_iso_cong_fs (ordermap (sum j k) (radd j (Memrel j) k (Memrel k))) (id i)
           (sum j k) (radd j (Memrel j) k (Memrel k))
           (ordertype (sum j k) (radd j (Memrel j) k (Memrel k)))
           (Memrel (ordertype (sum j k) (radd j (Memrel j) k (Memrel k))))
@@ -3667,7 +3667,7 @@ begin
         (rmult k (Memrel k)
                (ordertype (Sigma j (λ _, i)) (rmult j (Memrel j) i (Memrel i)))
                (Memrel (ordertype (Sigma j (λ _, i)) (rmult j (Memrel j) i (Memrel i)))))
-        (prod_ord_iso_cong_fs (id_fun k)
+        (prod_ord_iso_cong_fs (id k)
           (ordermap (Sigma j (λ _, i)) (rmult j (Memrel j) i (Memrel i)))
           k (Memrel k) k (Memrel k)
           (Sigma j (λ _, i)) (rmult j (Memrel j) i (Memrel i))
@@ -3710,7 +3710,7 @@ begin
                (Memrel (ordertype (Sigma k (λ _, j)) (rmult k (Memrel k) j (Memrel j))))
                i (Memrel i))
         (prod_ord_iso_cong_fs
-          (ordermap (Sigma k (λ _, j)) (rmult k (Memrel k) j (Memrel j))) (id_fun i)
+          (ordermap (Sigma k (λ _, j)) (rmult k (Memrel k) j (Memrel j))) (id i)
           (Sigma k (λ _, j)) (rmult k (Memrel k) j (Memrel j))
           (ordertype (Sigma k (λ _, j)) (rmult k (Memrel k) j (Memrel j)))
           (Memrel (ordertype (Sigma k (λ _, j)) (rmult k (Memrel k) j (Memrel j))))
@@ -4022,20 +4022,20 @@ end;
 // port-internal helpers: introduction/elimination for Nat.thy's relation Lt,
 // the only places that unfold Lt_unfold.
 private opaque symbol LtI (x y : τ ι) :
-  π (x ∈ omega) → π (y ∈ omega) → π (lt x y) → π (Pair x y ∈ Lt) ≔
+  π (x ∈ nat) → π (y ∈ nat) → π (lt x y) → π (Pair x y ∈ Lt) ≔
 begin
   assume x y hx hy hlt;
   rewrite Lt_unfold;
-  refine CollectI (Pair x y) (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z))
-    (SigmaI x y omega (λ _, omega) hx hy)
+  refine CollectI (Pair x y) (Sigma nat (λ _, nat)) (λ z, lt (fst z) (snd z))
+    (SigmaI x y nat (λ _, nat) hx hy)
     (ind_eq (fst_conv x y) (λ w, lt w (snd (Pair x y)))
       (ind_eq (snd_conv x y) (λ w, lt x w) hlt))
 end;
 
-private opaque symbol Lt_subset_h : π (Lt ⊆ Sigma omega (λ _, omega)) ≔
+private opaque symbol Lt_subset_h : π (Lt ⊆ Sigma nat (λ _, nat)) ≔
 begin
   assume p hp;
-  refine CollectD1 p (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z))
+  refine CollectD1 p (Sigma nat (λ _, nat)) (λ z, lt (fst z) (snd z))
     (ind_eq (eq_sym Lt_unfold) (λ w, p ∈ w) hp)
 end;
 
@@ -4046,42 +4046,42 @@ begin
   assume x y h;
   refine ind_eq (eq_sym (snd_conv x y)) (λ w, lt x w)
     (ind_eq (eq_sym (fst_conv x y)) (λ w, lt w (snd (Pair x y)))
-      (CollectD2 (Pair x y) (Sigma omega (λ _, omega)) (λ z, lt (fst z) (snd z))
+      (CollectD2 (Pair x y) (Sigma nat (λ _, nat)) (λ z, lt (fst z) (snd z))
         (ind_eq (eq_sym Lt_unfold) (λ w, Pair x y ∈ w) h)))
 end;
 
 // port-internal helper: first domain component of Lt membership.
 private opaque symbol LtD1 (x y : τ ι) :
-  π (Pair x y ∈ Lt) → π (x ∈ omega) ≔
+  π (Pair x y ∈ Lt) → π (x ∈ nat) ≔
 begin
   assume x y h;
-  refine ind_eq (eq_sym (fst_conv x y)) (λ w, w ∈ omega)
-    (fst_type (Pair x y) omega (λ _, omega) (Lt_subset_h (Pair x y) h))
+  refine ind_eq (eq_sym (fst_conv x y)) (λ w, w ∈ nat)
+    (fst_type (Pair x y) nat (λ _, nat) (Lt_subset_h (Pair x y) h))
 end;
 
 // port-internal helper: second domain component of Lt membership.
 private opaque symbol LtD2 (x y : τ ι) :
-  π (Pair x y ∈ Lt) → π (y ∈ omega) ≔
+  π (Pair x y ∈ Lt) → π (y ∈ nat) ≔
 begin
   assume x y h;
-  refine ind_eq (eq_sym (snd_conv x y)) (λ w, w ∈ omega)
-    (snd_type (Pair x y) omega (λ _, omega) (Lt_subset_h (Pair x y) h))
+  refine ind_eq (eq_sym (snd_conv x y)) (λ w, w ∈ nat)
+    (snd_type (Pair x y) nat (λ _, nat) (Lt_subset_h (Pair x y) h))
 end;
 
 opaque symbol wf_Lt : π (wf Lt) ≔
 begin
-  refine wf_subset (Memrel omega) Lt (wf_Memrel omega) _;
+  refine wf_subset (Memrel nat) Lt (wf_Memrel nat) _;
   assume p hp;
-  have hbex : π (Bex omega (λ x, Bex ((λ _, omega) x) (λ y, p = Pair x y)))
-    { refine SigmaD p omega (λ _, omega) (Lt_subset_h p hp) };
+  have hbex : π (Bex nat (λ x, Bex ((λ _, nat) x) (λ y, p = Pair x y)))
+    { refine SigmaD p nat (λ _, nat) (Lt_subset_h p hp) };
   refine ∃ₑ hbex _;
   assume a ha;
   refine ∃ₑ (∧ₑ₂ ha) _;
   assume b hb;
   have hpeq : π (p = Pair a b) { refine ∧ₑ₂ hb };
   have hab : π (Pair a b ∈ Lt) { refine ind_eq (eq_sym hpeq) (λ w, w ∈ Lt) hp };
-  refine ind_eq hpeq (λ w, w ∈ Memrel omega)
-    (MemrelI a b omega (ltD a b (LtD_lt a b hab)) (∧ₑ₁ ha) (∧ₑ₁ hb))
+  refine ind_eq hpeq (λ w, w ∈ Memrel nat)
+    (MemrelI a b nat (ltD a b (LtD_lt a b hab)) (∧ₑ₁ ha) (∧ₑ₁ hb))
 end;
 
 opaque symbol irrefl_Lt (A : τ ι) : π (irrefl A Lt) ≔
@@ -4108,9 +4108,9 @@ begin
   refine ∧ᵢ (irrefl_Lt A) (trans_Lt A)
 end;
 
-opaque symbol linear_Lt : π (linear omega Lt) ≔
+opaque symbol linear_Lt : π (linear nat Lt) ≔
 begin
-  refine linearI omega Lt _;
+  refine linearI nat Lt _;
   assume x hx y hy;
   have hOx : π (Ord x) { refine nat_into_Ord x hx };
   have hOy : π (Ord y) { refine nat_into_Ord y hy };
@@ -4122,14 +4122,14 @@ begin
     { assume h2; refine ∨ᵢ₂ (∨ᵢ₂ (LtI y x hy hx (ltI y x h2 hOx))) } }
 end;
 
-opaque symbol tot_ord_Lt : π (tot_ord omega Lt) ≔
+opaque symbol tot_ord_Lt : π (tot_ord nat Lt) ≔
 begin
   rewrite tot_ord_def;
-  refine ∧ᵢ (part_ord_Lt omega) linear_Lt
+  refine ∧ᵢ (part_ord_Lt nat) linear_Lt
 end;
 
-opaque symbol well_ord_Lt : π (well_ord omega Lt) ≔
+opaque symbol well_ord_Lt : π (well_ord nat Lt) ≔
 begin
   rewrite well_ord_def;
-  refine ∧ᵢ tot_ord_Lt (wf_imp_wf_on omega Lt wf_Lt)
+  refine ∧ᵢ tot_ord_Lt (wf_imp_wf_on nat Lt wf_Lt)
 end;

@@ -932,12 +932,12 @@ end;
 // Section: Symmetry and Transitivity of Order-Isomorphisms
 // ===========================================================================
 
-// ord_iso_refl: id_fun(A) ∈ ord_iso(A,r,A,r)
+// ord_iso_refl: id(A) ∈ ord_iso(A,r,A,r)
 opaque symbol ord_iso_refl (A r : τ ι) :
-  π (id_fun A ∈ ord_iso A r A r) ≔
+  π (id A ∈ ord_iso A r A r) ≔
 begin
   assume A r;
-  refine ord_isoI (id_fun A) A r A r (id_bij A) _;
+  refine ord_isoI (id A) A r A r (id_bij A) _;
   assume x hxA y hyA;
   apply ∧ᵢ
   { assume hxy;
@@ -973,23 +973,23 @@ begin
 end;
 
 // ord_iso_trans: g ∈ ord_iso(A,r,B,s) → f ∈ ord_iso(B,s,C,t) →
-//   rcomp f g ∈ ord_iso(A,r,C,t)
+//   comp f g ∈ ord_iso(A,r,C,t)
 opaque symbol ord_iso_trans (g f A r B s C t : τ ι) :
   π (g ∈ ord_iso A r B s) → π (f ∈ ord_iso B s C t) →
-  π (rcomp f g ∈ ord_iso A r C t) ≔
+  π (comp f g ∈ ord_iso A r C t) ≔
 begin
   assume g f A r B s C t hg hf;
   have hgbij : π (g ∈ bij A B) { refine ord_iso_is_bij g A r B s hg };
   have hfbij : π (f ∈ bij B C) { refine ord_iso_is_bij f B s C t hf };
   have hgfun : π (g ∈ Pi A (λ _, B)) { refine bij_is_fun g A B hgbij };
   have hffun : π (f ∈ Pi B (λ _, C)) { refine bij_is_fun f B C hfbij };
-  have hcbij : π (rcomp f g ∈ bij A C) { refine comp_bij f g A B C hgbij hfbij };
-  refine ord_isoI (rcomp f g) A r C t hcbij _;
+  have hcbij : π (comp f g ∈ bij A C) { refine comp_bij f g A B C hgbij hfbij };
+  refine ord_isoI (comp f g) A r C t hcbij _;
   assume x hxA y hyA;
   have hgx : π (fapply g x ∈ B) { refine bij_apply g A B x hgbij hxA };
   have hgy : π (fapply g y ∈ B) { refine bij_apply g A B y hgbij hyA };
-  have hcx : π (fapply (rcomp f g) x = fapply f (fapply g x)) { refine comp_fun_apply_Pi f g A B C x hgfun hffun hxA };
-  have hcy : π (fapply (rcomp f g) y = fapply f (fapply g y)) { refine comp_fun_apply_Pi f g A B C y hgfun hffun hyA };
+  have hcx : π (fapply (comp f g) x = fapply f (fapply g x)) { refine comp_fun_apply_Pi f g A B C x hgfun hffun hxA };
+  have hcy : π (fapply (comp f g) y = fapply f (fapply g y)) { refine comp_fun_apply_Pi f g A B C y hgfun hffun hyA };
   have hfcond : π (Ball B (λ u, Ball B (λ v, (Pair u v ∈ s) ⇔ (Pair (fapply f u) (fapply f v) ∈ t))))
     { refine ord_iso_memD f B s C t hf };
   have hgcond : π (Ball A (λ u, Ball A (λ v, (Pair u v ∈ r) ⇔ (Pair (fapply g u) (fapply g v) ∈ s))))
@@ -1368,10 +1368,10 @@ begin
 end;
 
 // mono_map_trans: g ∈ mono_map(A,r,B,s) → f ∈ mono_map(B,s,C,t) →
-//   rcomp f g ∈ mono_map(A,r,C,t)
+//   comp f g ∈ mono_map(A,r,C,t)
 opaque symbol mono_map_trans (g f A r B s C t : τ ι) :
   π (g ∈ mono_map A r B s) → π (f ∈ mono_map B s C t) →
-  π (rcomp f g ∈ mono_map A r C t) ≔
+  π (comp f g ∈ mono_map A r C t) ≔
 begin
   assume g f A r B s C t hg hf;
   have hgfun : π (g ∈ Pi A (λ _, B)) { refine mono_map_is_fun g A r B s hg };
@@ -1386,16 +1386,16 @@ begin
     { refine CollectD2 g (Pi A (λ _, B)) (λ k, Ball A (λ x, Ball A (λ y, Pair x y ∈ r ⇒ Pair (fapply k x) (fapply k y) ∈ s))) hg' };
   have hfmono : π (Ball B (λ x, Ball B (λ y, Pair x y ∈ s ⇒ Pair (fapply f x) (fapply f y) ∈ t)))
     { refine CollectD2 f (Pi B (λ _, C)) (λ k, Ball B (λ x, Ball B (λ y, Pair x y ∈ s ⇒ Pair (fapply k x) (fapply k y) ∈ t))) hf' };
-  have hcompfun : π (rcomp f g ∈ Pi A (λ _, C)) { refine comp_fun f g A B C hgfun hffun };
+  have hcompfun : π (comp f g ∈ Pi A (λ _, C)) { refine comp_fun f g A B C hgfun hffun };
   rewrite mono_map_def;
-  refine CollectI (rcomp f g) (Pi A (λ _, C)) (λ k, Ball A (λ x, Ball A (λ y, Pair x y ∈ r ⇒ Pair (fapply k x) (fapply k y) ∈ t))) hcompfun _;
+  refine CollectI (comp f g) (Pi A (λ _, C)) (λ k, Ball A (λ x, Ball A (λ y, Pair x y ∈ r ⇒ Pair (fapply k x) (fapply k y) ∈ t))) hcompfun _;
   assume x hxA y hyA hxy;
   have hgx : π (fapply g x ∈ B) { refine apply_funtype g A B x hgfun hxA };
   have hgy : π (fapply g y ∈ B) { refine apply_funtype g A B y hgfun hyA };
   have hs : π (Pair (fapply g x) (fapply g y) ∈ s) { refine hgmono x hxA y hyA hxy };
   have ht : π (Pair (fapply f (fapply g x)) (fapply f (fapply g y)) ∈ t) { refine hfmono (fapply g x) hgx (fapply g y) hgy hs };
-  have hcx : π (fapply (rcomp f g) x = fapply f (fapply g x)) { refine comp_fun_apply_Pi f g A B C x hgfun hffun hxA };
-  have hcy : π (fapply (rcomp f g) y = fapply f (fapply g y)) { refine comp_fun_apply_Pi f g A B C y hgfun hffun hyA };
+  have hcx : π (fapply (comp f g) x = fapply f (fapply g x)) { refine comp_fun_apply_Pi f g A B C x hgfun hffun hxA };
+  have hcy : π (fapply (comp f g) y = fapply f (fapply g y)) { refine comp_fun_apply_Pi f g A B C y hgfun hffun hyA };
   rewrite hcx; rewrite hcy; apply ht
 end;
 
@@ -1414,18 +1414,18 @@ begin
   have hgbij : π (g ∈ bij A B) { refine ord_iso_is_bij g A r B s hg };
   have hcf : π (converse f ∈ ord_iso B s A r) { refine ord_iso_sym f A r B s hf };
   have hcfbij : π (converse f ∈ bij B A) { refine converse_bij f A B hfbij };
-  have hh : π (rcomp (converse f) g ∈ ord_iso A r A r) { refine ord_iso_trans g (converse f) A r B s A r hg hcf };
-  have hnot : π (Pair (fapply (rcomp (converse f) g) y) y ∉ r) { refine well_ord_iso_subset_lemma A r (rcomp (converse f) g) A y hwo hh (subset_refl A) hyA };
+  have hh : π (comp (converse f) g ∈ ord_iso A r A r) { refine ord_iso_trans g (converse f) A r B s A r hg hcf };
+  have hnot : π (Pair (fapply (comp (converse f) g) y) y ∉ r) { refine well_ord_iso_subset_lemma A r (comp (converse f) g) A y hwo hh (subset_refl A) hyA };
   have hgy : π (fapply g y ∈ B) { refine bij_apply g A B y hgbij hyA };
   have hfy : π (fapply f y ∈ B) { refine bij_apply f A B y hfbij hyA };
-  have hhy : π (fapply (rcomp (converse f) g) y = fapply (converse f) (fapply g y))
+  have hhy : π (fapply (comp (converse f) g) y = fapply (converse f) (fapply g y))
     { refine comp_fun_apply_Pi (converse f) g A B A y (bij_is_fun g A B hgbij) (bij_is_fun (converse f) B A hcfbij) hyA };
   have hr : π (Pair (fapply (converse f) (fapply g y)) (fapply (converse f) (fapply f y)) ∈ r)
     { refine ord_iso_converse f A r B s (fapply g y) (fapply f y) hf hcontra hgy hfy };
   have hcffy : π (fapply (converse f) (fapply f y) = y) { refine left_inverse_bij f A B y hfbij hyA };
   have hr2 : π (Pair (fapply (converse f) (fapply g y)) y ∈ r)
     { refine ind_eq (eq_sym hcffy) (λ z, Pair (fapply (converse f) (fapply g y)) z ∈ r) hr };
-  have hr3 : π (Pair (fapply (rcomp (converse f) g) y) y ∈ r) { rewrite hhy; apply hr2 };
+  have hr3 : π (Pair (fapply (comp (converse f) g) y) y ∈ r) { rewrite hhy; apply hr2 };
   refine hnot hr3
 end;
 
@@ -1776,7 +1776,7 @@ end;
 //            f O g = id(B); g O f = id(A)⟧ ⟹ f ∈ ord_iso(A,r,B,s)
 opaque symbol mono_ord_isoI (f g A r B s : τ ι) :
   π (f ∈ mono_map A r B s) → π (g ∈ mono_map B s A r) →
-  π (rcomp f g = id_fun B) → π (rcomp g f = id_fun A) →
+  π (comp f g = id B) → π (comp g f = id A) →
   π (f ∈ ord_iso A r B s) ≔
 begin
   assume f g A r B s hf hg hfg hgf;
@@ -1785,17 +1785,17 @@ begin
   // pointwise inverse laws from the composition equations
   have hgfx : π (Ball A (λ x, fapply g (fapply f x) = x))
     { assume x hx;
-      have h1 : π (fapply (rcomp g f) x = fapply g (fapply f x))
+      have h1 : π (fapply (comp g f) x = fapply g (fapply f x))
         { refine comp_fun_apply_Pi g f A B A x hffun hgfun hx };
-      have h2 : π (fapply (id_fun A) x = x) { refine id_conv A x hx };
+      have h2 : π (fapply (id A) x = x) { refine id_conv A x hx };
       rewrite left h1;
       rewrite hgf;
       apply h2 };
   have hfgy : π (Ball B (λ y, fapply f (fapply g y) = y))
     { assume y hy;
-      have h1 : π (fapply (rcomp f g) y = fapply f (fapply g y))
+      have h1 : π (fapply (comp f g) y = fapply f (fapply g y))
         { refine comp_fun_apply_Pi f g B A B y hgfun hffun hy };
-      have h2 : π (fapply (id_fun B) y = y) { refine id_conv B y hy };
+      have h2 : π (fapply (id B) y = y) { refine id_conv B y hy };
       rewrite left h1;
       rewrite hfg;
       apply h2 };
@@ -1850,15 +1850,15 @@ begin
   have hinj : π (f ∈ inj A B) { refine mono_map_is_inj A r B s f hlinA hwfB hf };
   have hcinj : π (converse f ∈ inj B A)
     { refine mono_map_is_inj B s A r (converse f) hlinB hwfA hcf };
-  have hgf : π (rcomp (converse f) f = id_fun A) { refine left_comp_inverse f A B hinj };
+  have hgf : π (comp (converse f) f = id A) { refine left_comp_inverse f A B hinj };
   have hfun : π (f ∈ Pi A (λ _, B)) { refine mono_map_is_fun f A r B s hf };
   have hrel : π (f ⊆ Sigma A (λ _, B))
     { refine ∧ₑ₁ (∧ₑ₂ (∧ₑ₁ (Pi_iff f A (λ _, B)) hfun)) };
   have hcc : π (converse (converse f) = f) { refine converse_converse f A (λ _, B) hrel };
-  have hccf : π (rcomp (converse (converse f)) (converse f) = id_fun B)
+  have hccf : π (comp (converse (converse f)) (converse f) = id B)
     { refine left_comp_inverse (converse f) B A hcinj };
-  have hfg : π (rcomp f (converse f) = id_fun B)
-    { refine ind_eq (eq_sym hcc) (λ w, rcomp w (converse f) = id_fun B) hccf };
+  have hfg : π (comp f (converse f) = id B)
+    { refine ind_eq (eq_sym hcc) (λ w, comp w (converse f) = id B) hccf };
   refine mono_ord_isoI f (converse f) A r B s hf hcf hfg hgf
 end;
 
@@ -2034,12 +2034,12 @@ begin
         (λ w, restrict g (pred A a r) ∈ ord_iso (pred A a r) r w s) hres2 };
   have hcf : π (converse f ∈ ord_iso (pred B b s) s (pred A a r) r)
     { refine ord_iso_sym f (pred A a r) r (pred B b s) s hf };
-  have hcomp : π (rcomp (restrict g (pred A a r)) (converse f)
+  have hcomp : π (comp (restrict g (pred A a r)) (converse f)
       ∈ ord_iso (pred B b s) s (pred B (fapply g a) s) s)
     { refine ord_iso_trans (converse f) (restrict g (pred A a r))
         (pred B b s) s (pred A a r) r (pred B (fapply g a) s) s hcf hres3 };
   have hbga : π (b = fapply g a)
-    { refine well_ord_iso_pred_eq B s (rcomp (restrict g (pred A a r)) (converse f))
+    { refine well_ord_iso_pred_eq B s (comp (restrict g (pred A a r)) (converse f))
         b (fapply g a) hwoB hcomp hbB hgaB };
   rewrite hbga;
   refine hgad
@@ -2263,9 +2263,9 @@ begin
     { refine ind_eq hy2 (λ w, g ∈ ord_iso (pred A x r) r (pred B w s) s) hga };
   have hcf : π (converse f ∈ ord_iso (pred B y s) s (pred A x r) r)
     { refine ord_iso_sym f (pred A x r) r (pred B y s) s hfb };
-  have hcomp : π (rcomp g (converse f) ∈ ord_iso (pred B y s) s (pred B yp s) s)
+  have hcomp : π (comp g (converse f) ∈ ord_iso (pred B y s) s (pred B yp s) s)
     { refine ord_iso_trans (converse f) g (pred B y s) s (pred A x r) r (pred B yp s) s hcf hgb };
-  refine well_ord_iso_pred_eq B s (rcomp g (converse f)) y yp hwoB hcomp hyB hypB
+  refine well_ord_iso_pred_eq B s (comp g (converse f)) y yp hwoB hcomp hyB hypB
 end;
 
 // ord_iso_map_fun: well_ord(B,s) →

@@ -115,11 +115,11 @@ end;
 // F^ω(x) = ⋃n∈nat. F^n(x)
 constant symbol iterates_omega (F : τ ι → τ ι) (x : τ ι) : τ ι;
 constant symbol iterates_omega_def (F : τ ι → τ ι) (x : τ ι) :
-  π (iterates_omega F x = Union (RepFun omega (λ n, iterates F n x)));
+  π (iterates_omega F x = Union (RepFun nat (λ n, iterates F n x)));
 
 // ⟦n∈nat; F(x) = x⟧ ⟹ F^n (x) = x
 opaque symbol iterates_triv (F : τ ι → τ ι) (n x : τ ι) :
-  π (n ∈ omega) → π (F x = x) → π (iterates F n x = x) ≔
+  π (n ∈ nat) → π (F x = x) → π (iterates F n x = x) ≔
 begin
   assume F n x hn hFx;
   refine nat_induct_ball (λ m, iterates F m x = x) (iterates_0 F x) _ n hn;
@@ -129,7 +129,7 @@ end;
 
 // ⟦n ∈ nat; a ∈ A; ⋀x. x ∈ A ⟹ F(x) ∈ A⟧ ⟹ F^n (a) ∈ A
 opaque symbol iterates_type (F : τ ι → τ ι) (n a A : τ ι) :
-  π (n ∈ omega) → π (a ∈ A) → (Π (x : τ ι), π (x ∈ A) → π (F x ∈ A)) →
+  π (n ∈ nat) → π (a ∈ A) → (Π (x : τ ι), π (x ∈ A) → π (F x ∈ A)) →
   π (iterates F n a ∈ A) ≔
 begin
   assume F n a A hn ha hF;
@@ -145,26 +145,26 @@ opaque symbol iterates_omega_triv (F : τ ι → τ ι) (x : τ ι) :
 begin
   assume F x hFx;
   rewrite iterates_omega_def;
-  refine equality_iffI (Union (RepFun omega (λ n, iterates F n x))) x _;
+  refine equality_iffI (Union (RepFun nat (λ n, iterates F n x))) x _;
   assume z;
   apply ∧ᵢ
   { assume hz;
-    refine ∃ₑ (UnionE_bex z (RepFun omega (λ n, iterates F n x)) hz) _;
+    refine ∃ₑ (UnionE_bex z (RepFun nat (λ n, iterates F n x)) hz) _;
     assume S hS;
-    refine ∃ₑ (∧ₑ₁ (RepFun_iff S omega (λ n, iterates F n x)) (∧ₑ₁ hS)) _;
+    refine ∃ₑ (∧ₑ₁ (RepFun_iff S nat (λ n, iterates F n x)) (∧ₑ₁ hS)) _;
     assume n hn;
     have hSx : π (S = x)
       { refine eq_trans (∧ₑ₂ hn) (iterates_triv F n x (∧ₑ₁ hn) hFx) };
     refine ind_eq (eq_sym hSx) (λ w, z ∈ w) (∧ₑ₂ hS) }
   { assume hz;
-    refine UnionI z x (RepFun omega (λ n, iterates F n x)) hz _;
-    refine ind_eq (eq_sym (iterates_0 F x)) (λ w, w ∈ RepFun omega (λ n, iterates F n x))
-      (RepFunI empty omega (λ n, iterates F n x) nat_0I) }
+    refine UnionI z x (RepFun nat (λ n, iterates F n x)) hz _;
+    refine ind_eq (eq_sym (iterates_0 F x)) (λ w, w ∈ RepFun nat (λ n, iterates F n x))
+      (RepFunI empty nat (λ n, iterates F n x) nat_0I) }
 end;
 
 // ⟦n∈nat; ⋀i. Ord(i) ⟹ Ord(F(i)); Ord(x)⟧ ⟹ Ord(F^n (x))
 opaque symbol Ord_iterates (F : τ ι → τ ι) (n x : τ ι) :
-  π (n ∈ omega) → (Π (i : τ ι), π (Ord i) → π (Ord (F i))) → π (Ord x) →
+  π (n ∈ nat) → (Π (i : τ ι), π (Ord i) → π (Ord (F i))) → π (Ord x) →
   π (Ord (iterates F n x)) ≔
 begin
   assume F n x hn hF hx;
@@ -176,7 +176,7 @@ end;
 
 // n ∈ nat ⟹ F(F^n (x)) = F^n (F(x))
 opaque symbol iterates_commute (F : τ ι → τ ι) (n x : τ ι) :
-  π (n ∈ omega) → π (F (iterates F n x) = iterates F n (F x)) ≔
+  π (n ∈ nat) → π (F (iterates F n x) = iterates F n (F x)) ≔
 begin
   assume F n x hn;
   refine nat_induct_ball (λ m, F (iterates F m x) = iterates F m (F x)) _ _ n hn
