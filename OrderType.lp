@@ -164,7 +164,7 @@ begin
           (MemrelI (fapply f x) (fapply f y) j (∧ₑ₂ (∧ₑ₂ h3)) hfx hfy) } };
   have hf3 : π (f ∈ ord_iso i (Memrel i) (pred i j (Memrel i)) (Memrel i))
     { refine ind_eq hpred (λ w, f ∈ ord_iso i (Memrel i) w (Memrel i)) hf2 };
-  refine ⊥ₑ (well_ord_iso_predE i (Memrel i) f j (well_ord_Memrel i hOi) hf3 hji)
+  refine ⊥ₑ (well_ord_iso_pred_absurd i (Memrel i) f j (well_ord_Memrel i hOi) hf3 hji)
 end;
 
 opaque symbol Ord_iso_implies_eq (i j f : τ ι) :

@@ -171,10 +171,10 @@ symbol Partial_order (r : τ ι) : Prop ≔ partial_order_on (field r) r;
 // Section: Immediate Consequences of the Definitions
 // ===========================================================================
 
-// part_ord_Imp_asym: part_ord(A,r) → asym(r ∩ A×A)
+// part_ord_Imp_asym_all: part_ord(A,r) → asym(r ∩ A×A)
 // Isabelle: "part_ord(A,r) ⟹ asym(r ∩ A*A)"
 // asym means: ∀x y. ⟨x,y⟩ ∈ s → ⟨y,x⟩ ∉ s
-opaque symbol part_ord_Imp_asym (A r : τ ι) :
+opaque symbol part_ord_Imp_asym_all (A r : τ ι) :
   π (part_ord A r) →
   π (`∀ (x : τ ι), `∀ (y : τ ι),
     Pair x y ∈ Int r (Sigma A (λ _, A)) ⇒ Pair y x ∉ Int r (Sigma A (λ _, A))) ≔
@@ -210,6 +210,14 @@ begin
   // By irrefl: Pair(x,x) ∉ r — contradiction
   refine irreflE A r x hirr hxA hxx
 end;
+
+// part_ord_Imp_asym: part_ord(A,r) ⟹ asym(r ∩ A*A)
+opaque symbol part_ord_Imp_asym (A r : τ ι) :
+  π (part_ord A r) → π (asym (Int r (Sigma A (λ _, A)))) ≔
+begin
+  assume A r h; rewrite asym_def; refine part_ord_Imp_asym_all A r h
+end;
+
 
 // linearE: linear(A,r) → x ∈ A → y ∈ A → (Pair(x,y) ∈ r → P) → (x = y → P) → (Pair(y,x) ∈ r → P) → P
 opaque symbol linearE (A r : τ ι) (x y : τ ι) (P : Prop) :
@@ -1137,10 +1145,10 @@ begin
   refine hall y hyA
 end;
 
-// well_ord_iso_predE: well_ord(A,r) → f ∈ ord_iso(A,r,pred(A,x,r),r) →
+// well_ord_iso_pred_absurd: well_ord(A,r) → f ∈ ord_iso(A,r,pred(A,x,r),r) →
 //   x ∈ A → ⊥
 // Kunen's Lemma 6.1: no order-iso to an initial segment of a well-ordering
-opaque symbol well_ord_iso_predE (A r f x : τ ι) :
+opaque symbol well_ord_iso_pred_absurd (A r f x : τ ι) :
   π (well_ord A r) → π (f ∈ ord_iso A r (pred A x r) r) →
   π (x ∈ A) → π ⊥ ≔
 begin
@@ -1153,6 +1161,14 @@ begin
     { refine ∧ₑ₁ (∧ₑ₁ (pred_iff (fapply f x) A x r) hfx) };
   refine hnot hr
 end;
+
+// well_ord_iso_predE: ⟦well_ord(A,r); f ∈ ord_iso(A,r,pred(A,x,r),r); x ∈ A⟧ ⟹ P
+opaque symbol well_ord_iso_predE (A r f x : τ ι) (P : Prop) :
+  π (well_ord A r) → π (f ∈ ord_iso A r (pred A x r) r) → π (x ∈ A) → π P ≔
+begin
+  assume A r f x P hw hf hx; refine ⊥ₑ (well_ord_iso_pred_absurd A r f x hw hf hx)
+end;
+
 
 // well_ord_iso_pred_eq: well_ord(A,r) → f ∈ ord_iso(pred(A,a,r),r,pred(A,c,r),r)
 //   → a ∈ A → c ∈ A → a = c
@@ -1171,7 +1187,7 @@ begin
     have hf2 : π (f ∈ ord_iso (pred (pred A c r) a r) r (pred A c r) r) { rewrite hpeq; apply hf };
     have hcf : π (converse f ∈ ord_iso (pred A c r) r (pred (pred A c r) a r) r) { refine ord_iso_sym f (pred (pred A c r) a r) r (pred A c r) r hf2 };
     have hwoPc : π (well_ord (pred A c r) r) { refine well_ord_subset A (pred A c r) r hwo (pred_subset A c r) };
-    refine well_ord_iso_predE (pred A c r) r (converse f) a hwoPc hcf haPc }
+    refine well_ord_iso_pred_absurd (pred A c r) r (converse f) a hwoPc hcf haPc }
   { assume he; apply he }
   { assume hca;
     refine ⊥ₑ _;
@@ -1179,7 +1195,7 @@ begin
     have hpeq2 : π (pred (pred A a r) c r = pred A c r) { refine trans_pred_pred_eq A r a c htr hca haA hcA };
     have hf3 : π (f ∈ ord_iso (pred A a r) r (pred (pred A a r) c r) r) { rewrite hpeq2; apply hf };
     have hwoPa : π (well_ord (pred A a r) r) { refine well_ord_subset A (pred A a r) r hwo (pred_subset A a r) };
-    refine well_ord_iso_predE (pred A a r) r f c hwoPa hf3 hcPa }
+    refine well_ord_iso_pred_absurd (pred A a r) r f c hwoPa hf3 hcPa }
 end;
 
 // ===========================================================================
