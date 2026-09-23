@@ -1753,7 +1753,7 @@ opaque symbol trans_Memrel (i : τ ι) :
   π (Ord i) → π (trans (Memrel i)) ≔
 begin
   assume i hOi;
-  rewrite trans_def;
+  refine transI (Memrel i) _;
   assume a b c hab hbc;
   // Decompose Pair(a,b) ∈ Memrel(i): gives a ∈ i ∧ b ∈ i ∧ a ∈ b
   have heab : π (a ∈ i ∧ b ∈ i ∧ a ∈ b) { refine MemrelE a b i hab };
