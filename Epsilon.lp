@@ -692,7 +692,7 @@ begin
   rewrite transrec2_def;
   rewrite transrec_eq;
   simplify rule off;
-  refine If_P (empty = empty) a _ (eq_refl empty)
+  refine if_P (empty = empty) a _ (eq_refl empty)
 end;
 
 // transrec2(succ(i),a,b) = b(i, transrec2(i,a,b))
@@ -703,8 +703,8 @@ begin
   rewrite transrec2_def;
   rewrite transrec_eq;
   simplify rule off;
-  rewrite If_not_P (succ i = empty) _ _ (succ_neq_0 i);
-  rewrite If_P (`∃ (j : τ ι), succ i = succ j) _ _ (∃ᵢ i (eq_refl (succ i)));
+  rewrite if_not_P (succ i = empty) _ _ (succ_not_0 i);
+  rewrite if_P (`∃ (j : τ ι), succ i = succ j) _ _ (∃ᵢ i (eq_refl (succ i)));
   have hthe : π (The (λ j, succ i = succ j) = i)
     { refine the_equality (λ j, succ i = succ j) i (eq_refl (succ i)) _;
       assume z hz; refine eq_sym (succ_inject i z hz) };
@@ -724,11 +724,11 @@ begin
   rewrite transrec2_def;
   rewrite transrec_eq;
   simplify rule off;
-  rewrite If_not_P (i = empty) _ _ (Limit_nonzero i hLim);
+  rewrite if_not_P (i = empty) _ _ (Limit_nonzero i hLim);
   have hnsucc : π (¬ (`∃ (j : τ ι), i = succ j))
     { assume hex; refine ∃ₑ hex _; assume j hj;
       refine not_succ_Limit j (ind_eq (eq_sym hj) (λ w, Limit w) hLim) };
-  rewrite If_not_P (`∃ (j : τ ι), i = succ j) _ _ hnsucc;
+  rewrite if_not_P (`∃ (j : τ ι), i = succ j) _ _ hnsucc;
   refine equality_iffI
     (OUnion i (λ j, fapply (Lambda i (λ x, transrec x (tr2body a b))) j))
     (OUnion i (λ j, transrec2 j a b)) _;

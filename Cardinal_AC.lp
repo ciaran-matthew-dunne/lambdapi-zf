@@ -372,7 +372,7 @@ begin
   refine UnionI z (C (If (fapply f x ∈ range f) (fapply (converse f) (fapply f x)) a))
     (RepFun B (λ y, C (If (y ∈ range f) (fapply (converse f) y) a))) _ _
   { // z ∈ C(if f`x ∈ range f then converse(f)`(f`x) else a) — reduce the if
-    rewrite If_P (fapply f x ∈ range f) (fapply (converse f) (fapply f x)) a hrange;
+    rewrite if_P (fapply f x ∈ range f) (fapply (converse f) (fapply f x)) a hrange;
     rewrite left_inverse f A B x hinj hxA;
     refine hzCx }
   { refine RepFunI (fapply f x) B (λ y, C (If (y ∈ range f) (fapply (converse f) y) a)) hfxB }
@@ -430,12 +430,12 @@ begin
         assume k hk;
         refine ∨ₑ (em (k ∈ range f)) _ _
         { assume hkr;
-          rewrite If_P (k ∈ range f) (fapply (converse f) k) x hkr;
+          rewrite if_P (k ∈ range f) (fapply (converse f) k) x hkr;
           refine hj (fapply (converse f) k)
             (fapply_type (converse f) k (range f) (λ _, W)
               (inj_converse_fun f W K hf) hkr) }
         { assume hknr;
-          rewrite If_not_P (k ∈ range f) (fapply (converse f) k) x hknr;
+          rewrite if_not_P (k ∈ range f) (fapply (converse f) k) x hknr;
           refine hj x hx } };
     // conclude by lt_subset_trans: subset gives ≤, then < by transitivity
     have hle2 : π (le (Union (RepFun W j))

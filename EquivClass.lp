@@ -164,7 +164,7 @@ begin
   have hSig : π (p ∈ Sigma (domain r) (λ _, range (converse r)))
     { refine rcomp_subset (converse r) r p hp };
   have hbex : π (Bex (domain r) (λ x, Bex (range (converse r)) (λ y, p = Pair x y)))
-    { refine SigmaE p (domain r) (λ _, range (converse r)) hSig };
+    { refine SigmaD p (domain r) (λ _, range (converse r)) hSig };
   refine ∃ₑ hbex _;
   assume x hx;
   have hxdom : π (x ∈ domain r) { refine ∧ₑ₁ hx };
@@ -212,7 +212,7 @@ begin
   // p ∈ r, and r ⊆ A×A, so p = Pair(x,y) for some x ∈ A, y ∈ A
   have hpSig : π (p ∈ Sigma A (λ _, A)) { refine hsub p hp };
   have hbex : π (Bex A (λ x, Bex A (λ y, p = Pair x y)))
-    { refine SigmaE p A (λ _, A) hpSig };
+    { refine SigmaD p A (λ _, A) hpSig };
   refine ∃ₑ hbex _;
   assume x hx;
   have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
@@ -293,7 +293,7 @@ begin
     have hzc : π (z ∈ rcomp (converse r) r) { refine ind_eq hcomp (λ w, z ∈ w) hz };
     have hzS : π (z ∈ Sigma (domain r) (λ _, range (converse r)))
       { refine rcomp_subset (converse r) r z hzc };
-    refine ∃ₑ (SigmaE z (domain r) (λ _, range (converse r)) hzS) _; assume a haz;
+    refine ∃ₑ (SigmaD z (domain r) (λ _, range (converse r)) hzS) _; assume a haz;
     refine ∃ₑ (∧ₑ₂ haz) _; assume b hbz;
     have hzeq : π (z = Pair a b) { refine ∧ₑ₂ hbz };
     have hab_r : π (Pair a b ∈ r) { refine ind_eq (eq_sym hzeq) (λ w, w ∈ r) hz };
@@ -405,7 +405,7 @@ begin
     have htype : π (r ⊆ Sigma A (λ _, A)) { refine equiv_type A r heq };
     have hpSig : π (Pair x y ∈ Sigma A (λ _, A)) { refine htype (Pair x y) hxy };
     have hbex : π (Bex A (λ a, Bex A (λ b, Pair x y = Pair a b)))
-      { refine SigmaE (Pair x y) A (λ _, A) hpSig };
+      { refine SigmaD (Pair x y) A (λ _, A) hpSig };
     // From Pair(x,y) ∈ Sigma(A, λ_. A), get x ∈ A and y ∈ A
     have hxA : π (x ∈ A)
     { refine ∃ₑ hbex _;
@@ -487,7 +487,7 @@ begin
       { refine ind_eq (eq_sym hXeq) (λ w, y ∈ w) (∧ₑ₂ hX) };
     have hSig : π (Pair x y ∈ Sigma A (λ _, A))
       { refine htype (Pair x y) (rel_image_singD x y r hyRel) };
-    refine ind_eq (eq_sym (snd_conv x y)) (λ w, w ∈ A) (SigmaD2 (Pair x y) A (λ _, A) hSig) }
+    refine ind_eq (eq_sym (snd_conv x y)) (λ w, w ∈ A) (snd_type (Pair x y) A (λ _, A) hSig) }
   { // A ⊆ ⋃(A//r): x is in its own class, which is in the quotient.
     assume x hxA;
     refine UnionI x (rel_image_sing r x) (quotient A r)
@@ -625,10 +625,10 @@ begin
   have hyzS : π (Pair y z ∈ Sigma A1 (λ _, A1)) { refine equiv_type A1 r1 heq1 (Pair y z) hyz };
   have hyA : π (y ∈ A1)
     { refine ind_eq (eq_sym (fst_conv y z)) (λ t, t ∈ A1)
-        (SigmaD1 (Pair y z) A1 (λ _, A1) hyzS) };
+        (fst_type (Pair y z) A1 (λ _, A1) hyzS) };
   have hzA : π (z ∈ A1)
     { refine ind_eq (eq_sym (snd_conv y z)) (λ t, t ∈ A1)
-        (SigmaD2 (Pair y z) A1 (λ _, A1) hyzS) };
+        (snd_type (Pair y z) A1 (λ _, A1) hyzS) };
   // Each inner union collapses (UN_equiv_class): ⋃x2∈r2``{a}. b(y,x2) = b(y,a).
   have hfy : π (Union (RepFun (rel_image_sing r2 a) (λ x2, b y x2)) = b y a)
     { refine UN_equiv_class A2 r2 (λ x2, b y x2) a heq2
@@ -705,10 +705,10 @@ begin
   // z1 ∈ A1 and y2 ∈ A2 (fields of the equivalence relations).
   have hz1A : π (z1 ∈ A1)
     { refine ind_eq (eq_sym (snd_conv y1 z1)) (λ w, w ∈ A1)
-        (SigmaD2 (Pair y1 z1) A1 (λ _, A1) (equiv_type A1 r1 heq1 (Pair y1 z1) h1)) };
+        (snd_type (Pair y1 z1) A1 (λ _, A1) (equiv_type A1 r1 heq1 (Pair y1 z1) h1)) };
   have hy2A : π (y2 ∈ A2)
     { refine ind_eq (eq_sym (fst_conv y2 z2)) (λ w, w ∈ A2)
-        (SigmaD1 (Pair y2 z2) A2 (λ _, A2) (equiv_type A2 r2 heq2 (Pair y2 z2) h2)) };
+        (fst_type (Pair y2 z2) A2 (λ _, A2) (equiv_type A2 r2 heq2 (Pair y2 z2) h2)) };
   // b y1 y2 = b z1 y2 (left congruence) = b z1 z2 (right congruence).
   have hstep1 : π (b y1 y2 = b z1 y2) { refine hleft y2 hy2A y1 z1 h1 };
   rewrite hstep1; refine hright z1 hz1A y2 z2 h2
@@ -731,10 +731,10 @@ begin
     have hyzS : π (Pair y z ∈ Sigma A (λ _, A)) { refine equiv_type A r heq (Pair y z) hyz };
     have hyA : π (y ∈ A)
       { refine ind_eq (eq_sym (fst_conv y z)) (λ t, t ∈ A)
-          (SigmaD1 (Pair y z) A (λ _, A) hyzS) };
+          (fst_type (Pair y z) A (λ _, A) hyzS) };
     have hzA : π (z ∈ A)
       { refine ind_eq (eq_sym (snd_conv y z)) (λ t, t ∈ A)
-          (SigmaD2 (Pair y z) A (λ _, A) hyzS) };
+          (snd_type (Pair y z) A (λ _, A) hyzS) };
     // b y w = b w y = b w z = b z w
     rewrite (hcomm y w hyA hwA);
     rewrite (hcong w y z hwA hyz);
@@ -761,10 +761,10 @@ begin
   have h12S : π (Pair y1 y2 ∈ Sigma A (λ _, A)) { refine equiv_type A r heq (Pair y1 y2) h12 };
   have hy1A : π (y1 ∈ A)
     { refine ind_eq (eq_sym (fst_conv y1 y2)) (λ t, t ∈ A)
-        (SigmaD1 (Pair y1 y2) A (λ _, A) h12S) };
+        (fst_type (Pair y1 y2) A (λ _, A) h12S) };
   have hy2A : π (y2 ∈ A)
     { refine ind_eq (eq_sym (snd_conv y1 y2)) (λ t, t ∈ A)
-        (SigmaD2 (Pair y1 y2) A (λ _, A) h12S) };
+        (snd_type (Pair y1 y2) A (λ _, A) h12S) };
   // ⋃z∈Z. b(w,z) collapses to b(w,a); reduce both sides.
   have hf1 : π (Union (RepFun Z (λ z, b y1 z)) = b y1 a)
     { rewrite hZeq; refine UN_equiv_class A r (λ z, b y1 z) a heq (hcongw y1 hy1A) haA };

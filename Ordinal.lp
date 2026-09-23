@@ -681,10 +681,10 @@ begin
       { assume hji;
         refine ⊥ₑ _;
         have hii : π (i ∈ i) { refine ind_eq (eq_sym hji) (λ w, i ∈ w) hij };
-        refine mem_irrefl i hii }
+        refine mem_not_refl i hii }
       { assume hji;
         refine ⊥ₑ _;
-        refine mem_asym i j hij hji } } }
+        refine mem_asymD i j hij hji } } }
 end;
 
 // Ord_succ_mem_iff: Ord(j) ⟹ succ(i) ∈ succ(j) ⟷ i ∈ j
@@ -755,7 +755,7 @@ opaque symbol lt_not_sym (i j : τ ι) :
 begin
   assume i j hij;
   assume hji;
-  refine mem_asym i j (ltD i j hij) (ltD j i hji)
+  refine mem_asymD i j (ltD i j hij) (ltD j i hji)
 end;
 
 // lt_irrefl: ¬ lt(i,i)   (no Ord premise, matching lt_not_refl)
@@ -763,7 +763,7 @@ opaque symbol lt_irrefl (i : τ ι) :
   π (¬ (lt i i)) ≔
 begin
   assume i hii;
-  refine mem_irrefl i (ltD i i hii)
+  refine mem_not_refl i (ltD i i hii)
 end;
 
 // leI: i ∈ j → le(i, j)
@@ -817,7 +817,7 @@ begin
     refine ∨ₑ (leE j i hji) _ _
     { assume h_ji;
       refine ⊥ₑ _;
-      refine mem_asym i j h_ij h_ji }
+      refine mem_asymD i j h_ij h_ji }
     { assume h_eq;
       refine eq_sym h_eq } }
   { assume h_eq;
@@ -847,10 +847,10 @@ begin
   assume i j hji;
   assume hij;
   refine ∨ₑ (leE j i hji) _ _
-  { assume h; refine mem_asym i j (ltD i j hij) h }
+  { assume h; refine mem_asymD i j (ltD i j hij) h }
   { assume h;
     have hii : π (i ∈ i) { refine ind_eq (eq_sym h) (λ w, i ∈ w) (ltD i j hij) };
-    refine mem_irrefl i hii }
+    refine mem_not_refl i hii }
 end;
 
 // Ord_0_le: Ord(i) → le(0, i)
@@ -912,11 +912,11 @@ begin
         // j = i but i ∈ j, contradiction
         refine ⊥ₑ _;
         have hii : π (i ∈ i) { refine ind_eq (eq_sym hji) (λ w, i ∈ w) hij };
-        refine mem_irrefl i hii }
+        refine mem_not_refl i hii }
       { assume hji;
         // j ∈ i and i ∈ j, contradiction
         refine ⊥ₑ _;
-        refine mem_asym i j hij hji } } }
+        refine mem_asymD i j hij hji } } }
 end;
 
 // lt_succ: Ord(i) → lt(i, succ(i))
@@ -952,7 +952,7 @@ begin
   have hnij : π (¬ (lt i j)) {
     assume hij;
     have hii : π (i ∈ i) { refine hjsub i (ltD i j hij) };
-    refine mem_irrefl i hii };
+    refine mem_not_refl i hii };
   refine not_lt_imp_le i j hOi hOj hnij
 end;
 
@@ -1015,7 +1015,7 @@ begin
     refine ∧ₑ₂ hy };
   // a ∈ A and b ∈ A, from Pair a b ∈ A × A
   have hbex : π (Bex A (λ x, Bex A (λ y, Pair a b = Pair x y)))
-    { refine SigmaE (Pair a b) A (λ _, A) (∧ₑ₁ hd) };
+    { refine SigmaD (Pair a b) A (λ _, A) (∧ₑ₁ hd) };
   refine ∃ₑ hbex _;
   assume x hx;
   have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
@@ -1313,7 +1313,7 @@ end;
 opaque symbol lt_not_refl (i : τ ι) : π (¬ (lt i i)) ≔
 begin
   assume i hii;
-  refine mem_irrefl i (ltD i i hii)
+  refine mem_not_refl i (ltD i i hii)
 end;
 
 // Ord_Un: Ord(i) → Ord(j) → Ord(i ∪ j)
@@ -1571,7 +1571,7 @@ begin
   // i ∈ succ(i), so succ(i) ∈ succ(i) by Limit_has_succ: contradiction
   have hi_in_si : π (i ∈ succ i) { refine succI1 i };
   have hsi_in_si : π (succ i ∈ succ i) { refine Limit_has_succ (succ i) i hL hi_in_si };
-  refine ⊥ₑ (mem_irrefl (succ i) hsi_in_si)
+  refine ⊥ₑ (mem_not_refl (succ i) hsi_in_si)
 end;
 
 // not_succ_Limit: ¬ Limit(succ(i))
@@ -2024,7 +2024,7 @@ begin
     refine OrdI X hTX _;
     assume x hxX;
     refine Ord_is_Transset x (∧ₑ₁ (hX x) hxX) };
-  refine mem_irrefl X (∧ₑ₂ (hX X) hOX)
+  refine mem_not_refl X (∧ₑ₂ (hX X) hOX)
 end;
 
 // ---------------------------------------------------------------------------
@@ -2102,7 +2102,7 @@ opaque symbol Memrel_0 : π (Memrel empty = empty) ≔
 begin
   refine equals0I (Memrel empty) _;
   assume z hz;
-  refine ∃ₑ (SigmaE z empty (λ _, empty) (Memrel_type empty z hz)) _;
+  refine ∃ₑ (SigmaD z empty (λ _, empty) (Memrel_type empty z hz)) _;
   assume x hx;
   refine emptyE x (∧ₑ₁ hx)
 end;
@@ -2112,7 +2112,7 @@ opaque symbol Memrel_1 : π (Memrel (succ empty) = empty) ≔
 begin
   refine equals0I (Memrel (succ empty)) _;
   assume z hz;
-  refine ∃ₑ (SigmaE z (succ empty) (λ _, succ empty) (Memrel_type (succ empty) z hz)) _;
+  refine ∃ₑ (SigmaD z (succ empty) (λ _, succ empty) (Memrel_type (succ empty) z hz)) _;
   assume x hx;
   refine ∃ₑ (∧ₑ₂ hx) _;
   assume y hy;
@@ -2132,7 +2132,7 @@ begin
   assume A;
   rewrite relation_def;
   assume z hz;
-  refine ∃ₑ (SigmaE z A (λ _, A) (Memrel_type A z hz)) _;
+  refine ∃ₑ (SigmaD z A (λ _, A) (Memrel_type A z hz)) _;
   assume x hx;
   refine ∃ₑ (∧ₑ₂ hx) _;
   assume y hy;
@@ -2424,11 +2424,11 @@ begin
   assume i j hOi hOj;
   refine ∨ₑ (em (lt j i)) _ _
   { assume h;
-    rewrite (If_P (lt j i) i j h);
+    rewrite (if_P (lt j i) i j h);
     refine ∧ₑ₁ (subset_Un_iff2_h j i)
       (le_imp_subset j i (leI j i (ltD j i h) hOi)) }
   { assume h;
-    rewrite (If_not_P (lt j i) i j h);
+    rewrite (if_not_P (lt j i) i j h);
     refine ∧ₑ₁ (subset_Un_iff_h i j) (le_imp_subset i j (not_lt_imp_le j i hOj hOi h)) }
 end;
 
@@ -2439,7 +2439,7 @@ begin
   assume i j k hOi hOj;
   apply ∧ᵢ
   { assume h;
-    refine ∨ₑ (UnE k i j (ltD k (Un i j) h)) _ _
+    refine ∨ₑ (UnD k i j (ltD k (Un i j) h)) _ _
     { assume hk; refine ∨ᵢ₁ (ltI k i hk hOi) }
     { assume hk; refine ∨ᵢ₂ (ltI k j hk hOj) } }
   { assume h;

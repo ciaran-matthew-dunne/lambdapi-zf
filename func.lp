@@ -225,9 +225,9 @@ begin
   assume p hp;
   // p ∈ f and f ⊆ Sigma(A,B), so p ∈ Sigma(A,B)
   have hpS : π (p ∈ Sigma A B) { refine hsub p hp };
-  // By SigmaE: ∃x∈A. ∃y∈B(x). p = Pair(x,y)
+  // By SigmaD: ∃x∈A. ∃y∈B(x). p = Pair(x,y)
   have hbex : π (Bex A (λ x, Bex (B x) (λ y, p = Pair x y)))
-    { refine SigmaE p A B hpS };
+    { refine SigmaD p A B hpS };
   refine ∃ₑ hbex _;
   assume x hx;
   have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
@@ -342,9 +342,9 @@ begin
   have hmem : π (Pair a (fapply f a) ∈ f) { refine Pi_apply_Pair f a A B hf ha };
   have hsub : π (f ⊆ Sigma A B) { refine Pi_subset_Sigma f A B hf };
   have hpS : π (Pair a (fapply f a) ∈ Sigma A B) { refine hsub (Pair a (fapply f a)) hmem };
-  // SigmaE gives ∃x∈A. ∃y∈B(x). Pair(a, fapply(f,a)) = Pair(x,y)
+  // SigmaD gives ∃x∈A. ∃y∈B(x). Pair(a, fapply(f,a)) = Pair(x,y)
   have hbex : π (Bex A (λ x, Bex (B x) (λ y, Pair a (fapply f a) = Pair x y)))
-    { refine SigmaE (Pair a (fapply f a)) A B hpS };
+    { refine SigmaD (Pair a (fapply f a)) A B hpS };
   refine ∃ₑ hbex _;
   assume x hx;
   have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
@@ -376,7 +376,7 @@ begin
     { refine CollectD2 f (Pow (Sigma A B)) (λ g, A ⊆ domain g ∧ function g) hf' };
   have hAsub : π (A ⊆ domain f) { refine ∧ₑ₁ hcond };
   // domain(f) ⊆ A: if x ∈ domain(f), then ∃y. Pair(x,y) ∈ f ⊆ Sigma(A,B),
-  // so by SigmaE, x ∈ A
+  // so by SigmaD, x ∈ A
   have hdomsub : π (domain f ⊆ A)
   { assume x hx;
     have hex : π (`∃ (y : τ ι), Pair x y ∈ f) { refine domainE x f hx };
@@ -384,7 +384,7 @@ begin
     assume y hy;
     have hpS : π (Pair x y ∈ Sigma A B) { refine hsub (Pair x y) hy };
     have hbex : π (Bex A (λ a, Bex (B a) (λ b, Pair x y = Pair a b)))
-      { refine SigmaE (Pair x y) A B hpS };
+      { refine SigmaD (Pair x y) A B hpS };
     refine ∃ₑ hbex _;
     assume a ha;
     have haA : π (a ∈ A) { refine ∧ₑ₁ ha };
@@ -713,7 +713,7 @@ begin
   assume x hxz hxC;
   have hS : π (Pair x z ∈ Sigma A (λ _, B))
     { refine Pi_subset_Sigma f A (λ _, B) hf (Pair x z) hxz };
-  refine ind_eq (eq_sym (snd_conv x z)) (λ w, w ∈ B) (SigmaD2 (Pair x z) A (λ _, B) hS)
+  refine ind_eq (eq_sym (snd_conv x z)) (λ w, w ∈ B) (snd_type (Pair x z) A (λ _, B) hS)
 end;
 
 // Pi_type: weaken the codomain family pointwise (func.thy)
@@ -727,7 +727,7 @@ begin
   refine ∧ᵢ (∧ₑ₁ hparts) (∧ᵢ _ (∧ₑ₂ (∧ₑ₂ hparts)));
   assume p hp;
   have hpS : π (p ∈ Sigma A B) { refine ∧ₑ₁ (∧ₑ₂ hparts) p hp };
-  refine ∃ₑ (SigmaE p A B hpS) _;
+  refine ∃ₑ (SigmaD p A B hpS) _;
   assume x hx;
   refine ∃ₑ (∧ₑ₂ hx) _;
   assume y hy;
