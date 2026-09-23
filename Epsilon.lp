@@ -30,6 +30,14 @@ begin
     (RepFun omega (λ n, nat_rec n A (λ m r, Union r))) hxnr hmem
 end;
 
+// arg_into_eclose = arg_subset_eclose [THEN subsetD]:  c ∈ A → c ∈ eclose(A)
+opaque symbol arg_into_eclose (A c : τ ι) :
+  π (c ∈ A) → π (c ∈ eclose A) ≔
+begin
+  assume A c hc;
+  refine arg_subset_eclose A c hc
+end;
+
 // eclose(A) is transitive:  if x ∈ stage n and z ∈ x, then z ∈ ⋃(stage n) =
 // stage (n+1), so z ∈ eclose(A).
 opaque symbol Transset_eclose (A : τ ι) : π (Transset (eclose A)) ≔
@@ -78,13 +86,14 @@ symbol ecloseD (A B c : τ ι) :
   λ hA hc, eclose_subset B A hA c hc;
 
 // Each stage nat_rec(n,A,b) is contained in any transitive X ⊇ A (by induction).
-opaque symbol eclose_least_lemma (X A : τ ι) :
-  π (Transset X) → π (A ⊆ X) →
-  π (Ball omega (λ n, nat_rec n A (λ m r, Union r) ⊆ X)) ≔
+opaque symbol eclose_least_lemma (X A n : τ ι) :
+  π (Transset X) → π (A ⊆ X) → π (n ∈ omega) →
+  π (nat_rec n A (λ m r, Union r) ⊆ X) ≔
 begin
-  assume X A hTX hAX;
+  assume X A n0 hTX hAX hn0;
   // nat_induct leaves each goal as a β-redex (λ n. …) k; `refine ind_eq …`
   // matches up to conversion, so no `rewrite`/`change` on the redex is needed.
+  have hall : π (Ball omega (λ n, nat_rec n A (λ m r, Union r) ⊆ X)) {
   refine nat_induct (λ n, nat_rec n A (λ m r, Union r) ⊆ X) _ _
   { // stage 0 = A ⊆ X
     refine ind_eq (nat_rec_0 A (λ m r, Union r)) (λ w, w ⊆ X) hAX }
@@ -102,6 +111,8 @@ begin
       refine TranssetD X y hTX hyX z hzy
     };
     refine ind_eq (nat_rec_succ n A (λ m r, Union r) hn) (λ w, w ⊆ X) hUsub }
+  };
+  refine hall n0 hn0
 end;
 
 // eclose is the least transitive superset.
@@ -124,7 +135,31 @@ begin
   have hnω : π (n ∈ omega) { refine ∧ₑ₁ hn };
   have hSeq : π (S = nat_rec n A (λ m r, Union r)) { refine ∧ₑ₂ hn };
   have hzNR : π (z ∈ nat_rec n A (λ m r, Union r)) { rewrite (eq_sym hSeq); apply hzS };
-  refine eclose_least_lemma X A hTX hAX n hnω z hzNR
+  refine eclose_least_lemma X A n hTX hAX hnω z hzNR
+end;
+
+// eclose_induct_down: a completely different induction principle from
+// eclose_induct — P holds on b and is inherited downwards along ∈ inside
+// eclose(b).  Proof: {x ∈ eclose(b). P(x)} is a transitive superset of b.
+opaque symbol eclose_induct_down (a b : τ ι) (P : τ ι → Prop) :
+  π (a ∈ eclose b) →
+  (Π (y : τ ι), π (y ∈ b) → π (P y)) →
+  (Π (y z : τ ι), π (y ∈ eclose b) → π (P y) → π (z ∈ y) → π (P z)) →
+  π (P a) ≔
+begin
+  assume a b P ha hbase hstep;
+  have hT : π (Transset (Collect (eclose b) P)) {
+    refine TranssetI (Collect (eclose b) P) _;
+    assume x hx z hz;
+    have hxe : π (x ∈ eclose b) { refine CollectD1 x (eclose b) P hx };
+    have hPx : π (P x) { refine CollectD2 x (eclose b) P hx };
+    refine CollectI z (eclose b) P (ecloseD x b z hxe hz) (hstep x z hxe hPx hz)
+  };
+  have hsub : π (b ⊆ Collect (eclose b) P) {
+    assume y hy;
+    refine CollectI y (eclose b) P (arg_subset_eclose b y hy) (hbase y hy)
+  };
+  refine CollectD2 a (eclose b) P (eclose_least (Collect (eclose b) P) b hT hsub a ha)
 end;
 
 // Epsilon induction for eclose: P holds at a if it propagates up ∈ within
@@ -161,6 +196,15 @@ begin
   refine H x hAll
 end;
 
+// mem_eclose_subset: A ∈ B → eclose(A) ⊆ eclose(B)
+opaque symbol mem_eclose_subset (A B : τ ι) :
+  π (A ∈ B) → π (eclose A ⊆ eclose B) ≔
+begin
+  assume A B hAB;
+  refine eclose_least (eclose B) A (Transset_eclose B)
+    (eclose_subset B A (arg_into_eclose B A hAB))
+end;
+
 // eclose is monotone
 opaque symbol eclose_mono (A B : τ ι) :
   π (A ⊆ B) → π (eclose A ⊆ eclose B) ≔
@@ -188,6 +232,35 @@ begin
   refine subset_antisym (eclose X) X _ _
   { refine eclose_least X X hTX (subset_refl X) }
   { refine arg_subset_eclose X }
+end;
+
+// A transitive set either is empty or contains the empty set.
+// Transset_0_lemma [rule_format]: Transset(A) ⟹ x∈A ⟹ 0∈A   (by ∈-induction on x)
+opaque symbol Transset_0_lemma (A x : τ ι) :
+  π (Transset A) → π (x ∈ A) → π (empty ∈ A) ≔
+begin
+  assume A x hT;
+  refine eps_induct (λ w, w ∈ A ⇒ empty ∈ A) x _;
+  assume w IH hw;
+  refine ∨ₑ (em (w = empty)) _ _
+  { assume h0; refine ind_eq (eq_sym h0) (λ v, v ∈ A) hw }
+  { assume hne;
+    refine not_emptyE w (empty ∈ A) hne _;
+    assume y hy;
+    refine IH y hy (TranssetD A w hT hw y hy) }
+end;
+
+// Transset(A) ⟹ A=0 ∨ 0∈A
+opaque symbol Transset_0_disj (A : τ ι) :
+  π (Transset A) → π (A = empty ∨ empty ∈ A) ≔
+begin
+  assume A hT;
+  refine ∨ₑ (em (A = empty)) _ _
+  { assume h0; refine ∨ᵢ₁ h0 }
+  { assume hne;
+    refine not_emptyE A (A = empty ∨ empty ∈ A) hne _;
+    assume x hx;
+    refine ∨ᵢ₂ (Transset_0_lemma A x hT hx) }
 end;
 
 // ===========================================================================
@@ -322,12 +395,30 @@ begin
     refine vimage_singletonI x j (Memrel i) (MemrelI x j i hxj hxi hji) }
 end;
 
+// lt_Memrel: j < i → Memrel(i)⁻¹{j} = j   (i is an ordinal, hence transitive)
+opaque symbol lt_Memrel (j i : τ ι) :
+  π (lt j i) → π (vimage_singleton (Memrel i) j = j) ≔
+begin
+  assume j i hji;
+  refine under_Memrel i j (Ord_is_Transset i (lt_Ord2 j i hji)) (ltD j i hji)
+end;
+
 // under_Memrel specialised to eclose (always transitive).
 opaque symbol under_Memrel_eclose (A j : τ ι) :
   π (j ∈ eclose A) → π (vimage_singleton (Memrel (eclose A)) j = j) ≔
 begin
   assume A j hj;
   refine under_Memrel (eclose A) j (Transset_eclose A) hj
+end;
+
+// wfrec_ssubst = wf_Memrel [THEN wfrec, THEN ssubst]:
+//   P(H(a, λx∈Memrel(A)⁻¹{a}. wfrec(Memrel(A),x,H))) ⟹ P(wfrec(Memrel(A),a,H))
+opaque symbol wfrec_ssubst (A a : τ ι) (H : τ ι → τ ι → τ ι) (P : τ ι → Prop) :
+  π (P (H a (Lambda (vimage_singleton (Memrel A) a) (λ x, wfrec (Memrel A) x H)))) →
+  π (P (wfrec (Memrel A) a H)) ≔
+begin
+  assume A a H P h;
+  refine ind_eq (wfrec_eq (Memrel A) a H (wf_Memrel A)) P h
 end;
 
 // a ∈ eclose({a})
@@ -343,6 +434,14 @@ opaque symbol arg_into_eclose_sing (a c : τ ι) :
 begin
   assume a c hc;
   refine ecloseD a (singleton a) c (arg_in_eclose_sing a) hc
+end;
+
+// mem_eclose_trans: A ∈ eclose(B) → B ∈ eclose(C) → A ∈ eclose(C)
+opaque symbol mem_eclose_trans (A B C : τ ι) :
+  π (A ∈ eclose B) → π (B ∈ eclose C) → π (A ∈ eclose C) ≔
+begin
+  assume A B C hAB hBC;
+  refine eclose_least (eclose C) B (Transset_eclose C) (eclose_subset C B hBC) A hAB
 end;
 
 // A ∈ eclose({B}) → B ∈ eclose({C}) → A ∈ eclose({C})
@@ -426,7 +525,9 @@ constant symbol transrec (a : τ ι) (H : τ ι → τ ι → τ ι) : τ ι;
 constant symbol transrec_def (a : τ ι) (H : τ ι → τ ι → τ ι) :
   π (transrec a H = wfrec (Memrel (eclose (singleton a))) a H);
 
-// The fundamental recursion equation
+// The fundamental recursion equation (Isabelle's lemma `transrec`; renamed
+// because the constant already takes that name)
+// isa: transrec
 opaque symbol transrec_eq (a : τ ι) (H : τ ι → τ ι → τ ι) :
   π (transrec a H = H a (Lambda a (λ x, transrec x H))) ≔
 begin
@@ -462,6 +563,63 @@ begin
   refine eq_trans (hfdef a) (eq_trans e2 (feq (H a) e3))
 end;
 
+// transrec_type: ⟦⋀x u. ⟦x ∈ eclose({a}); u ∈ Pi(x,B)⟧ ⟹ H(x,u) ∈ B(x)⟧
+//                ⟹ transrec(a,H) ∈ B(a)          (∈-induction over eclose({a}))
+opaque symbol transrec_type (a : τ ι) (H : τ ι → τ ι → τ ι) (B : τ ι → τ ι) :
+  (Π (x u : τ ι), π (x ∈ eclose (singleton a)) → π (u ∈ Pi x B) → π (H x u ∈ B x)) →
+  π (transrec a H ∈ B a) ≔
+begin
+  assume a H B hH;
+  refine eclose_induct (singleton a) a (λ x, transrec x H ∈ B x) (arg_in_eclose_sing a) _;
+  assume x hx IH;
+  rewrite transrec_eq;
+  refine hH x (Lambda x (λ y, transrec y H)) hx (lam_type x (λ y, transrec y H) B IH)
+end;
+
+// eclose_sing_Ord: Ord(i) → eclose({i}) ⊆ succ(i)
+opaque symbol eclose_sing_Ord (i : τ ι) :
+  π (Ord i) → π (eclose (singleton i) ⊆ succ i) ≔
+begin
+  assume i hOi;
+  refine eclose_least (succ i) (singleton i) (Transset_succ i (Ord_is_Transset i hOi))
+    (singleton_subsetI i (succ i) (succI1 i))
+end;
+
+// succ_subset_eclose_sing: succ(i) ⊆ eclose({i})
+opaque symbol succ_subset_eclose_sing (i : τ ι) :
+  π (succ i ⊆ eclose (singleton i)) ≔
+begin
+  assume i x hx;
+  refine ∨ₑ (∧ₑ₁ (succ_iff x i) hx) _ _
+  { assume hxi; refine ind_eq hxi (λ w, w ∈ eclose (singleton i)) (arg_in_eclose_sing i) }
+  { assume hxi; refine arg_into_eclose_sing i x hxi }
+end;
+
+// eclose_sing_Ord_eq: Ord(i) → eclose({i}) = succ(i)
+opaque symbol eclose_sing_Ord_eq (i : τ ι) :
+  π (Ord i) → π (eclose (singleton i) = succ i) ≔
+begin
+  assume i hOi;
+  refine subset_antisym (eclose (singleton i)) (succ i)
+    (eclose_sing_Ord i hOi) (succ_subset_eclose_sing i)
+end;
+
+// Ord_transrec_type: ⟦j ∈ i; Ord(i); ⋀x u. ⟦x ∈ i; u ∈ Pi(x,B)⟧ ⟹ H(x,u) ∈ B(x)⟧
+//                    ⟹ transrec(j,H) ∈ B(j)
+opaque symbol Ord_transrec_type (j i : τ ι) (H : τ ι → τ ι → τ ι) (B : τ ι → τ ι) :
+  π (j ∈ i) → π (Ord i) →
+  (Π (x u : τ ι), π (x ∈ i) → π (u ∈ Pi x B) → π (H x u ∈ B x)) →
+  π (transrec j H ∈ B j) ≔
+begin
+  assume j i H B hji hOi hminor;
+  have hsub : π (eclose (singleton j) ⊆ i)
+    { refine subset_trans (eclose (singleton j)) (succ j) i
+        (eclose_sing_Ord j (Ord_in_Ord i j hOi hji)) (Ord_succ_subsetI j i hji hOi) };
+  refine transrec_type j H B _;
+  assume x u hx hu;
+  refine hminor x u (hsub x hx) hu
+end;
+
 // ===========================================================================
 // recursor / rec — primitive recursion on nat.  "recursor is better than
 // nat_rec: the succ case has no type requirement" (Epsilon.thy).
@@ -476,6 +634,17 @@ constant symbol recursor_def (a : τ ι) (b : τ ι → τ ι → τ ι) (k : τ
 constant symbol rec (k a : τ ι) (b : τ ι → τ ι → τ ι) : τ ι;
 constant symbol rec_def (k a : τ ι) (b : τ ι → τ ι → τ ι) :
   π (rec k a b = recursor a b k);
+
+// recursor_lemma = recursor_def [THEN def_transrec, THEN trans]  (NOT for rewriting):
+//   nat_case(a, λm. b(m, (λx∈k. recursor(a,b,x))`m), k) = c ⟹ recursor(a,b,k) = c
+opaque symbol recursor_lemma (a : τ ι) (b : τ ι → τ ι → τ ι) (k c : τ ι) :
+  π (nat_case a (λ m, b m (fapply (Lambda k (λ x, recursor a b x)) m)) k = c) →
+  π (recursor a b k = c) ≔
+begin
+  assume a b k c h;
+  refine eq_trans (def_transrec (recursor a b) (λ n f, nat_case a (λ m, b m (fapply f m)) n) k
+    (λ x, recursor_def a b x)) h
+end;
 
 // recursor(a,b,0) = a
 opaque symbol recursor_0 (a : τ ι) (b : τ ι → τ ι → τ ι) :
@@ -633,6 +802,32 @@ begin
       (ind_eq hbeta (λ w, z ∈ w) hzB) }
 end;
 
+// def_transrec2: (⋀x. f(x) ≡ transrec2(x,a,b)) ⟹
+//   f(0) = a ∧ f(succ(i)) = b(i, f(i)) ∧ (Limit(K) ⟶ f(K) = (⋃j<K. f(j)))
+opaque symbol def_transrec2 (f : τ ι → τ ι) (a : τ ι) (b : τ ι → τ ι → τ ι) (i K : τ ι) :
+  (Π x : τ ι, π (f x = transrec2 x a b)) →
+  π (f empty = a ∧ (f (succ i) = b i (f i) ∧ (Limit K ⇒ f K = OUnion K (λ j, f j)))) ≔
+begin
+  assume f a b i K hf;
+  apply ∧ᵢ
+  { refine eq_trans (hf empty) (transrec2_0 a b) }
+  { apply ∧ᵢ
+    { refine eq_trans (hf (succ i)) (eq_trans (transrec2_succ i a b) (feq (b i) (eq_sym (hf i)))) }
+    { assume hLim;
+      refine eq_trans (hf K) (eq_trans (transrec2_Limit K a b hLim) _);
+      refine equality_iffI (OUnion K (λ j, transrec2 j a b)) (OUnion K (λ j, f j)) _;
+      assume z;
+      apply ∧ᵢ
+      { assume hz;
+        refine OUN_E z K (λ j, transrec2 j a b) (z ∈ OUnion K (λ j, f j)) hz _;
+        assume j hzj hjK;
+        refine OUN_I j z K (λ j2, f j2) hjK (ind_eq (hf j) (λ w, z ∈ w) hzj) }
+      { assume hz;
+        refine OUN_E z K (λ j, f j) (z ∈ OUnion K (λ j, transrec2 j a b)) hz _;
+        assume j hzj hjK;
+        refine OUN_I j z K (λ j2, transrec2 j2 a b) hjK (ind_eq (eq_sym (hf j)) (λ w, z ∈ w) hzj) } } }
+end;
+
 // ===========================================================================
 // rank(a) = ⋃_{y ∈ a} succ(rank(y))
 // ===========================================================================
@@ -641,7 +836,9 @@ constant symbol rank (a : τ ι) : τ ι;
 constant symbol rank_def (a : τ ι) :
   π (rank a = transrec a (λ x f, Union (RepFun x (λ y, succ (fapply f y)))));
 
-// rank unfolding:  rank(a) = ⋃_{y∈a} succ(rank(y))
+// rank unfolding:  rank(a) = ⋃_{y∈a} succ(rank(y))   (Isabelle's lemma `rank`;
+// renamed because the constant already takes that name.  NOT for rewriting.)
+// isa: rank
 opaque symbol rank_eq (a : τ ι) :
   π (rank a = Union (RepFun a (λ y, succ (rank y)))) ≔
 begin
@@ -696,6 +893,16 @@ begin
     { refine UnionI (rank a) (succ (rank a)) (RepFun b (λ y, succ (rank y)))
         (succI1 (rank a)) (RepFunI a b (λ y, succ (rank y)) hab) };
   refine ind_eq (rank_eq b) (λ z, rank a ∈ z) hU
+end;
+
+// eclose_rank_lt: a ∈ eclose(b) → rank(a) < rank(b)   (by eclose_induct_down)
+opaque symbol eclose_rank_lt (a b : τ ι) :
+  π (a ∈ eclose b) → π (lt (rank a) (rank b)) ≔
+begin
+  assume a b ha;
+  refine eclose_induct_down a b (λ y, lt (rank y) (rank b)) ha _ _
+  { assume y hy; refine rank_lt y b hy }
+  { assume y z hy hPy hzy; refine lt_trans (rank z) (rank y) (rank b) (rank_lt z y hzy) hPy }
 end;
 
 // rank(0) = 0
@@ -772,4 +979,107 @@ begin
       refine UN_upper a (Pow a) (λ y, succ (rank y)) (Pow_top a) };
   refine eq_trans (rank_eq (Pow a))
     (le_anti_sym (Union (RepFun (Pow a) (λ y, succ (rank y)))) (succ (rank a)) hle1 hle2)
+end;
+
+// rank(⋃A) = ⋃x∈A. rank(x)
+opaque symbol rank_Union (A : τ ι) :
+  π (rank (Union A) = Union (RepFun A (λ x, rank x))) ≔
+begin
+  assume A;
+  refine subset_antisym (rank (Union A)) (Union (RepFun A (λ x, rank x))) _ _
+  { rewrite rank_eq;
+    refine UN_least (Union A) (Union (RepFun A (λ x, rank x))) (λ y, succ (rank y)) _;
+    assume y hy;
+    refine bexE A (λ B, y ∈ B) (succ (rank y) ⊆ Union (RepFun A (λ x, rank x)))
+      (UnionE y A hy) _;
+    assume x hxA hyx;
+    refine subset_trans (succ (rank y)) (rank x) (Union (RepFun A (λ x, rank x)))
+      (le_imp_subset (succ (rank y)) (rank x)
+        (succ_leI (rank y) (rank x) (Ord_rank x) (ltD (rank y) (rank x) (rank_lt y x hyx))))
+      (UN_upper x A (λ x, rank x) hxA) }
+  { refine UN_least A (rank (Union A)) (λ x, rank x) _;
+    assume x hxA;
+    have hsub : π (x ⊆ Union A) { assume z hz; refine UnionI z x A hz hxA };
+    refine le_imp_subset (rank x) (rank (Union A)) (rank_mono x (Union A) hsub) }
+end;
+
+// rank(eclose(a)) = rank(a)
+opaque symbol rank_eclose (a : τ ι) :
+  π (rank (eclose a) = rank a) ≔
+begin
+  assume a;
+  refine le_anti_sym (rank (eclose a)) (rank a) _ (rank_mono a (eclose a) (arg_subset_eclose a));
+  rewrite rank_eq;
+  refine UN_least_le (rank a) (eclose a) (λ y, succ (rank y)) (Ord_rank a) _;
+  assume y hy;
+  refine succ_leI (rank y) (rank a) (Ord_rank a) (ltD (rank y) (rank a) (eclose_rank_lt y a hy))
+end;
+
+// Form-agnostic facts about the Kuratowski pair ⟨a,b⟩ = {{a,a},{a,b}}: each
+// component lies in some element of the pair.  These two helpers are the only
+// places in this file that look inside Pair_def.
+private opaque symbol Pair_fst_mem_h (a b : τ ι) : π (Bex (Pair a b) (λ x, a ∈ x)) ≔
+begin
+  assume a b;
+  rewrite Pair_def;
+  refine ∃ᵢ (singleton a) (∧ᵢ (UpairI1 (singleton a) (Upair a b)) (singletonI a))
+end;
+
+private opaque symbol Pair_snd_mem_h (a b : τ ι) : π (Bex (Pair a b) (λ x, b ∈ x)) ≔
+begin
+  assume a b;
+  rewrite Pair_def;
+  refine ∃ᵢ (Upair a b) (∧ᵢ (UpairI2 (singleton a) (Upair a b)) (UpairI2 a b))
+end;
+
+// rank(a) < rank(⟨a,b⟩)
+opaque symbol rank_pair1 (a b : τ ι) :
+  π (lt (rank a) (rank (Pair a b))) ≔
+begin
+  assume a b;
+  refine bexE (Pair a b) (λ x, a ∈ x) (lt (rank a) (rank (Pair a b))) (Pair_fst_mem_h a b) _;
+  assume x hx hax;
+  refine lt_trans (rank a) (rank x) (rank (Pair a b)) (rank_lt a x hax) (rank_lt x (Pair a b) hx)
+end;
+
+// rank(b) < rank(⟨a,b⟩)
+opaque symbol rank_pair2 (a b : τ ι) :
+  π (lt (rank b) (rank (Pair a b))) ≔
+begin
+  assume a b;
+  refine bexE (Pair a b) (λ x, b ∈ x) (lt (rank b) (rank (Pair a b))) (Pair_snd_mem_h a b) _;
+  assume x hx hbx;
+  refine lt_trans (rank b) (rank x) (rank (Pair a b)) (rank_lt b x hbx) (rank_lt x (Pair a b) hx)
+end;
+
+// the_equality_if: P(a) ⟹ (THE x. P(x)) = (if (∃!x. P(x)) then a else 0)
+// (∃!x. P(x) spelled out as ∃x. P(x) ∧ ∀z. P(z) → z = x, as in theI/the_0.)
+opaque symbol the_equality_if (P : τ ι → Prop) (a : τ ι) :
+  π (P a) →
+  π (The P = If (`∃ (x : τ ι), P x ∧ (`∀ (z : τ ι), P z ⇒ z = x)) a empty) ≔
+begin
+  assume P a hPa;
+  refine ∨ₑ (em (`∃ (x : τ ι), P x ∧ (`∀ (z : τ ι), P z ⇒ z = x))) _ _
+  { assume hex;
+    rewrite If_P (`∃ (x : τ ι), P x ∧ (`∀ (z : τ ι), P z ⇒ z = x)) a empty hex;
+    refine ∃ₑ hex _;
+    assume x0 hx0;
+    have hax0 : π (a = x0) { refine (∧ₑ₂ hx0) a hPa };
+    refine the_equality P a hPa _;
+    assume z hz;
+    refine eq_trans ((∧ₑ₂ hx0) z hz) (eq_sym hax0) }
+  { assume hno;
+    rewrite If_not_P (`∃ (x : τ ι), P x ∧ (`∀ (z : τ ι), P z ⇒ z = x)) a empty hno;
+    refine the_0 P hno }
+end;
+
+// rank_apply: ⟦i ∈ domain(f); function(f)⟧ ⟹ rank(f`i) < rank(f)
+opaque symbol rank_apply (i f : τ ι) :
+  π (i ∈ domain f) → π (function f) → π (lt (rank (fapply f i)) (rank f)) ≔
+begin
+  assume i f hi hf;
+  refine ∃ₑ (domainE i f hi) _;
+  assume y hy;
+  rewrite function_apply_equality i y f hy hf;
+  refine lt_trans (rank y) (rank (Pair i y)) (rank f) (rank_pair2 i y) (rank_lt (Pair i y) f hy)
 end;
