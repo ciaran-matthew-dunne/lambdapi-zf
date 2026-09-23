@@ -909,7 +909,8 @@ begin
 end;
 
 // ===========================================================================
-// Local helper lemmas (apply_type, identity, converse-bijection, composition)
+// Local helper lemmas (apply_type, converse-bijection; the identity and
+// composition facts id_conv/id_bij/comp_* live in their home module Perm.lp)
 // ===========================================================================
 
 // apply_type: f ∈ A→B → a ∈ A → f`a ∈ B
