@@ -350,43 +350,26 @@ begin
   refine ∧ₑ₁ (RepFun_iff p A (λ x, Pair x x)) h
 end;
 
-// Helper: rcomp membership intro
+// Helper: rcomp membership intro (Perm's compI)
 opaque symbol rcompI (a b c r s : τ ι) :
   π (Pair a b ∈ s) → π (Pair b c ∈ r) →
   π (Pair a c ∈ rcomp r s) ≔
 begin
   assume a b c r s hs hr;
-  // rcomp r s = Collect(Sigma(domain(s), λ_. range(r)), λp. ∃y. Pair(fst(p),y) ∈ s ∧ Pair(y,snd(p)) ∈ r)
-  // Need: Pair(a,c) ∈ Collect(Sigma(domain(s), λ_. range(r)), ...)
-  rewrite rcomp_def;
-  refine CollectI (Pair a c) (Sigma (domain s) (λ _, range r))
-    (λ p, `∃ (y : τ ι), Pair (fst p) y ∈ s ∧ Pair y (snd p) ∈ r) _ _
-  { // Pair(a,c) ∈ Sigma(domain(s), λ_. range(r))
-    refine SigmaI a c (domain s) (λ _, range r)
-      (domainI a b s hs) (rangeI b c r hr) }
-  { // ∃y. Pair(fst(Pair(a,c)), y) ∈ s ∧ Pair(y, snd(Pair(a,c))) ∈ r
-    // fst(Pair(a,c)) = a, snd(Pair(a,c)) = c
-    refine ∃ᵢ b _;
-    apply ∧ᵢ
-    { // Pair(fst(Pair(a,c)), b) ∈ s, i.e., Pair(a, b) ∈ s
-      have hfst : π (fst (Pair a c) = a) { refine fst_conv a c };
-      refine ind_eq hfst (λ z, Pair z b ∈ s) hs }
-    { // Pair(b, snd(Pair(a,c))) ∈ r, i.e., Pair(b, c) ∈ r
-      have hsnd : π (snd (Pair a c) = c) { refine snd_conv a c };
-      refine ind_eq hsnd (λ z, Pair b z ∈ r) hr } }
+  refine compI a b s c r hs hr
 end;
 
-// Helper: rcomp membership elim
+// Helper: rcomp membership elim (via Perm's compE)
 opaque symbol rcompE (p r s : τ ι) :
   π (p ∈ rcomp r s) →
   π (`∃ (y : τ ι), Pair (fst p) y ∈ s ∧ Pair y (snd p) ∈ r) ≔
 begin
   assume p r s h;
-  have h' : π (p ∈ Collect (Sigma (domain s) (λ _, range r))
-      (λ q, `∃ (y : τ ι), Pair (fst q) y ∈ s ∧ Pair y (snd q) ∈ r))
-    { refine ind_eq (eq_sym (rcomp_def r s)) (λ z, p ∈ z) h };
-  refine CollectD2 p (Sigma (domain s) (λ _, range r))
-    (λ p, `∃ (y : τ ι), Pair (fst p) y ∈ s ∧ Pair y (snd p) ∈ r) h'
+  refine compE p r s (`∃ (y : τ ι), Pair (fst p) y ∈ s ∧ Pair y (snd p) ∈ r) h _;
+  assume x y z hpeq hxy hyz;
+  have hf : π (fst p = x) { rewrite hpeq; refine fst_conv x z };
+  have hs : π (snd p = z) { rewrite hpeq; refine snd_conv x z };
+  refine ∃ᵢ y (∧ᵢ (ind_eq hf (λ w, Pair w y ∈ s) hxy) (ind_eq hs (λ w, Pair y w ∈ r) hyz))
 end;
 
 // Helper: rcomp elim for Pair — avoids fst/snd
@@ -440,11 +423,10 @@ opaque symbol rcomp_subset (r s : τ ι) :
   π (rcomp r s ⊆ Sigma (domain s) (λ _, range r)) ≔
 begin
   assume r s p hp;
-  have hp' : π (p ∈ Collect (Sigma (domain s) (λ _, range r))
-      (λ q, `∃ (y : τ ι), Pair (fst q) y ∈ s ∧ Pair y (snd q) ∈ r))
-    { refine ind_eq (eq_sym (rcomp_def r s)) (λ z, p ∈ z) hp };
-  refine CollectD1 p (Sigma (domain s) (λ _, range r))
-    (λ p, `∃ (y : τ ι), Pair (fst p) y ∈ s ∧ Pair y (snd p) ∈ r) hp'
+  refine compE p r s (p ∈ Sigma (domain s) (λ _, range r)) hp _;
+  assume x y z hpeq hxy hyz;
+  rewrite hpeq;
+  refine SigmaI x z (domain s) (λ _, range r) (domainI x y s hxy) (rangeI y z r hyz)
 end;
 
 // Helper: domain and range monotonicity
