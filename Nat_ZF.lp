@@ -1,74 +1,91 @@
 // Nat_ZF: Natural numbers as a ZF set (ω)
 //
 // Isabelle source: Nat.thy
-// Defines: nat (ω), nat_case, nat_rec
-// ω is the smallest limit ordinal (= Inf ∩ {all inductive sets})
+// Defines: nat (ported as `omega`), nat_case, nat_rec
+// nat ≡ lfp(Inf, λX. {0} ∪ {succ(i). i ∈ X}) — Isabelle's definition verbatim
 
-require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.func ZF.WF ZF.Ordinal ZF.Bool_ZF;
+require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.func ZF.Fixedpt ZF.WF ZF.Ordinal ZF.Bool_ZF;
 
 // ===========================================================================
-// ω — the set of natural numbers
+// nat — the set of natural numbers (Isabelle `nat`, ported as `omega`)
 // ===========================================================================
 
-// An inductive set contains 0 and is closed under succ
+// An inductive set contains 0 and is closed under succ (port-internal helper
+// predicate; ω is the least such subset of Inf — see omegaD below)
 symbol inductive_set (A : τ ι) : Prop ≔
   empty ∈ A ∧ (`∀ (y : τ ι), y ∈ A ⇒ succ y ∈ A);
 
-// ω = ⋂{X ∈ Pow(Inf) | inductive_set(X)}
-// i.e., the smallest inductive subset of Inf
+// nat ≡ lfp(Inf, λX. {0} ∪ {succ(i). i ∈ X})          (Isabelle-verbatim)
+// isa: nat
 constant symbol omega : τ ι;
 constant symbol omega_def :
-  π (omega = Inter (Collect (Pow Inf) (λ X, inductive_set X)));
+  π (omega = lfp Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i))));
 
-// Port helper: unfold n ∈ ω to the defining Collect (omega_def + Inter_def),
-// for hypothesis-side uses where goal rewriting cannot reach.
-opaque symbol omegaD (n : τ ι) :
-  π (n ∈ omega) →
-  π (n ∈ Collect (Union (Collect (Pow Inf) (λ X, inductive_set X)))
-            (λ z, Ball (Collect (Pow Inf) (λ X, inductive_set X)) (λ Y, z ∈ Y))) ≔
+// bnd_mono(Inf, λX. {0} ∪ {succ(i). i ∈ X})
+opaque symbol nat_bnd_mono :
+  π (bnd_mono Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i)))) ≔
 begin
-  assume n hn;
-  refine ind_eq (eq_sym (Inter_def (Collect (Pow Inf) (λ X, inductive_set X))))
-    (λ w, n ∈ w)
-    (ind_eq (eq_sym omega_def) (λ w, n ∈ w) hn)
+  refine bnd_monoI Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i))) _ _
+  { assume x hx;
+    refine ∨ₑ (UnE x (singleton empty) (RepFun Inf (λ i, succ i)) hx) _ _
+    { assume h0; rewrite singletonE x empty h0; refine ∧ₑ₁ infinity }
+    { assume hs;
+      refine ∃ₑ (∧ₑ₁ (RepFun_iff x Inf (λ i, succ i)) hs) _;
+      assume i hi;
+      rewrite ∧ₑ₂ hi;
+      refine ∧ₑ₂ infinity i (∧ₑ₁ hi) } }
+  { assume W X hWX hXD x hx;
+    refine ∨ₑ (UnE x (singleton empty) (RepFun W (λ i, succ i)) hx) _ _
+    { assume h0; refine UnI1 x (singleton empty) (RepFun X (λ i, succ i)) h0 }
+    { assume hs;
+      refine UnI2 x (singleton empty) (RepFun X (λ i, succ i)) _;
+      refine ∃ₑ (∧ₑ₁ (RepFun_iff x W (λ i, succ i)) hs) _;
+      assume i hi;
+      rewrite ∧ₑ₂ hi;
+      refine RepFunI i X (λ j, succ j) (hWX i (∧ₑ₁ hi)) } }
 end;
 
-// ===========================================================================
-// ω is inductive
-// ===========================================================================
+// nat = {0} ∪ {succ(x). x ∈ nat}     (nat_bnd_mono [THEN nat_def [THEN def_lfp_unfold]])
+opaque symbol nat_unfold :
+  π (omega = Un (singleton empty) (RepFun omega (λ i, succ i))) ≔
+begin
+  rewrite omega_def;
+  refine lfp_unfold Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i))) nat_bnd_mono
+end;
+
+// 0 ∈ nat
+opaque symbol nat_0I : π (empty ∈ omega) ≔
+begin
+  refine ind_eq nat_unfold (λ w, empty ∈ w) _;
+  refine UnI1 empty (singleton empty) (RepFun omega (λ i, succ i)) (singletonI empty)
+end;
+
+// n ∈ nat ⟹ succ(n) ∈ nat
+opaque symbol nat_succI (n : τ ι) : π (n ∈ omega) → π (succ n ∈ omega) ≔
+begin
+  assume n hn;
+  refine ind_eq nat_unfold (λ w, succ n ∈ w) _;
+  refine UnI2 (succ n) (singleton empty) (RepFun omega (λ i, succ i))
+    (RepFunI n omega (λ i, succ i) hn)
+end;
+
+// Port names for nat_0I / nat_succI (used throughout the port)
+opaque symbol zero_in_omega : π (empty ∈ omega) ≔
+begin
+  refine nat_0I
+end;
+
+opaque symbol succ_in_omega (n : τ ι) :
+  π (n ∈ omega) → π (succ n ∈ omega) ≔
+begin
+  assume n hn;
+  refine nat_succI n hn
+end;
 
 // Inf is inductive (from the infinity axiom)
 opaque symbol Inf_inductive : π (inductive_set Inf) ≔
 begin
   refine infinity
-end;
-
-// 0 ∈ ω
-opaque symbol zero_in_omega : π (empty ∈ omega) ≔
-begin
-  rewrite omega_def;
-  rewrite Inter_def;
-  // omega = Inter(Collect(Pow Inf, inductive_set))
-  // Need: empty ∈ Inter(...)
-  // i.e., empty ∈ Collect(Union(...), Ball(...))
-  // i.e., empty is in every inductive subset of Inf in Pow(Inf)
-  // Use CollectI on the Inter definition
-  have hinf_in : π (Inf ∈ Collect (Pow Inf) (λ X, inductive_set X))
-    { refine CollectI Inf (Pow Inf) (λ X, inductive_set X)
-        (PowI Inf Inf (subset_refl Inf)) Inf_inductive };
-  // empty ∈ Union(Collect(...))
-  have hun : π (empty ∈ Union (Collect (Pow Inf) (λ X, inductive_set X)))
-    { refine UnionI empty Inf (Collect (Pow Inf) (λ X, inductive_set X))
-        (∧ₑ₁ infinity) hinf_in };
-  // Ball: empty is in every element of Collect(Pow Inf, inductive_set)
-  refine CollectI empty
-    (Union (Collect (Pow Inf) (λ X, inductive_set X)))
-    (λ z, Ball (Collect (Pow Inf) (λ X, inductive_set X)) (λ Y, z ∈ Y))
-    hun _;
-  assume Y hY;
-  have hind : π (inductive_set Y)
-    { refine CollectD2 Y (Pow Inf) (λ X, inductive_set X) hY };
-  refine ∧ₑ₁ hind
 end;
 
 // Helper: Inf is in the family Collect(Pow Inf, inductive_set)
@@ -79,21 +96,13 @@ begin
     (PowI Inf Inf (subset_refl Inf)) Inf_inductive
 end;
 
-// Helper: n ∈ omega → n ∈ Inf (omega is a subset of Inf)
+// Helper: n ∈ omega → n ∈ Inf (omega is a subset of Inf: lfp_subset)
 opaque symbol omega_in_Inf (n : τ ι) :
   π (n ∈ omega) → π (n ∈ Inf) ≔
 begin
   assume n hn;
-  // n ∈ omega = Inter(Collect(Pow Inf, inductive_set))
-  // = Collect(Union(...), λ x, Ball(..., λ Y, x ∈ Y))
-  // So Ball(Collect(Pow Inf, inductive_set), λ Y, n ∈ Y)
-  have hball : π (Ball (Collect (Pow Inf) (λ X, inductive_set X)) (λ Y, n ∈ Y))
-    { refine CollectD2 n
-        (Union (Collect (Pow Inf) (λ X, inductive_set X)))
-        (λ z, Ball (Collect (Pow Inf) (λ X, inductive_set X)) (λ Y, z ∈ Y))
-        (omegaD n hn) };
-  // Inf ∈ Collect(Pow Inf, inductive_set), so n ∈ Inf
-  refine hball Inf Inf_in_family
+  refine lfp_subset Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i))) n
+    (ind_eq (eq_sym omega_def) (λ w, n ∈ w) hn)
 end;
 
 // Helper: omega ⊆ Inf
@@ -103,45 +112,7 @@ begin
   refine omega_in_Inf x hx
 end;
 
-// succ(n) ∈ ω when n ∈ ω
-opaque symbol succ_in_omega (n : τ ι) :
-  π (n ∈ omega) → π (succ n ∈ omega) ≔
-begin
-  assume n hn;
-  rewrite omega_def;
-  rewrite Inter_def;
-  // succ(n) ∈ Inf (since n ∈ Inf and Inf is inductive)
-  have hn_inf : π (n ∈ Inf) { refine omega_in_Inf n hn };
-  have hsucc_inf : π (succ n ∈ Inf)
-    { refine ∧ₑ₂ infinity n hn_inf };
-  // succ(n) ∈ Union(Collect(Pow Inf, inductive_set))
-  have hun : π (succ n ∈ Union (Collect (Pow Inf) (λ X, inductive_set X)))
-    { refine UnionI (succ n) Inf (Collect (Pow Inf) (λ X, inductive_set X))
-        hsucc_inf Inf_in_family };
-  // Ball: succ(n) is in every element of Collect(Pow Inf, inductive_set)
-  refine CollectI (succ n)
-    (Union (Collect (Pow Inf) (λ X, inductive_set X)))
-    (λ z, Ball (Collect (Pow Inf) (λ X, inductive_set X)) (λ Y, z ∈ Y))
-    hun _;
-  assume Y hY;
-  // Y is inductive
-  have hind : π (inductive_set Y)
-    { refine CollectD2 Y (Pow Inf) (λ X, inductive_set X) hY };
-  // n ∈ Y (from n ∈ omega, Ball)
-  have hball : π (Ball (Collect (Pow Inf) (λ X, inductive_set X)) (λ Z, n ∈ Z))
-    { refine CollectD2 n
-        (Union (Collect (Pow Inf) (λ X, inductive_set X)))
-        (λ z, Ball (Collect (Pow Inf) (λ X, inductive_set X)) (λ Z, z ∈ Z))
-        (omegaD n hn) };
-  have hn_Y : π (n ∈ Y) { refine hball Y hY };
-  // inductive_set(Y) gives closure under succ
-  refine ∧ₑ₂ hind n hn_Y
-end;
-
-// ω is a limit ordinal
-// Limit(ω) = Ord(ω) ∧ ω ≠ empty ∧ ∀y∈ω. succ(y) ∈ ω
-// Proved after Ord_omega (below), but declared here — actually needs Ord_omega.
-// We prove it after Ord_omega.
+// ω is a limit ordinal: see Limit_nat (below, after Ord_nat).
 
 // ===========================================================================
 // Natural number induction
@@ -163,46 +134,56 @@ begin
   refine omega_in_Inf x (CollectD1 x omega P hx)
 end;
 
+// Mathematical induction — by lfp induction (Fixedpt `induct`), exactly as
+// Isabelle's `def_induct [OF nat_def nat_bnd_mono]`.
 opaque symbol nat_induct (P : τ ι → Prop) :
   π (P empty) →
   π (`∀ (n : τ ι), n ∈ omega ⇒ P n ⇒ P (succ n)) →
   π (Ball omega (λ n, P n)) ≔
 begin
-  assume P hbase hstep;
-  // Strategy: show Collect(omega, P) is inductive and in Pow(Inf),
-  // so omega ⊆ Collect(omega, P), hence Ball(omega, P).
-  //
-  // Step 1: Collect(omega, P) ∈ Pow(Inf)
-  have hpow : π (Collect omega P ∈ Pow Inf)
-    { refine PowI (Collect omega P) Inf (Collect_omega_sub_Inf P) };
-  // Step 2: inductive_set(Collect(omega, P))
-  have hind : π (inductive_set (Collect omega P)) {
-    apply ∧ᵢ
-    { // empty ∈ Collect(omega, P): empty ∈ omega and P(empty)
-      refine CollectI empty omega P zero_in_omega hbase }
-    { // ∀y. y ∈ Collect(omega, P) → succ(y) ∈ Collect(omega, P)
-      assume y hy;
-      have hy_omega : π (y ∈ omega) { refine CollectD1 y omega P hy };
-      have hPy : π (P y) { refine CollectD2 y omega P hy };
-      have hsucc_omega : π (succ y ∈ omega) { refine succ_in_omega y hy_omega };
-      have hPsucc : π (P (succ y)) { refine hstep y hy_omega hPy };
-      refine CollectI (succ y) omega P hsucc_omega hPsucc }
-  };
-  // Step 3: Collect(omega, P) ∈ Collect(Pow Inf, inductive_set)
-  have hfam : π (Collect omega P ∈ Collect (Pow Inf) (λ X, inductive_set X))
-    { refine CollectI (Collect omega P) (Pow Inf) (λ X, inductive_set X) hpow hind };
-  // Step 4: omega ⊆ Collect(omega, P)
-  // For x ∈ omega: x ∈ Inter(Collect(Pow Inf, inductive_set))
-  // so Ball(Collect(Pow Inf, inductive_set), λ Y, x ∈ Y)
-  // so x ∈ Collect(omega, P)
-  assume x hx;
-  have hball : π (Ball (Collect (Pow Inf) (λ X, inductive_set X)) (λ Y, x ∈ Y))
-    { refine CollectD2 x
-        (Union (Collect (Pow Inf) (λ X, inductive_set X)))
-        (λ z, Ball (Collect (Pow Inf) (λ X, inductive_set X)) (λ Y, z ∈ Y))
-        (omegaD x hx) };
-  have hx_coll : π (x ∈ Collect omega P) { refine hball (Collect omega P) hfam };
-  refine CollectD2 x omega P hx_coll
+  assume P hbase hstep x hx;
+  have hxl : π (x ∈ lfp Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i))))
+    { refine ind_eq (eq_sym omega_def) (λ w, x ∈ w) hx };
+  refine induct Inf x (λ X, Un (singleton empty) (RepFun X (λ i, succ i))) P
+    hxl nat_bnd_mono _;
+  assume y hy;
+  refine ∨ₑ (UnE y (singleton empty)
+    (RepFun (Collect (lfp Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i)))) P)
+      (λ i, succ i)) hy) _ _
+  { assume h0; rewrite singletonE y empty h0; refine hbase }
+  { assume hs;
+    refine ∃ₑ (∧ₑ₁ (RepFun_iff y
+      (Collect (lfp Inf (λ X, Un (singleton empty) (RepFun X (λ i, succ i)))) P)
+      (λ i, succ i)) hs) _;
+    assume i hi;
+    rewrite ∧ₑ₂ hi;
+    have hiC : π (i ∈ Collect (lfp Inf (λ X, Un (singleton empty) (RepFun X (λ j, succ j)))) P)
+      { refine ∧ₑ₁ hi };
+    have hiw : π (i ∈ omega)
+      { refine ind_eq omega_def (λ w, i ∈ w)
+          (CollectD1 i (lfp Inf (λ X, Un (singleton empty) (RepFun X (λ j, succ j)))) P hiC) };
+    refine hstep i hiw
+      (CollectD2 i (lfp Inf (λ X, Un (singleton empty) (RepFun X (λ j, succ j)))) P hiC) }
+end;
+
+// Port helper: n ∈ ω lies in every inductive subset of Inf, i.e. in
+// ⋂{X ∈ Pow(Inf) | inductive_set(X)} (spelt out as the Inter-style Collect).
+opaque symbol omegaD (n : τ ι) :
+  π (n ∈ omega) →
+  π (n ∈ Collect (Union (Collect (Pow Inf) (λ X, inductive_set X)))
+            (λ z, Ball (Collect (Pow Inf) (λ X, inductive_set X)) (λ Y, z ∈ Y))) ≔
+begin
+  assume n hn;
+  refine CollectI n (Union (Collect (Pow Inf) (λ X, inductive_set X)))
+    (λ z, Ball (Collect (Pow Inf) (λ X, inductive_set X)) (λ Y, z ∈ Y)) _ _
+  { refine UnionI n Inf (Collect (Pow Inf) (λ X, inductive_set X))
+      (omega_in_Inf n hn) Inf_in_family }
+  { assume Y hY;
+    have hind : π (inductive_set Y)
+      { refine CollectD2 Y (Pow Inf) (λ X, inductive_set X) hY };
+    refine nat_induct (λ z, z ∈ Y) (∧ₑ₁ hind) _ n hn;
+    assume m hm hmY;
+    refine ∧ₑ₂ hind m hmY }
 end;
 
 // ===========================================================================
@@ -220,57 +201,60 @@ begin
   refine Ord_succ m hOm
 end;
 
+// i ∈ nat ⟹ 0 ≤ i      (nat_into_Ord [THEN Ord_0_le])
+opaque symbol nat_0_le (n : τ ι) : π (n ∈ omega) → π (le empty n) ≔
+begin
+  assume n hn;
+  refine Ord_0_le n (nat_into_Ord n hn)
+end;
+
+// i ∈ nat ⟹ i ≤ i      (nat_into_Ord [THEN le_refl])
+opaque symbol nat_le_refl (n : τ ι) : π (n ∈ omega) → π (le n n) ≔
+begin
+  assume n hn;
+  refine le_refl n (nat_into_Ord n hn)
+end;
+
 // ===========================================================================
 // Ordinal of ω
 // ===========================================================================
 
-opaque symbol Ord_omega : π (Ord omega) ≔
+// Ord(nat)
+opaque symbol Ord_nat : π (Ord omega) ≔
 begin
-  // Ord(ω) = Transset(ω) ∧ Ball(ω, Transset)
-  rewrite Ord_def;
-  apply ∧ᵢ
-  { // Transset(ω): ∀x∈ω. x ⊆ ω
-    // Use nat_induct with P(x) = x ⊆ omega
-    // Actually, we need to show directly: for x ∈ omega, x ⊆ omega
-    // Since x ∈ omega → Ord(x), and Ord(x) = Transset(x) ∧ Ball(x, Transset)
-    // We need x ⊆ omega. Key: if y ∈ x and x ∈ omega, is y ∈ omega?
-    // Use nat_induct with P(x) = Ball(x, λ y, y ∈ omega)
-    // i.e., P(x) = x ⊆ omega
+  refine OrdI omega _ _
+  { // Transset(nat): every natural number is a subset of nat (nat_induct)
+    refine TranssetI omega _;
     have hsub : π (Ball omega (λ x, x ⊆ omega)) {
-      refine nat_induct (λ x, x ⊆ omega) _ _
-      { // Base: empty ⊆ omega
-        refine empty_subset omega }
-      { // Step: n ∈ omega, n ⊆ omega → succ(n) ⊆ omega
-        assume m hm ihm;
-        // succ(m) = cons(m, m). x ∈ succ(m) → x = m ∨ x ∈ m
-        assume x hxs;
-        have hdisj : π (x = m ∨ x ∈ m)
-          { refine ∧ₑ₁ (succ_iff x m) hxs };
-        refine ∨ₑ hdisj _ _
-        { assume hxm; rewrite hxm; apply hm }
-        { assume hxm; refine ihm x hxm } }
-    };
-    rewrite Transset_def;
+      refine nat_induct (λ x, x ⊆ omega) (empty_subset omega) _;
+      assume m hm ihm x hxs;
+      refine ∨ₑ (∧ₑ₁ (succ_iff x m) hxs) _ _
+      { assume hxm; rewrite hxm; refine hm }
+      { assume hxm; refine ihm x hxm } };
     assume x hx;
     refine hsub x hx }
-  { // Ball(ω, Transset): ∀x∈ω. Transset(x)
-    assume x hx;
-    refine ∧ₑ₁ (OrdD x (nat_into_Ord x hx)) }
+  { assume x hx;
+    refine Ord_is_Transset x (nat_into_Ord x hx) }
 end;
 
-// ω is a limit ordinal
+// Port name for Ord_nat
+opaque symbol Ord_omega : π (Ord omega) ≔
+begin
+  refine Ord_nat
+end;
+
+// Limit(nat)
+opaque symbol Limit_nat : π (Limit omega) ≔
+begin
+  refine LimitI omega Ord_nat (ne_empty omega empty nat_0I) _;
+  assume y hy;
+  refine nat_succI y hy
+end;
+
+// Port name for Limit_nat
 opaque symbol Limit_omega : π (Limit omega) ≔
 begin
-  // Limit(ω) = Ord(ω) ∧ ω ≠ empty ∧ ∀y∈ω. succ(y) ∈ ω
-  rewrite Limit_def;
-  apply ∧ᵢ
-  { apply Ord_omega }
-  { apply ∧ᵢ
-    { // ω ≠ empty: 0 ∈ ω
-      refine ne_empty omega empty zero_in_omega }
-    { // ∀y∈ω. succ(y) ∈ ω
-      assume y hy;
-      refine succ_in_omega y hy } }
+  refine Limit_nat
 end;
 
 // ===========================================================================
@@ -506,6 +490,14 @@ begin
   { assume h; refine succ_in_omega n h }
 end;
 
+// ⟦succ(i) ∈ k; k ∈ nat⟧ ⟹ i ∈ k      (Ord_trans [OF succI1 _ nat_into_Ord])
+opaque symbol succ_in_naturalD (i k : τ ι) :
+  π (succ i ∈ k) → π (k ∈ omega) → π (i ∈ k) ≔
+begin
+  assume i k hik hk;
+  refine Ord_trans i (succ i) k (succI1 i) hik (nat_into_Ord k hk)
+end;
+
 // ⟦m<n; n∈nat⟧ ⟹ m∈nat   (nat is transitive: m∈n∈omega, Ord omega)
 opaque symbol lt_nat_in_nat (m n : τ ι) : π (lt m n) → π (n ∈ omega) → π (m ∈ omega) ≔
 begin
@@ -555,9 +547,11 @@ constant symbol quasinat (n : τ ι) : Prop;
 constant symbol quasinat_def (n : τ ι) :
   π (quasinat n = ((n = empty) ∨ (`∃ m, n = succ m)));
 
+// isa: @210
 opaque symbol quasinat_0 : π (quasinat empty) ≔
 begin rewrite quasinat_def; refine ∨ᵢ₁ (eq_refl empty) end;
 
+// isa: @213
 opaque symbol quasinat_succ (x : τ ι) : π (quasinat (succ x)) ≔
 begin assume x; rewrite quasinat_def; refine ∨ᵢ₂ (∃ᵢ x (eq_refl (succ x))) end;
 
@@ -747,6 +741,13 @@ begin
   { assume h1; rewrite h1; refine nat_1I }
 end;
 
+// b ∈ bool ⟹ b ∈ nat      (bool_subset_nat [THEN subsetD])
+opaque symbol bool_into_nat (b : τ ι) : π (b ∈ bool_set) → π (b ∈ omega) ≔
+begin
+  assume b hb;
+  refine bool_subset_nat b hb
+end;
+
 // split rule for nat_case: P(nat_case a b k) ⟷
 //   (k=0 ⟶ P a) ∧ (∀x. k=succ x ⟶ P(b x)) ∧ (¬quasinat k ⟶ P 0)
 opaque symbol split_nat_case (P : τ ι → Prop) (a : τ ι) (b : τ ι → τ ι) (k : τ ι) :
@@ -842,6 +843,23 @@ end;
 constant symbol greater_than (n : τ ι) : τ ι;
 constant symbol greater_than_def (n : τ ι) :
   π (greater_than n = Collect omega (λ i, lt n i));
+
+// complete induction: ⟦i ∈ nat; ⋀x. x ∈ nat ⟹ (⋀y. y ∈ x ⟹ P(y)) ⟹ P(x)⟧ ⟹ P(i)
+// (Isabelle: Ord_induct [OF _ Ord_nat]; proved here from trans_induct)
+opaque symbol complete_induct (i : τ ι) (P : τ ι → Prop) :
+  π (i ∈ omega) →
+  (Π (x : τ ι), π (x ∈ omega) → (Π (y : τ ι), π (y ∈ x) → π (P y)) → π (P x)) →
+  π (P i) ≔
+begin
+  assume i P hi hstep;
+  have hQ : π (i ∈ omega ⇒ P i) {
+    refine trans_induct i (λ x, x ∈ omega ⇒ P x) (nat_into_Ord i hi) _;
+    assume x hOx hIH hxnat;
+    refine hstep x hxnat _;
+    assume y hyx;
+    refine hIH y hyx (Ord_trans y x omega hyx hxnat Ord_nat) };
+  refine hQ hi
+end;
 
 // complete (strong) induction on nat: to prove P(i), may assume P(y) for all y∈x
 // (i.e. y < x) when proving P(x).  Derived from trans_induct via the predicate
