@@ -2,37 +2,16 @@
 // Mirrors Isabelle/ZF ZF.thy: transrec3, three-case ordinal recursion
 // (ZF.thy:44-64), and the iterates F^n(x) / F^ω(x) section (ZF.thy:8-39).
 //
-// Prerequisite `pred` is Isabelle's ordinal predecessor (Arith.thy:19-20,
-// pred(y) ≡ nat_case(0, λx. x, y)).  It is homed here as the direct dependency
-// of transrec3's successor case; Arith.lp defines it too, but ZF.lp keeps a
-// local copy rather than importing Arith.
+// Imports follow Isabelle's `theory ZF imports List IntDiv CardinalArith`;
+// transrec3's successor case uses Arith's `pred` (pred_0, pred_succ_eq).
 //
 // Reuses: transrec/def_transrec (Epsilon.lp), If/If_P/If_not_P (upair.lp),
 // nat_case/nat_case_0/nat_case_succ (Nat_ZF.lp), not_succ_Limit/Limit_nonzero
 // (Ordinal.lp), beta/lam_cong (func.lp).
 
 require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities
-            ZF.func ZF.Fixedpt ZF.Trancl ZF.WF ZF.Ordinal ZF.Nat_ZF ZF.Epsilon;
-
-// ===========================================================================
-// pred — ordinal predecessor (Arith.thy:19-20)
-// ===========================================================================
-
-// pred(y) = nat_case(0, λx. x, y)
-symbol pred (y : τ ι) : τ ι ≔ nat_case empty (λ x, x) y;
-
-// pred(0) = 0                       (Isabelle Arith.thy:393, pred_0)
-opaque symbol pred_0 : π (pred empty = empty) ≔
-begin
-  refine nat_case_0 empty (λ x, x)
-end;
-
-// pred(succ(y)) = y                 (Isabelle Arith.thy:90, pred_succ_eq)
-opaque symbol pred_succ_eq (y : τ ι) : π (pred (succ y) = y) ≔
-begin
-  assume y;
-  refine nat_case_succ empty (λ x, x) y
-end;
+            ZF.func ZF.Fixedpt ZF.Trancl ZF.WF ZF.Ordinal ZF.Nat_ZF ZF.Epsilon
+            ZF.Arith ZF.List ZF.IntDiv ZF.CardinalArith;
 
 // ===========================================================================
 // transrec3(k, a, b, c) — three-case transfinite recursion (ZF.thy:47-54)
@@ -51,7 +30,7 @@ constant symbol transrec3_def (k a : τ ι) (b c : τ ι → τ ι → τ ι) :
        If (x = empty) a
          (If (Limit x)
            (c x (Lambda x (λ y, fapply r y)))
-           (b (pred x) (fapply r (pred x))))));
+           (b (ZF.Arith.pred x) (fapply r (ZF.Arith.pred x))))));
 
 // Unfolding equation (via def_transrec).  Mirrors Isabelle's
 // `transrec3_def [THEN def_transrec]`.
@@ -60,14 +39,14 @@ opaque symbol transrec3_unfold (k a : τ ι) (b c : τ ι → τ ι → τ ι) :
      If (k = empty) a
        (If (Limit k)
          (c k (Lambda k (λ y, fapply (Lambda k (λ x, transrec3 x a b c)) y)))
-         (b (pred k) (fapply (Lambda k (λ x, transrec3 x a b c)) (pred k))))) ≔
+         (b (ZF.Arith.pred k) (fapply (Lambda k (λ x, transrec3 x a b c)) (ZF.Arith.pred k))))) ≔
 begin
   assume k a b c;
   refine def_transrec (λ z, transrec3 z a b c)
     (λ x r, If (x = empty) a
       (If (Limit x)
         (c x (Lambda x (λ y, fapply r y)))
-        (b (pred x) (fapply r (pred x))))) k _;
+        (b (ZF.Arith.pred x) (fapply r (ZF.Arith.pred x))))) k _;
   assume x; refine transrec3_def x a b c
 end;
 

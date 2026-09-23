@@ -20,51 +20,51 @@ require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.func
 // ===========================================================================
 
 // pred(y) = nat_case(0, λx. x, y)   — inverse of succ
-symbol pred : τ ι → τ ι;
-symbol pred_def (y : τ ι) : π (pred y = nat_case empty (λ x, x) y);
+constant symbol pred (y : τ ι) : τ ι;
+constant symbol pred_def (y : τ ι) : π (pred y = nat_case empty (λ x, x) y);
 
 // natify ≡ Vrecursor(λf a. if a = succ(pred a) then succ(f`pred a) else 0)
-symbol natify : τ ι → τ ι;
-symbol natify_def (x : τ ι) :
+constant symbol natify (x : τ ι) : τ ι;
+constant symbol natify_def (x : τ ι) :
   π (natify x
      = Vrecursor (λ f a, If (a = succ (pred a)) (succ (fapply f (pred a))) empty) x);
 
 // raw_add / raw_diff / raw_mult: primrec kernels (Isabelle primrec → rec).
-symbol raw_add : τ ι → τ ι → τ ι;
-symbol raw_add_def (m n : τ ι) : π (raw_add m n = rec m n (λ x r, succ r));
+constant symbol raw_add (m n : τ ι) : τ ι;
+constant symbol raw_add_def (m n : τ ι) : π (raw_add m n = rec m n (λ x r, succ r));
 
-symbol raw_diff : τ ι → τ ι → τ ι;
-symbol raw_diff_def (m n : τ ι) :
+constant symbol raw_diff (m n : τ ι) : τ ι;
+constant symbol raw_diff_def (m n : τ ι) :
   π (raw_diff m n = rec n m (λ y r, nat_case empty (λ x, x) r));
 
-symbol raw_mult : τ ι → τ ι → τ ι;
-symbol raw_mult_def (m n : τ ι) : π (raw_mult m n = rec m empty (λ x r, raw_add n r));
+constant symbol raw_mult (m n : τ ι) : τ ι;
+constant symbol raw_mult_def (m n : τ ι) : π (raw_mult m n = rec m empty (λ x r, raw_add n r));
 
 // Public operators: coerce both arguments through natify.
-symbol add : τ ι → τ ι → τ ι;
-symbol add_def (m n : τ ι) : π (add m n = raw_add (natify m) (natify n));
+constant symbol add (m n : τ ι) : τ ι;
+constant symbol add_def (m n : τ ι) : π (add m n = raw_add (natify m) (natify n));
 
-symbol diff : τ ι → τ ι → τ ι;
-symbol diff_def (m n : τ ι) : π (diff m n = raw_diff (natify m) (natify n));
+constant symbol diff (m n : τ ι) : τ ι;
+constant symbol diff_def (m n : τ ι) : π (diff m n = raw_diff (natify m) (natify n));
 
-symbol mult : τ ι → τ ι → τ ι;
-symbol mult_def (m n : τ ι) : π (mult m n = raw_mult (natify m) (natify n));
+constant symbol mult (m n : τ ι) : τ ι;
+constant symbol mult_def (m n : τ ι) : π (mult m n = raw_mult (natify m) (natify n));
 
 // raw_div / raw_mod via transfinite recursion.
-symbol raw_div : τ ι → τ ι → τ ι;
-symbol raw_div_def (m n : τ ι) :
+constant symbol raw_div (m n : τ ι) : τ ι;
+constant symbol raw_div_def (m n : τ ι) :
   π (raw_div m n
      = transrec m (λ j f, If (lt j n ∨ (n = empty)) empty (succ (fapply f (diff j n)))));
 
-symbol raw_mod : τ ι → τ ι → τ ι;
-symbol raw_mod_def (m n : τ ι) :
+constant symbol raw_mod (m n : τ ι) : τ ι;
+constant symbol raw_mod_def (m n : τ ι) :
   π (raw_mod m n = transrec m (λ j f, If (lt j n ∨ (n = empty)) j (fapply f (diff j n))));
 
-symbol div : τ ι → τ ι → τ ι;
-symbol div_def (m n : τ ι) : π (div m n = raw_div (natify m) (natify n));
+constant symbol div (m n : τ ι) : τ ι;
+constant symbol div_def (m n : τ ι) : π (div m n = raw_div (natify m) (natify n));
 
-symbol mod : τ ι → τ ι → τ ι;
-symbol mod_def (m n : τ ι) : π (mod m n = raw_mod (natify m) (natify n));
+constant symbol mod (m n : τ ι) : τ ι;
+constant symbol mod_def (m n : τ ι) : π (mod m n = raw_mod (natify m) (natify n));
 
 // ===========================================================================
 // Primrec defining equations (via rec_0 / rec_succ — unconditional in succ).

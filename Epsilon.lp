@@ -297,21 +297,6 @@ begin
   refine hsub x hxA z hzBx
 end;
 
-// Ord_UN: (∀x∈A. Ord(B(x))) → Ord(⋃_{x∈A} B(x))
-opaque symbol Ord_UN (A : τ ι) (B : τ ι → τ ι) :
-  (Π x : τ ι, π (x ∈ A) → π (Ord (B x))) → π (Ord (Union (RepFun A B))) ≔
-begin
-  assume A B hB;
-  refine Ord_Union (RepFun A B) _;
-  assume z hz;
-  have hbex : π (Bex A (λ x, z = B x)) { refine ∧ₑ₁ (RepFun_iff z A B) hz };
-  refine ∃ₑ hbex _;
-  assume x hx;
-  have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
-  have hzB : π (z = B x) { refine ∧ₑ₂ hx };
-  refine ind_eq hzB (λ w, Ord w) (hB x hxA)
-end;
-
 // UN_mono: A ⊆ B → (∀x∈A. C(x) ⊆ D(x)) → ⋃_{x∈A} C(x) ⊆ ⋃_{x∈B} D(x)
 // (Isabelle equalities.thy UN_mono)
 opaque symbol UN_mono (A B : τ ι) (C D : τ ι → τ ι) :
@@ -323,37 +308,6 @@ begin
   assume x hxA;
   refine subset_trans (C x) (D x) (Union (RepFun B D))
     (hCD x hxA) (UN_upper x B D (hAB x hxA))
-end;
-
-// UN_least_le: Ord(i) → (∀x∈A. b(x) ≤ i) → (⋃_{x∈A} b(x)) ≤ i
-// (Isabelle Ordinal.thy:582)
-opaque symbol UN_least_le (i A : τ ι) (b : τ ι → τ ι) :
-  π (Ord i) → (Π x : τ ι, π (x ∈ A) → π (le (b x) i)) →
-  π (le (Union (RepFun A b)) i) ≔
-begin
-  assume i A b hOi hle;
-  have hsub : π (Union (RepFun A b) ⊆ i)
-    { refine UN_least A i b _;
-      assume x hxA; refine le_imp_subset (b x) i (hle x hxA) };
-  have hOU : π (Ord (Union (RepFun A b)))
-    { refine Ord_UN A b _;
-      assume x hxA; refine lt_Ord (b x) (succ i) (hle x hxA) };
-  refine subset_imp_le i (Union (RepFun A b)) hsub hOi hOU
-end;
-
-// UN_succ_least_lt: j<i → (∀x∈A. b(x)<j) → (⋃_{x∈A} succ(b(x))) < i
-// (Isabelle Ordinal.thy:588)
-opaque symbol UN_succ_least_lt (i j A : τ ι) (b : τ ι → τ ι) :
-  π (lt j i) → (Π x : τ ι, π (x ∈ A) → π (lt (b x) j)) →
-  π (lt (Union (RepFun A (λ x, succ (b x)))) i) ≔
-begin
-  assume i j A b hji hlt;
-  have hOj : π (Ord j) { refine lt_Ord j i hji };
-  have hle : π (le (Union (RepFun A (λ x, succ (b x)))) j)
-    { refine UN_least_le j A (λ x, succ (b x)) hOj _;
-      assume x hxA;
-      refine succ_leI (b x) j hOj (ltD (b x) j (hlt x hxA)) };
-  refine lt_trans1 (Union (RepFun A (λ x, succ (b x)))) j i hle hji
 end;
 
 // succ is monotone w.r.t. ≤ on ordinals.
