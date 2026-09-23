@@ -85,9 +85,10 @@ plain `=` elaborate); the axiom RHS is the old `≔` body verbatim. check.py's
 no-new-axioms gate shape-checks `_def` axioms (LHS must be the twin constant
 applied to exactly its Π-params) so they are conservative extensions.
 **Exceptions that stay transparent `≔`:** Isabelle `abbreviation`s (`∉`, `le`,
-`Preorder`, …), the π-computing plumbing `Ball`/`Bex`/`⊆`, port-internal
-helpers (`singleton`, `vimage_singleton`, `rel_image_sing`, `id_rel`,
-`inductive_set`, …), and inductive-package sets (`Fin`, `list`, `TFin`).
+`cart_prod`, `function_space`, …), the π-computing plumbing
+`Ball`/`Bex`/`⊆`/`Ex1`, port-internal helpers (`singleton`,
+`vimage_singleton`, `rel_image_sing`, `id_rel`, `inductive_set`, …), and
+inductive-package sets (`Fin`, `list`, `TFin`).
 **Proof idioms:** unfold in the GOAL with `rewrite X_def;` (before `assume x hx`
 when the membership lands in a hypothesis); unfold a HYPOTHESIS `h` with
 `ind_eq (eq_sym (X_def …)) (λ p, p) h` (Prop) or
@@ -95,17 +96,27 @@ when the membership lands in a hypothesis); unfold a HYPOTHESIS `h` with
 All ~190 definitions are converted. The `_def` RHS must be Isabelle's
 definition body **verbatim** (modulo notation) — not a provably-equal variant.
 
-### Ordered pairs are CONCRETE Kuratowski (`pair.lp`)
-```
-Pair a b ≔ Upair (singleton a) (Upair a b)      -- {{a},{a,b}}
-fst p    ≔ The (λ a, ∃ b, p = Pair a b)
-snd p    ≔ The (λ b, ∃ a, p = Pair a b)
-```
-`Pair_inject1/2`, `Pair_neq_0`, `fst_conv`, `snd_conv` are **proved** (not
-axioms). **Consequence:** `fst (Pair a b)` does **NOT** reduce to `a`
-definitionally — you must rewrite with `fst_conv a b : fst (Pair a b) = a`
-(and `snd_conv`). Same for `snd`. (There is NO abstract Pair / reduction rule;
-a previous experiment with that is abandoned.)
+### Foundations mirror ZF_Base.thy (`ZF_Base.lp`)
+`ZF_Base.lp` holds the whole ZF_Base.thy signature and **every** ZF_Base.thy
+definition with Isabelle's body verbatim (Replace, RepFun, Collect, Upair,
+The, If, Pair, fst, snd, split, Sigma, converse, domain, range, field,
+relation, function, Image, vimage, restrict, Lambda, fapply, Pi), plus the
+ZF axioms exactly as Isabelle states them — nothing else is assumed (the
+trusted base is pinned in `trusted-axioms.txt`). Later modules prove rules
+about these constants, as in Isabelle (upair.lp, pair.lp, equalities.lp,
+func.lp). `Image` is Isabelle's RELATIONAL image `r``A` (`image_iff`,
+`imageI`, `imageE`); for a function, `Image_fun_iff`/`Image_fun_eq` give the
+`{f`x. x∈C∩domain f}` view. `fapply f a` is Isabelle's `f`a ≡ ⋃(f``{a})`
+(`function_apply_equality`, `beta`, `apply_0`). Transparent port names:
+`singleton a` = `{a}` = `cons a empty`, `vimage_singleton r a` = `r-``{a}`,
+`rel_image_sing r a` = `r``{a}`, `rel_vimage r X` = `r-``X`,
+`cart_prod A B` = `A×B`, `function_space A B` = `A→B`.
+
+### Ordered pairs are CONCRETE (`Pair_def`: Isabelle's `{{a,a},{a,b}}`)
+`Pair_def` is Isabelle's body; the bridge lemma
+`Pair_eq_Upair a b : Pair a b = Upair (singleton a) (Upair a b)` gives the
+Kuratowski form used by the injectivity proofs. `fst`/`snd` are THE-based:
+`fst (Pair a b)` does **NOT** reduce — rewrite with `fst_conv`/`snd_conv`.
 
 ### `lt` / `le` CARRY `Ord` (`Ordinal.lp`), exactly as Isabelle
 ```
