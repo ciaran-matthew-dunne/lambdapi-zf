@@ -545,6 +545,14 @@ begin
   refine hUsub z hzU
 end;
 
+// Transset_iff_Union_subset: Transset(A) ⟷ ⋃(A) ⊆ A
+opaque symbol Transset_iff_Union_subset (A : τ ι) :
+  π (Transset A ⇔ Union A ⊆ A) ≔
+begin
+  assume A;
+  refine ∧ᵢ (Transset_iff_Union_subset_fwd A) (Transset_iff_Union_subset_bwd A)
+end;
+
 // Transset(A) → A ⊆ Pow(A)
 opaque symbol Transset_iff_Pow_fwd (A : τ ι) :
   π (Transset A) → π (A ⊆ Pow A) ≔
@@ -564,6 +572,14 @@ begin
   assume x hxA;
   have hxP : π (x ∈ Pow A) { refine hAsub x hxA };
   refine PowD x A hxP
+end;
+
+// Transset_iff_Pow: Transset(A) ⟷ A ⊆ Pow(A)
+opaque symbol Transset_iff_Pow (A : τ ι) :
+  π (Transset A ⇔ A ⊆ Pow A) ≔
+begin
+  assume A;
+  refine ∧ᵢ (Transset_iff_Pow_fwd A) (Transset_iff_Pow_bwd A)
 end;
 
 // ===========================================================================
@@ -620,15 +636,13 @@ begin
     refine hisub x hxi }
 end;
 
-// Ord_succD: Ord(j) → i ∈ succ(j) → i ∈ j ∨ i = j
-opaque symbol Ord_succD (i j : τ ι) :
-  π (Ord j) → π (i ∈ succ j) → π (i ∈ j ∨ i = j) ≔
+// Ord_succD (Isabelle: lemmas Ord_succD = Ord_in_Ord [OF _ succI1]):
+// Ord(succ(i)) ⟹ Ord(i)
+opaque symbol Ord_succD (i : τ ι) :
+  π (Ord (succ i)) → π (Ord i) ≔
 begin
-  assume i j hOj his;
-  have hdisj : π (i = j ∨ i ∈ j) { refine ∧ₑ₁ (succ_iff i j) his };
-  refine ∨ₑ hdisj _ _
-  { assume hij; refine ∨ᵢ₂ hij }
-  { assume hij; refine ∨ᵢ₁ hij }
+  assume i hOsi;
+  refine Ord_in_Ord (succ i) i hOsi (succI1 i)
 end;
 
 // succ(i) ∈ succ(j) → i ∈ j   (Isabelle Ord_succ_mem_iff needs only Ord j)
@@ -671,6 +685,14 @@ begin
       { assume hji;
         refine ⊥ₑ _;
         refine mem_asym i j hij hji } } }
+end;
+
+// Ord_succ_mem_iff: Ord(j) ⟹ succ(i) ∈ succ(j) ⟷ i ∈ j
+opaque symbol Ord_succ_mem_iff (i j : τ ι) :
+  π (Ord j) → π (succ i ∈ succ j ⇔ i ∈ j) ≔
+begin
+  assume i j hOj;
+  refine ∧ᵢ (Ord_succ_mem_iff_fwd i j hOj) (Ord_succ_mem_iff_bwd i j hOj)
 end;
 
 // ===========================================================================
@@ -938,10 +960,27 @@ end;
 // Phase 2f: Memrel
 // ===========================================================================
 
-// Memrel(A) = {z ∈ A×A | ∃x y. z = ⟨x,y⟩ ∧ x ∈ y}
+// Memrel(A) = {z ∈ A×A | ∃x y. z = ⟨x,y⟩ ∧ x ∈ y}   (Isabelle body verbatim)
 constant symbol Memrel (A : τ ι) : τ ι;
 constant symbol Memrel_def (A : τ ι) :
-  π (Memrel A = Collect (Sigma A (λ _, A)) (λ z, fst z ∈ snd z));
+  π (Memrel A = Collect (Sigma A (λ _, A))
+     (λ z, `∃ (x : τ ι), `∃ (y : τ ι), z = Pair x y ∧ x ∈ y));
+
+// port-internal: unfold a Memrel membership into its two Collect conjuncts
+private opaque symbol MemrelD_h (z A : τ ι) :
+  π (z ∈ Memrel A) →
+  π (z ∈ Sigma A (λ _, A) ∧ (`∃ (x : τ ι), `∃ (y : τ ι), z = Pair x y ∧ x ∈ y)) ≔
+begin
+  assume z A hz;
+  have hz' : π (z ∈ Collect (Sigma A (λ _, A))
+                  (λ w, `∃ (x : τ ι), `∃ (y : τ ι), w = Pair x y ∧ x ∈ y))
+    { refine ind_eq (eq_sym (Memrel_def A)) (λ w, z ∈ w) hz };
+  refine ∧ᵢ
+    (CollectD1 z (Sigma A (λ _, A))
+       (λ w, `∃ (x : τ ι), `∃ (y : τ ι), w = Pair x y ∧ x ∈ y) hz')
+    (CollectD2 z (Sigma A (λ _, A))
+       (λ w, `∃ (x : τ ι), `∃ (y : τ ι), w = Pair x y ∧ x ∈ y) hz')
+end;
 
 // MemrelI: a ∈ b → a ∈ A → b ∈ A → Pair(a,b) ∈ Memrel(A)
 opaque symbol MemrelI (a b A : τ ι) :
@@ -949,15 +988,10 @@ opaque symbol MemrelI (a b A : τ ι) :
 begin
   assume a b A hab haA hbA;
   rewrite Memrel_def;
-  refine CollectI (Pair a b) (Sigma A (λ _, A)) (λ z, fst z ∈ snd z) _ _
-  { // Pair(a,b) ∈ Sigma(A, λ _. A) = A × A
-    refine SigmaI a b A (λ _, A) haA hbA }
-  { // fst(Pair(a,b)) ∈ snd(Pair(a,b)), i.e., a ∈ b
-    have hfst : π (fst (Pair a b) = a) { refine fst_conv a b };
-    have hsnd : π (snd (Pair a b) = b) { refine snd_conv a b };
-    refine ind_eq hfst (λ w, w ∈ snd (Pair a b)) _;
-    refine ind_eq hsnd (λ w, a ∈ w) _;
-    apply hab }
+  refine CollectI (Pair a b) (Sigma A (λ _, A))
+    (λ w, `∃ (x : τ ι), `∃ (y : τ ι), w = Pair x y ∧ x ∈ y)
+    (SigmaI a b A (λ _, A) haA hbA) _;
+  refine ∃ᵢ a (∃ᵢ b (∧ᵢ (eq_refl (Pair a b)) hab))
 end;
 
 // MemrelE: Pair(a,b) ∈ Memrel(A) → a ∈ A ∧ b ∈ A ∧ a ∈ b
@@ -966,24 +1000,22 @@ opaque symbol MemrelE (a b A : τ ι) :
   π (a ∈ A ∧ b ∈ A ∧ a ∈ b) ≔
 begin
   assume a b A hm;
-  have hm' : π (Pair a b ∈ Collect (Sigma A (λ _, A)) (λ z, fst z ∈ snd z))
-    { refine ind_eq (eq_sym (Memrel_def A)) (λ w, Pair a b ∈ w) hm };
-  have h1 : π (Pair a b ∈ Sigma A (λ _, A))
-    { refine CollectD1 (Pair a b) (Sigma A (λ _, A)) (λ z, fst z ∈ snd z) hm' };
-  have h2 : π (fst (Pair a b) ∈ snd (Pair a b))
-    { refine CollectD2 (Pair a b) (Sigma A (λ _, A)) (λ z, fst z ∈ snd z) hm' };
-  // From h1: Pair(a,b) ∈ A × A, extract a ∈ A and b ∈ A
-  have hbex : π (Bex A (λ x, Bex A (λ y, Pair a b = Pair x y)))
-    { refine SigmaE (Pair a b) A (λ _, A) h1 };
-  have hfst : π (fst (Pair a b) = a) { refine fst_conv a b };
-  have hsnd : π (snd (Pair a b) = b) { refine snd_conv a b };
-  // fst(Pair(a,b)) ∈ snd(Pair(a,b)) means a ∈ b
+  have hd : π (Pair a b ∈ Sigma A (λ _, A) ∧
+               (`∃ (x : τ ι), `∃ (y : τ ι), Pair a b = Pair x y ∧ x ∈ y))
+    { refine MemrelD_h (Pair a b) A hm };
+  // a ∈ b, from the witness pair
   have hab : π (a ∈ b) {
-    have h3 : π (a ∈ snd (Pair a b))
-      { refine ind_eq (eq_sym hfst) (λ w, w ∈ snd (Pair a b)) h2 };
-    refine ind_eq (eq_sym hsnd) (λ w, a ∈ w) h3
-  };
-  // Extract a ∈ A and b ∈ A from SigmaE
+    refine ∃ₑ (∧ₑ₂ hd) _;
+    assume x hx;
+    refine ∃ₑ hx _;
+    assume y hy;
+    have hpeq : π (Pair a b = Pair x y) { refine ∧ₑ₁ hy };
+    rewrite (Pair_inject1 a b x y hpeq);
+    rewrite (Pair_inject2 a b x y hpeq);
+    refine ∧ₑ₂ hy };
+  // a ∈ A and b ∈ A, from Pair a b ∈ A × A
+  have hbex : π (Bex A (λ x, Bex A (λ y, Pair a b = Pair x y)))
+    { refine SigmaE (Pair a b) A (λ _, A) (∧ₑ₁ hd) };
   refine ∃ₑ hbex _;
   assume x hx;
   have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
@@ -999,14 +1031,25 @@ begin
   refine ∧ᵢ haA (∧ᵢ hbA hab)
 end;
 
+// Memrel_iff: ⟨a,b⟩ ∈ Memrel(A) ⟷ a∈b ∧ a∈A ∧ b∈A
+opaque symbol Memrel_iff (a b A : τ ι) :
+  π (Pair a b ∈ Memrel A ⇔ (a ∈ b ∧ a ∈ A ∧ b ∈ A)) ≔
+begin
+  assume a b A;
+  apply ∧ᵢ
+  { assume h;
+    have h2 : π (a ∈ A ∧ b ∈ A ∧ a ∈ b) { refine MemrelE a b A h };
+    refine ∧ᵢ (∧ₑ₂ (∧ₑ₂ h2)) (∧ᵢ (∧ₑ₁ h2) (∧ₑ₁ (∧ₑ₂ h2))) }
+  { assume h;
+    refine MemrelI a b A (∧ₑ₁ h) (∧ₑ₁ (∧ₑ₂ h)) (∧ₑ₂ (∧ₑ₂ h)) }
+end;
+
 // Memrel_type: Memrel(A) ⊆ A × A
 opaque symbol Memrel_type (A : τ ι) :
   π (Memrel A ⊆ Sigma A (λ _, A)) ≔
 begin
-  assume A;
-  rewrite Memrel_def;
-  assume z hz;
-  refine CollectD1 z (Sigma A (λ _, A)) (λ w, fst w ∈ snd w) hz
+  assume A z hz;
+  refine ∧ₑ₁ (MemrelD_h z A hz)
 end;
 
 // wf_Memrel: the membership relation Memrel(A) is well-founded (globally).
@@ -1380,6 +1423,14 @@ begin
   refine emptyE empty h
 end;
 
+// Ord_0_lt_iff: Ord(i) ⟹ i ≠ 0 ⟷ 0 < i
+opaque symbol Ord_0_lt_iff (i : τ ι) :
+  π (Ord i) → π (i ≠ empty ⇔ lt empty i) ≔
+begin
+  assume i hOi;
+  refine ∧ᵢ (Ord_0_lt i hOi) (Ord_0_lt_iff_bwd i)
+end;
+
 // all_lt_imp_le: If every x < j satisfies x < i, then j ≤ i (because j ⊆ i)
 opaque symbol all_lt_imp_le (i j : τ ι) :
   π (Ord i) → π (Ord j) →
@@ -1482,43 +1533,16 @@ end;
 opaque symbol Memrel_mono (A B : τ ι) :
   π (A ⊆ B) → π (Memrel A ⊆ Memrel B) ≔
 begin
-  assume A B hAB;
-  assume z hz;
-  // z ∈ Memrel(A) = Collect(A×A, λ z, fst z ∈ snd z)
-  have hz' : π (z ∈ Collect (Sigma A (λ _, A)) (λ w, fst w ∈ snd w))
-    { refine ind_eq (eq_sym (Memrel_def A)) (λ w, z ∈ w) hz };
-  have h1 : π (z ∈ Sigma A (λ _, A))
-    { refine CollectD1 z (Sigma A (λ _, A)) (λ w, fst w ∈ snd w) hz' };
-  have h2 : π (fst z ∈ snd z)
-    { refine CollectD2 z (Sigma A (λ _, A)) (λ w, fst w ∈ snd w) hz' };
-  // z ∈ A×A, need z ∈ B×B
-  // Extract components from SigmaE
-  have hbex : π (Bex A (λ x, Bex A (λ y, z = Pair x y)))
-    { refine SigmaE z A (λ _, A) h1 };
-  refine ∃ₑ hbex _;
+  assume A B hAB z hz;
+  refine ∃ₑ (∧ₑ₂ (MemrelD_h z A hz)) _;
   assume x hx;
-  have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
-  have hbex2 : π (Bex A (λ y, z = Pair x y)) { refine ∧ₑ₂ hx };
-  refine ∃ₑ hbex2 _;
+  refine ∃ₑ hx _;
   assume y hy;
-  have hyA : π (y ∈ A) { refine ∧ₑ₁ hy };
-  have hzeq : π (z = Pair x y) { refine ∧ₑ₂ hy };
-  have hxB : π (x ∈ B) { refine hAB x hxA };
-  have hyB : π (y ∈ B) { refine hAB y hyA };
-  // z = Pair(x,y), fst(z) ∈ snd(z), i.e., x ∈ y
-  have hfst : π (fst (Pair x y) = x) { refine fst_conv x y };
-  have hsnd : π (snd (Pair x y) = y) { refine snd_conv x y };
-  have hxy : π (x ∈ y) {
-    have h3 : π (fst z ∈ snd z) { apply h2 };
-    have h4 : π (fst (Pair x y) ∈ snd (Pair x y))
-      { rewrite left hzeq; apply h3 };
-    have h5 : π (x ∈ snd (Pair x y))
-      { refine ind_eq (eq_sym hfst) (λ w, w ∈ snd (Pair x y)) h4 };
-    refine ind_eq (eq_sym hsnd) (λ w, x ∈ w) h5 };
-  // Now Pair(x,y) ∈ Memrel(B)
-  have hm : π (Pair x y ∈ Memrel B)
-    { refine MemrelI x y B hxy hxB hyB };
-  rewrite hzeq; apply hm
+  have hzeq : π (z = Pair x y) { refine ∧ₑ₁ hy };
+  have hm : π (x ∈ A ∧ y ∈ A ∧ x ∈ y)
+    { refine MemrelE x y A (ind_eq (eq_sym hzeq) (λ w, w ∈ Memrel A) hz) };
+  rewrite hzeq;
+  refine MemrelI x y B (∧ₑ₂ (∧ₑ₂ hm)) (hAB x (∧ₑ₁ hm)) (hAB y (∧ₑ₁ (∧ₑ₂ hm)))
 end;
 
 // zero_not_Limit: ¬ Limit(0)
@@ -1688,6 +1712,14 @@ begin
   refine ind_eq (eq_sym heq) (λ w, z ∈ w) hzU
 end;
 
+// Transset_iff_Union_succ: Transset(A) ⟷ ⋃(succ(A)) = A
+opaque symbol Transset_iff_Union_succ (A : τ ι) :
+  π (Transset A ⇔ Union (succ A) = A) ≔
+begin
+  assume A;
+  refine ∧ᵢ (Transset_iff_Union_succ_fwd A) (Transset_iff_Union_succ_bwd A)
+end;
+
 // Transset_Memrel_iff: Transset(A) → Pair(a,b) ∈ Memrel(A) ↔ a ∈ b ∧ b ∈ A
 opaque symbol Transset_Memrel_iff_fwd (A a b : τ ι) :
   π (Transset A) → π (Pair a b ∈ Memrel A) → π (a ∈ b ∧ b ∈ A) ≔
@@ -1707,6 +1739,16 @@ begin
   have hbsub : π (b ⊆ A) { refine TranssetD A b hTA hbA };
   have haA : π (a ∈ A) { refine hbsub a hab };
   refine MemrelI a b A hab haA hbA
+end;
+
+// Transset_Memrel_iff: Transset(A) ⟹ ⟨a,b⟩ ∈ Memrel(A) ⟷ a∈b ∧ b∈A
+opaque symbol Transset_Memrel_iff (A a b : τ ι) :
+  π (Transset A) → π (Pair a b ∈ Memrel A ⇔ (a ∈ b ∧ b ∈ A)) ≔
+begin
+  assume A a b hTA;
+  apply ∧ᵢ
+  { assume h; refine Transset_Memrel_iff_fwd A a b hTA h }
+  { assume h; refine Transset_Memrel_iff_bwd A a b hTA (∧ₑ₁ h) (∧ₑ₂ h) }
 end;
 
 // trans_Memrel: Ord(i) → trans(Memrel(i))
@@ -1810,4 +1852,944 @@ begin
               (subset_trans (succ j) i (succ i) (Ord_succ_subsetI j i hji hOi) hissi))
             (Un_upper1 (succ i) (succ j)) };
       refine eq_trans (feq succ heqij) (eq_sym heqsucc) } }
+end;
+
+
+// ===========================================================================
+// Completeness pass: the remaining facts of Ordinal.thy, in Isabelle's order
+// ===========================================================================
+
+// ---------------------------------------------------------------------------
+// Port-internal helpers standing in for upstream (ZF_Base / equalities) facts
+// that are not (yet) ported there.  Private + `_h`, statements as in Isabelle.
+// ---------------------------------------------------------------------------
+
+// Isabelle ZF_Base Union_upper: B∈A ⟹ B ⊆ ⋃(A)
+private opaque symbol Union_upper_h (B A : τ ι) :
+  π (B ∈ A) → π (B ⊆ Union A) ≔
+begin
+  assume B A hB x hx;
+  refine UnionI x B A hx hB
+end;
+
+// Isabelle ZF_Base Union_least: (⋀x. x∈A ⟹ x ⊆ C) ⟹ ⋃(A) ⊆ C
+private opaque symbol Union_least_h (A C : τ ι) :
+  (Π x : τ ι, π (x ∈ A) → π (x ⊆ C)) → π (Union A ⊆ C) ≔
+begin
+  assume A C h z hz;
+  refine ∃ₑ (UnionE z A hz) _;
+  assume B hB;
+  refine h B (∧ₑ₁ hB) z (∧ₑ₂ hB)
+end;
+
+// Isabelle ZF_Base UN_upper: a∈A ⟹ B(a) ⊆ (⋃x∈A. B(x))
+private opaque symbol UN_upper_h (a A : τ ι) (B : τ ι → τ ι) :
+  π (a ∈ A) → π (B a ⊆ Union (RepFun A B)) ≔
+begin
+  assume a A B ha z hz;
+  refine UnionI z (B a) (RepFun A B) hz (RepFunI a A B ha)
+end;
+
+// Isabelle ZF_Base UN_least: (⋀x. x∈A ⟹ B(x) ⊆ C) ⟹ (⋃x∈A. B(x)) ⊆ C
+private opaque symbol UN_least_h (A C : τ ι) (B : τ ι → τ ι) :
+  (Π x : τ ι, π (x ∈ A) → π (B x ⊆ C)) → π (Union (RepFun A B) ⊆ C) ≔
+begin
+  assume A C B h;
+  refine Union_least_h (RepFun A B) C _;
+  assume S hS;
+  refine ∃ₑ (∧ₑ₁ (RepFun_iff S A B) hS) _;
+  assume x hx;
+  rewrite (∧ₑ₂ hx);
+  refine h x (∧ₑ₁ hx)
+end;
+
+// Isabelle equalities subset_Un_iff: A ⊆ B ⟷ A ∪ B = B
+private opaque symbol subset_Un_iff_h (A B : τ ι) :
+  π (A ⊆ B ⇔ Un A B = B) ≔
+begin
+  assume A B;
+  apply ∧ᵢ
+  { assume h;
+    refine subset_antisym (Un A B) B
+      (Un_least A B B h (subset_refl B)) (Un_upper2 A B) }
+  { assume heq x hx;
+    refine ind_eq (eq_sym heq) (λ w, x ∈ w) (UnI1 x A B hx) }
+end;
+
+// Isabelle equalities subset_Un_iff2: A ⊆ B ⟷ B ∪ A = B
+private opaque symbol subset_Un_iff2_h (A B : τ ι) :
+  π (A ⊆ B ⇔ Un B A = B) ≔
+begin
+  assume A B;
+  apply ∧ᵢ
+  { assume h;
+    refine subset_antisym (Un B A) B
+      (Un_least B A B (subset_refl B) h) (Un_upper1 B A) }
+  { assume heq x hx;
+    refine ind_eq (eq_sym heq) (λ w, x ∈ w) (UnI2 x B A hx) }
+end;
+
+// Isabelle equalities subset_Int_iff: A ⊆ B ⟷ A ∩ B = A
+private opaque symbol subset_Int_iff_h (A B : τ ι) :
+  π (A ⊆ B ⇔ Int A B = A) ≔
+begin
+  assume A B;
+  apply ∧ᵢ
+  { assume h;
+    refine subset_antisym (Int A B) A
+      (Int_lower1 A B) (Int_greatest A B A (subset_refl A) h) }
+  { assume heq x hx;
+    have hx' : π (x ∈ Int A B) { refine ind_eq heq (λ w, x ∈ w) hx };
+    refine IntD2 x A B hx' }
+end;
+
+// Isabelle equalities subset_Int_iff2: A ⊆ B ⟷ B ∩ A = A
+private opaque symbol subset_Int_iff2_h (A B : τ ι) :
+  π (A ⊆ B ⇔ Int B A = A) ≔
+begin
+  assume A B;
+  apply ∧ᵢ
+  { assume h;
+    refine subset_antisym (Int B A) A
+      (Int_lower2 B A) (Int_greatest B A A h (subset_refl A)) }
+  { assume heq x hx;
+    have hx' : π (x ∈ Int B A) { refine ind_eq heq (λ w, x ∈ w) hx };
+    refine IntD1 x B A hx' }
+end;
+
+// ---------------------------------------------------------------------------
+// Rules for Transset: closure under indexed unions / intersections
+// ---------------------------------------------------------------------------
+
+// Transset_UN: (⋀x. x ∈ A ⟹ Transset(B(x))) ⟹ Transset(⋃x∈A. B(x))
+opaque symbol Transset_UN (A : τ ι) (B : τ ι → τ ι) :
+  (Π x : τ ι, π (x ∈ A) → π (Transset (B x))) →
+  π (Transset (Union (RepFun A B))) ≔
+begin
+  assume A B hB;
+  refine Transset_Union_family (RepFun A B) _;
+  assume z hz;
+  refine ∃ₑ (∧ₑ₁ (RepFun_iff z A B) hz) _;
+  assume x hx;
+  rewrite (∧ₑ₂ hx);
+  refine hB x (∧ₑ₁ hx)
+end;
+
+// Transset_INT: (⋀x. x ∈ A ⟹ Transset(B(x))) ⟹ Transset(⋂x∈A. B(x))
+opaque symbol Transset_INT (A : τ ι) (B : τ ι → τ ι) :
+  (Π x : τ ι, π (x ∈ A) → π (Transset (B x))) →
+  π (Transset (Inter (RepFun A B))) ≔
+begin
+  assume A B hB;
+  refine Transset_Inter_family (RepFun A B) _;
+  assume z hz;
+  refine ∃ₑ (∧ₑ₁ (RepFun_iff z A B) hz) _;
+  assume x hx;
+  rewrite (∧ₑ₂ hx);
+  refine hB x (∧ₑ₁ hx)
+end;
+
+// ---------------------------------------------------------------------------
+// Lemmas for ordinals / the construction of ordinals
+// ---------------------------------------------------------------------------
+
+// Ord_in_Ord': ⟦j∈i; Ord(i)⟧ ⟹ Ord(j)
+opaque symbol Ord_in_Ord' (j i : τ ι) :
+  π (j ∈ i) → π (Ord i) → π (Ord j) ≔
+begin
+  assume j i hji hOi;
+  refine Ord_in_Ord i j hOi hji
+end;
+
+// Ord_1 (Isabelle: lemmas Ord_1 = Ord_0 [THEN Ord_succ]): Ord(1)
+opaque symbol Ord_1 : π (Ord (succ empty)) ≔
+begin
+  refine Ord_succ empty Ord_0
+end;
+
+// Ord_succ_iff: Ord(succ(i)) ⟷ Ord(i)
+opaque symbol Ord_succ_iff (i : τ ι) : π (Ord (succ i) ⇔ Ord i) ≔
+begin
+  assume i;
+  refine ∧ᵢ (Ord_succD i) (Ord_succ i)
+end;
+
+// ON_class: there is no set of all ordinals
+opaque symbol ON_class (X : τ ι) : π (¬ (`∀ (i : τ ι), i ∈ X ⇔ Ord i)) ≔
+begin
+  assume X hX;
+  have hTX : π (Transset X) {
+    refine TranssetI X _;
+    assume x hxX y hyx;
+    have hOx : π (Ord x) { refine ∧ₑ₁ (hX x) hxX };
+    refine ∧ₑ₂ (hX y) (Ord_in_Ord x y hOx hyx) };
+  have hOX : π (Ord X) {
+    refine OrdI X hTX _;
+    assume x hxX;
+    refine Ord_is_Transset x (∧ₑ₁ (hX x) hxX) };
+  refine mem_irrefl X (∧ₑ₂ (hX X) hOX)
+end;
+
+// ---------------------------------------------------------------------------
+// < is 'less than' for ordinals
+// ---------------------------------------------------------------------------
+
+// lt0E (Isabelle: lemmas lt0E = not_lt0 [THEN notE]): i<0 ⟹ R
+opaque symbol lt0E (i : τ ι) (R : Prop) : π (lt i empty) → π R ≔
+begin
+  assume i R h;
+  refine ⊥ₑ (not_lt0 i h)
+end;
+
+// lt_asym (Isabelle: lemmas lt_asym = lt_not_sym [THEN swap]):
+// ⟦i<j; ¬P ⟹ j<i⟧ ⟹ P
+opaque symbol lt_asym (i j : τ ι) (P : Prop) :
+  π (lt i j) → (π (¬ P) → π (lt j i)) → π P ≔
+begin
+  assume i j P hij h;
+  refine ¬¬ₑ P _;
+  assume hnP;
+  refine lt_not_sym i j hij (h hnP)
+end;
+
+// le_iff: i ≤ j ⟷ i<j | (i=j ∧ Ord(j))
+opaque symbol le_iff (i j : τ ι) : π (le i j ⇔ (lt i j ∨ (i = j ∧ Ord j))) ≔
+begin
+  assume i j;
+  apply ∧ᵢ
+  { assume h;
+    have hOj : π (Ord j) { refine le_Ord2 i j h };
+    refine ∨ₑ (leE i j h) _ _
+    { assume hij; refine ∨ᵢ₁ (ltI i j hij hOj) }
+    { assume he; refine ∨ᵢ₂ (∧ᵢ he hOj) } }
+  { assume h;
+    refine ∨ₑ h _ _
+    { assume hij; refine leI i j (ltD i j hij) (lt_Ord2 i j hij) }
+    { assume h2; refine le_eqI i j (∧ₑ₁ h2) (∧ₑ₂ h2) } }
+end;
+
+// le_refl_iff: i ≤ i ⟷ Ord(i)
+opaque symbol le_refl_iff (i : τ ι) : π (le i i ⇔ Ord i) ≔
+begin
+  assume i;
+  apply ∧ᵢ
+  { assume h; refine le_Ord2 i i h }
+  { assume h; refine le_refl i h }
+end;
+
+// leCI: (¬ (i=j ∧ Ord(j)) ⟹ i<j) ⟹ i ≤ j
+opaque symbol leCI (i j : τ ι) :
+  (π (¬ (i = j ∧ Ord j)) → π (lt i j)) → π (le i j) ≔
+begin
+  assume i j h;
+  refine ∨ₑ (em (i = j ∧ Ord j)) _ _
+  { assume h2; refine le_eqI i j (∧ₑ₁ h2) (∧ₑ₂ h2) }
+  { assume h2;
+    have hij : π (lt i j) { refine h h2 };
+    refine leI i j (ltD i j hij) (lt_Ord2 i j hij) }
+end;
+
+// le0_iff: i ≤ 0 ⟷ i=0
+opaque symbol le0_iff (i : τ ι) : π (le i empty ⇔ i = empty) ≔
+begin
+  assume i;
+  refine ∧ᵢ (le0D i) (le0I i)
+end;
+
+// ---------------------------------------------------------------------------
+// Natural deduction rules for Memrel
+// ---------------------------------------------------------------------------
+
+// Memrel_0: Memrel(0) = 0
+opaque symbol Memrel_0 : π (Memrel empty = empty) ≔
+begin
+  refine equals0I (Memrel empty) _;
+  assume z hz;
+  refine ∃ₑ (SigmaE z empty (λ _, empty) (Memrel_type empty z hz)) _;
+  assume x hx;
+  refine emptyE x (∧ₑ₁ hx)
+end;
+
+// Memrel_1: Memrel(1) = 0
+opaque symbol Memrel_1 : π (Memrel (succ empty) = empty) ≔
+begin
+  refine equals0I (Memrel (succ empty)) _;
+  assume z hz;
+  refine ∃ₑ (SigmaE z (succ empty) (λ _, succ empty) (Memrel_type (succ empty) z hz)) _;
+  assume x hx;
+  refine ∃ₑ (∧ₑ₂ hx) _;
+  assume y hy;
+  have hzeq : π (z = Pair x y) { refine ∧ₑ₂ hy };
+  have hm : π (x ∈ succ empty ∧ y ∈ succ empty ∧ x ∈ y)
+    { refine MemrelE x y (succ empty)
+        (ind_eq (eq_sym hzeq) (λ w, w ∈ Memrel (succ empty)) hz) };
+  refine ∨ₑ (∧ₑ₁ (succ_iff y empty) (∧ₑ₁ hy)) _ _
+  { assume hy0;
+    refine emptyE x (ind_eq (eq_sym hy0) (λ w, x ∈ w) (∧ₑ₂ (∧ₑ₂ hm))) }
+  { assume hy0; refine emptyE y hy0 }
+end;
+
+// relation_Memrel: relation(Memrel(A))
+opaque symbol relation_Memrel (A : τ ι) : π (relation (Memrel A)) ≔
+begin
+  assume A;
+  rewrite relation_def;
+  assume z hz;
+  refine ∃ₑ (SigmaE z A (λ _, A) (Memrel_type A z hz)) _;
+  assume x hx;
+  refine ∃ₑ (∧ₑ₂ hx) _;
+  assume y hy;
+  refine ∃ᵢ x (∃ᵢ y (∧ₑ₂ hy))
+end;
+
+// Transset_trans_Memrel: ∀j∈i. Transset(j) ⟹ trans(Memrel(i))
+opaque symbol Transset_trans_Memrel (i : τ ι) :
+  π (Ball i (λ j, Transset j)) → π (trans (Memrel i)) ≔
+begin
+  assume i hT;
+  refine transI (Memrel i) _;
+  assume a b c hab hbc;
+  have heab : π (a ∈ i ∧ b ∈ i ∧ a ∈ b) { refine MemrelE a b i hab };
+  have hebc : π (b ∈ i ∧ c ∈ i ∧ b ∈ c) { refine MemrelE b c i hbc };
+  have hci : π (c ∈ i) { refine ∧ₑ₁ (∧ₑ₂ hebc) };
+  have hbsc : π (b ⊆ c) { refine TranssetD c b (hT c hci) (∧ₑ₂ (∧ₑ₂ hebc)) };
+  refine MemrelI a c i (hbsc a (∧ₑ₂ (∧ₑ₂ heab))) (∧ₑ₁ heab) hci
+end;
+
+// ---------------------------------------------------------------------------
+// Transfinite induction
+// ---------------------------------------------------------------------------
+
+// Transset_induct: epsilon induction over a transitive set
+opaque symbol Transset_induct (i k : τ ι) (P : τ ι → Prop) :
+  π (i ∈ k) → π (Transset k) →
+  (Π x : τ ι, π (x ∈ k) → π (Ball x (λ y, P y)) → π (P x)) →
+  π (P i) ≔
+begin
+  assume i k P hik hTk hstep;
+  have h : π (i ∈ k ⇒ P i) {
+    refine wf_global_induct (Memrel k) (λ x, x ∈ k ⇒ P x) i (wf_Memrel k) _;
+    assume x hIH hxk;
+    refine hstep x hxk _;
+    assume y hyx;
+    have hyk : π (y ∈ k) { refine TranssetD k x hTk hxk y hyx };
+    refine hIH y (MemrelI y x k hyx hyk hxk) hyk };
+  refine h hik
+end;
+
+// Ord_induct: induction over an ordinal
+opaque symbol Ord_induct (i k : τ ι) (P : τ ι → Prop) :
+  π (i ∈ k) → π (Ord k) →
+  (Π x : τ ι, π (x ∈ k) → (Π y : τ ι, π (y ∈ x) → π (P y)) → π (P x)) →
+  π (P i) ≔
+begin
+  assume i k P hik hOk hstep;
+  refine Transset_induct i k P hik (Ord_is_Transset k hOk) _;
+  assume x hxk hB;
+  refine hstep x hxk hB
+end;
+
+// ---------------------------------------------------------------------------
+// < is a linear ordering on the ordinals
+// ---------------------------------------------------------------------------
+
+// Ord_linear_lt: the trichotomy law  (obtains lt | eq | gt)
+opaque symbol Ord_linear_lt (i j : τ ι) (P : Prop) :
+  π (Ord i) → π (Ord j) →
+  (π (lt i j) → π P) → (π (i = j) → π P) → (π (lt j i) → π P) → π P ≔
+begin
+  assume i j P hOi hOj hlt heq hgt;
+  refine ∨ₑ (Ord_linear i j hOi hOj) _ _
+  { assume h; refine hlt (ltI i j h hOj) }
+  { assume h;
+    refine ∨ₑ h _ _
+    { assume he; refine heq he }
+    { assume h2; refine hgt (ltI j i h2 hOi) } }
+end;
+
+// Ord_linear2  (obtains lt | ge)
+opaque symbol Ord_linear2 (i j : τ ι) (P : Prop) :
+  π (Ord i) → π (Ord j) →
+  (π (lt i j) → π P) → (π (le j i) → π P) → π P ≔
+begin
+  assume i j P hOi hOj hlt hge;
+  refine Ord_linear_lt i j P hOi hOj hlt _ _
+  { assume he; refine hge (le_eqI j i (eq_sym he) hOi) }
+  { assume h; refine hge (leI j i (ltD j i h) hOi) }
+end;
+
+// Ord_linear_le  (obtains le | ge)
+opaque symbol Ord_linear_le (i j : τ ι) (P : Prop) :
+  π (Ord i) → π (Ord j) →
+  (π (le i j) → π P) → (π (le j i) → π P) → π P ≔
+begin
+  assume i j P hOi hOj hle hge;
+  refine Ord_linear_lt i j P hOi hOj _ _ _
+  { assume h; refine hle (leI i j (ltD i j h) hOj) }
+  { assume he; refine hle (le_eqI i j he hOj) }
+  { assume h; refine hge (leI j i (ltD j i h) hOi) }
+end;
+
+// ---------------------------------------------------------------------------
+// Some rewrite rules for <, ≤
+// ---------------------------------------------------------------------------
+
+// Ord_mem_iff_lt: Ord(j) ⟹ i∈j ⟷ i<j
+opaque symbol Ord_mem_iff_lt (i j : τ ι) : π (Ord j) → π (i ∈ j ⇔ lt i j) ≔
+begin
+  assume i j hOj;
+  apply ∧ᵢ
+  { assume h; refine ltI i j h hOj }
+  { assume h; refine ltD i j h }
+end;
+
+// not_lt_iff_le: ⟦Ord(i); Ord(j)⟧ ⟹ ¬ i<j ⟷ j ≤ i
+opaque symbol not_lt_iff_le (i j : τ ι) :
+  π (Ord i) → π (Ord j) → π (¬ (lt i j) ⇔ le j i) ≔
+begin
+  assume i j hOi hOj;
+  apply ∧ᵢ
+  { assume h; refine not_lt_imp_le i j hOi hOj h }
+  { assume h; refine le_imp_not_lt i j h }
+end;
+
+// not_le_iff_lt: ⟦Ord(i); Ord(j)⟧ ⟹ ¬ i ≤ j ⟷ j<i
+opaque symbol not_le_iff_lt (i j : τ ι) :
+  π (Ord i) → π (Ord j) → π (¬ (le i j) ⇔ lt j i) ≔
+begin
+  assume i j hOi hOj;
+  apply ∧ᵢ
+  { assume h;
+    refine ¬¬ₑ (lt j i) _;
+    assume hn;
+    refine h (not_lt_imp_le j i hOj hOi hn) }
+  { assume h hle; refine le_imp_not_lt j i hle h }
+end;
+
+// ---------------------------------------------------------------------------
+// Results about less-than or equals
+// ---------------------------------------------------------------------------
+
+// zero_le_succ_iff: 0 ≤ succ(x) ⟷ Ord(x)
+opaque symbol zero_le_succ_iff (x : τ ι) : π (le empty (succ x) ⇔ Ord x) ≔
+begin
+  assume x;
+  apply ∧ᵢ
+  { assume h; refine Ord_succD x (le_Ord2 empty (succ x) h) }
+  { assume h; refine Ord_0_le (succ x) (Ord_succ x h) }
+end;
+
+// le_subset_iff: j ≤ i ⟷ j ⊆ i ∧ Ord(i) ∧ Ord(j)
+opaque symbol le_subset_iff (j i : τ ι) :
+  π (le j i ⇔ (j ⊆ i ∧ Ord i ∧ Ord j)) ≔
+begin
+  assume j i;
+  apply ∧ᵢ
+  { assume h;
+    refine ∧ᵢ (le_imp_subset j i h) (∧ᵢ (le_Ord2 j i h) (lt_Ord j (succ i) h)) }
+  { assume h;
+    refine subset_imp_le i j (∧ₑ₁ h) (∧ₑ₁ (∧ₑ₂ h)) (∧ₑ₂ (∧ₑ₂ h)) }
+end;
+
+// le_succ_iff: i ≤ succ(j) ⟷ i ≤ j | i=succ(j) ∧ Ord(i)
+opaque symbol le_succ_iff (i j : τ ι) :
+  π (le i (succ j) ⇔ (le i j ∨ (i = succ j ∧ Ord i))) ≔
+begin
+  assume i j;
+  apply ∧ᵢ
+  { assume h;
+    have hOsj : π (Ord (succ j)) { refine le_Ord2 i (succ j) h };
+    refine ∨ₑ (leE i (succ j) h) _ _
+    { assume hm; refine ∨ᵢ₁ (ltI i (succ j) hm hOsj) }
+    { assume he; refine ∨ᵢ₂ (∧ᵢ he (ind_eq he (λ w, Ord w) hOsj)) } }
+  { assume h;
+    refine ∨ₑ h _ _
+    { assume hle;
+      have hOj : π (Ord j) { refine le_Ord2 i j hle };
+      refine leI i (succ j) (ltD i (succ j) hle) (Ord_succ j hOj) }
+    { assume h2;
+      have hOsj : π (Ord (succ j))
+        { refine ind_eq (eq_sym (∧ₑ₁ h2)) (λ w, Ord w) (∧ₑ₂ h2) };
+      refine le_eqI i (succ j) (∧ₑ₁ h2) hOsj } }
+end;
+
+// ---------------------------------------------------------------------------
+// Transitivity laws
+// ---------------------------------------------------------------------------
+
+// succ_le_iff: succ(i) ≤ j ⟷ i<j
+opaque symbol succ_le_iff (i j : τ ι) : π (le (succ i) j ⇔ lt i j) ≔
+begin
+  assume i j;
+  apply ∧ᵢ
+  { assume h; refine succ_leE i j h }
+  { assume h; refine succ_leI i j (lt_Ord2 i j h) (ltD i j h) }
+end;
+
+// succ_le_imp_le: succ(i) ≤ succ(j) ⟹ i ≤ j
+opaque symbol succ_le_imp_le (i j : τ ι) :
+  π (le (succ i) (succ j)) → π (le i j) ≔
+begin
+  assume i j h;
+  refine succ_leE i (succ j) h
+end;
+
+// lt_subset_trans: ⟦i ⊆ j; j<k; Ord(i)⟧ ⟹ i<k
+opaque symbol lt_subset_trans (i j k : τ ι) :
+  π (i ⊆ j) → π (lt j k) → π (Ord i) → π (lt i k) ≔
+begin
+  assume i j k hij hjk hOi;
+  refine lt_trans1 i j k (subset_imp_le j i hij (lt_Ord j k hjk) hOi) hjk
+end;
+
+// succ_lt_iff: succ(i) < j ⟷ i<j ∧ succ(i) ≠ j
+opaque symbol succ_lt_iff (i j : τ ι) :
+  π (lt (succ i) j ⇔ (lt i j ∧ succ i ≠ j)) ≔
+begin
+  assume i j;
+  apply ∧ᵢ
+  { assume h;
+    have hOi : π (Ord i) { refine Ord_succD i (lt_Ord (succ i) j h) };
+    refine ∧ᵢ (lt_trans i (succ i) j (lt_succ i hOi) h) _;
+    assume he;
+    refine lt_irrefl j (ind_eq (eq_sym he) (λ w, lt w j) h) }
+  { assume h;
+    have hij : π (lt i j) { refine ∧ₑ₁ h };
+    have hOj : π (Ord j) { refine lt_Ord2 i j hij };
+    refine ∨ₑ (leE (succ i) j (succ_leI i j hOj (ltD i j hij))) _ _
+    { assume hm; refine ltI (succ i) j hm hOj }
+    { assume he; refine ⊥ₑ ((∧ₑ₂ h) he) } }
+end;
+
+// ---------------------------------------------------------------------------
+// Union and intersection
+// ---------------------------------------------------------------------------
+
+// Un_least_lt: ⟦i<k; j<k⟧ ⟹ i ∪ j < k
+opaque symbol Un_least_lt (i j k : τ ι) :
+  π (lt i k) → π (lt j k) → π (lt (Un i j) k) ≔
+begin
+  assume i j k hik hjk;
+  refine Ord_linear_le i j (lt (Un i j) k) (lt_Ord i k hik) (lt_Ord j k hjk) _ _
+  { assume hle;
+    rewrite (∧ₑ₁ (subset_Un_iff_h i j) (le_imp_subset i j hle));
+    refine hjk }
+  { assume hle;
+    rewrite (∧ₑ₁ (subset_Un_iff2_h j i) (le_imp_subset j i hle));
+    refine hik }
+end;
+
+// Un_least_lt_iff: ⟦Ord(i); Ord(j)⟧ ⟹ i ∪ j < k ⟷ i<k ∧ j<k
+opaque symbol Un_least_lt_iff (i j k : τ ι) :
+  π (Ord i) → π (Ord j) → π (lt (Un i j) k ⇔ (lt i k ∧ lt j k)) ≔
+begin
+  assume i j k hOi hOj;
+  apply ∧ᵢ
+  { assume h;
+    refine ∧ᵢ (lt_trans1 i (Un i j) k (Un_upper1_le i j hOi hOj) h)
+              (lt_trans1 j (Un i j) k (Un_upper2_le i j hOi hOj) h) }
+  { assume h; refine Un_least_lt i j k (∧ₑ₁ h) (∧ₑ₂ h) }
+end;
+
+// Un_least_mem_iff: ⟦Ord(i); Ord(j); Ord(k)⟧ ⟹ i ∪ j ∈ k ⟷ i∈k ∧ j∈k
+opaque symbol Un_least_mem_iff (i j k : τ ι) :
+  π (Ord i) → π (Ord j) → π (Ord k) → π (Un i j ∈ k ⇔ (i ∈ k ∧ j ∈ k)) ≔
+begin
+  assume i j k hOi hOj hOk;
+  apply ∧ᵢ
+  { assume h;
+    have h2 : π (lt i k ∧ lt j k)
+      { refine ∧ₑ₁ (Un_least_lt_iff i j k hOi hOj) (ltI (Un i j) k h hOk) };
+    refine ∧ᵢ (ltD i k (∧ₑ₁ h2)) (ltD j k (∧ₑ₂ h2)) }
+  { assume h;
+    refine ltD (Un i j) k
+      (Un_least_lt i j k (ltI i k (∧ₑ₁ h) hOk) (ltI j k (∧ₑ₂ h) hOk)) }
+end;
+
+// Int_greatest_lt: ⟦i<k; j<k⟧ ⟹ i ∩ j < k
+opaque symbol Int_greatest_lt (i j k : τ ι) :
+  π (lt i k) → π (lt j k) → π (lt (Int i j) k) ≔
+begin
+  assume i j k hik hjk;
+  refine Ord_linear_le i j (lt (Int i j) k) (lt_Ord i k hik) (lt_Ord j k hjk) _ _
+  { assume hle;
+    rewrite (∧ₑ₁ (subset_Int_iff_h i j) (le_imp_subset i j hle));
+    refine hik }
+  { assume hle;
+    rewrite (∧ₑ₁ (subset_Int_iff2_h j i) (le_imp_subset j i hle));
+    refine hjk }
+end;
+
+// Ord_Un_if: ⟦Ord(i); Ord(j)⟧ ⟹ i ∪ j = (if j<i then i else j)
+opaque symbol Ord_Un_if (i j : τ ι) :
+  π (Ord i) → π (Ord j) → π (Un i j = If (lt j i) i j) ≔
+begin
+  assume i j hOi hOj;
+  refine ∨ₑ (em (lt j i)) _ _
+  { assume h;
+    rewrite (If_P (lt j i) i j h);
+    refine ∧ₑ₁ (subset_Un_iff2_h j i)
+      (le_imp_subset j i (leI j i (ltD j i h) hOi)) }
+  { assume h;
+    rewrite (If_not_P (lt j i) i j h);
+    refine ∧ₑ₁ (subset_Un_iff_h i j) (le_imp_subset i j (not_lt_imp_le j i hOj hOi h)) }
+end;
+
+// lt_Un_iff: ⟦Ord(i); Ord(j)⟧ ⟹ k < i ∪ j ⟷ k < i | k < j
+opaque symbol lt_Un_iff (i j k : τ ι) :
+  π (Ord i) → π (Ord j) → π (lt k (Un i j) ⇔ (lt k i ∨ lt k j)) ≔
+begin
+  assume i j k hOi hOj;
+  apply ∧ᵢ
+  { assume h;
+    refine ∨ₑ (UnE k i j (ltD k (Un i j) h)) _ _
+    { assume hk; refine ∨ᵢ₁ (ltI k i hk hOi) }
+    { assume hk; refine ∨ᵢ₂ (ltI k j hk hOj) } }
+  { assume h;
+    have hOU : π (Ord (Un i j)) { refine Ord_Un i j hOi hOj };
+    refine ∨ₑ h _ _
+    { assume hk; refine ltI k (Un i j) (UnI1 k i j (ltD k i hk)) hOU }
+    { assume hk; refine ltI k (Un i j) (UnI2 k i j (ltD k j hk)) hOU } }
+end;
+
+// le_Un_iff: ⟦Ord(i); Ord(j)⟧ ⟹ k ≤ i ∪ j ⟷ k ≤ i | k ≤ j
+opaque symbol le_Un_iff (i j k : τ ι) :
+  π (Ord i) → π (Ord j) → π (le k (Un i j) ⇔ (le k i ∨ le k j)) ≔
+begin
+  assume i j k hOi hOj;
+  have h : π (lt k (Un (succ i) (succ j)) ⇔ (lt k (succ i) ∨ lt k (succ j)))
+    { refine lt_Un_iff (succ i) (succ j) k (Ord_succ i hOi) (Ord_succ j hOj) };
+  refine ind_eq (succ_Un_distrib i j hOi hOj)
+    (λ w, lt k w ⇔ (le k i ∨ le k j)) h
+end;
+
+// Un_upper1_lt: ⟦k < i; Ord(j)⟧ ⟹ k < i ∪ j
+opaque symbol Un_upper1_lt (k i j : τ ι) :
+  π (lt k i) → π (Ord j) → π (lt k (Un i j)) ≔
+begin
+  assume k i j h hOj;
+  refine ltI k (Un i j) (UnI1 k i j (ltD k i h)) (Ord_Un i j (lt_Ord2 k i h) hOj)
+end;
+
+// Un_upper2_lt: ⟦k < j; Ord(i)⟧ ⟹ k < i ∪ j
+opaque symbol Un_upper2_lt (k j i : τ ι) :
+  π (lt k j) → π (Ord i) → π (lt k (Un i j)) ≔
+begin
+  assume k j i h hOi;
+  refine ltI k (Un i j) (UnI2 k i j (ltD k j h)) (Ord_Un i j hOi (lt_Ord2 k j h))
+end;
+
+// ---------------------------------------------------------------------------
+// Results about limits
+// ---------------------------------------------------------------------------
+
+// Ord_UN: ⟦⋀x. x∈A ⟹ Ord(B(x))⟧ ⟹ Ord(⋃x∈A. B(x))
+opaque symbol Ord_UN (A : τ ι) (B : τ ι → τ ι) :
+  (Π x : τ ι, π (x ∈ A) → π (Ord (B x))) → π (Ord (Union (RepFun A B))) ≔
+begin
+  assume A B hB;
+  refine Ord_Union (RepFun A B) _;
+  assume z hz;
+  refine ∃ₑ (∧ₑ₁ (RepFun_iff z A B) hz) _;
+  assume x hx;
+  rewrite (∧ₑ₂ hx);
+  refine hB x (∧ₑ₁ hx)
+end;
+
+// Ord_INT: ⟦⋀x. x∈A ⟹ Ord(B(x))⟧ ⟹ Ord(⋂x∈A. B(x))
+opaque symbol Ord_INT (A : τ ι) (B : τ ι → τ ι) :
+  (Π x : τ ι, π (x ∈ A) → π (Ord (B x))) → π (Ord (Inter (RepFun A B))) ≔
+begin
+  assume A B hB;
+  refine Ord_Inter (RepFun A B) _;
+  assume z hz;
+  refine ∃ₑ (∧ₑ₁ (RepFun_iff z A B) hz) _;
+  assume x hx;
+  rewrite (∧ₑ₂ hx);
+  refine hB x (∧ₑ₁ hx)
+end;
+
+// UN_least_le: ⟦Ord(i); ⋀x. x∈A ⟹ b(x) ≤ i⟧ ⟹ (⋃x∈A. b(x)) ≤ i
+opaque symbol UN_least_le (i A : τ ι) (b : τ ι → τ ι) :
+  π (Ord i) → (Π x : τ ι, π (x ∈ A) → π (le (b x) i)) →
+  π (le (Union (RepFun A b)) i) ≔
+begin
+  assume i A b hOi hle;
+  have hsub : π (Union (RepFun A b) ⊆ i)
+    { refine UN_least_h A i b _;
+      assume x hxA; refine le_imp_subset (b x) i (hle x hxA) };
+  have hOU : π (Ord (Union (RepFun A b)))
+    { refine Ord_UN A b _;
+      assume x hxA; refine lt_Ord (b x) (succ i) (hle x hxA) };
+  refine subset_imp_le i (Union (RepFun A b)) hsub hOi hOU
+end;
+
+// UN_succ_least_lt: ⟦j<i; ⋀x. x∈A ⟹ b(x)<j⟧ ⟹ (⋃x∈A. succ(b(x))) < i
+opaque symbol UN_succ_least_lt (i j A : τ ι) (b : τ ι → τ ι) :
+  π (lt j i) → (Π x : τ ι, π (x ∈ A) → π (lt (b x) j)) →
+  π (lt (Union (RepFun A (λ x, succ (b x)))) i) ≔
+begin
+  assume i j A b hji hlt;
+  have hOj : π (Ord j) { refine lt_Ord j i hji };
+  have hle : π (le (Union (RepFun A (λ x, succ (b x)))) j)
+    { refine UN_least_le j A (λ x, succ (b x)) hOj _;
+      assume x hxA;
+      refine succ_leI (b x) j hOj (ltD (b x) j (hlt x hxA)) };
+  refine lt_trans1 (Union (RepFun A (λ x, succ (b x)))) j i hle hji
+end;
+
+// UN_upper_lt: ⟦a∈A; i < b(a); Ord(⋃x∈A. b(x))⟧ ⟹ i < (⋃x∈A. b(x))
+opaque symbol UN_upper_lt (a A i : τ ι) (b : τ ι → τ ι) :
+  π (a ∈ A) → π (lt i (b a)) → π (Ord (Union (RepFun A b))) →
+  π (lt i (Union (RepFun A b))) ≔
+begin
+  assume a A i b ha h hOU;
+  refine ltI i (Union (RepFun A b)) (UN_upper_h a A b ha i (ltD i (b a) h)) hOU
+end;
+
+// UN_upper_le: ⟦a ∈ A; i ≤ b(a); Ord(⋃x∈A. b(x))⟧ ⟹ i ≤ (⋃x∈A. b(x))
+opaque symbol UN_upper_le (a A i : τ ι) (b : τ ι → τ ι) :
+  π (a ∈ A) → π (le i (b a)) → π (Ord (Union (RepFun A b))) →
+  π (le i (Union (RepFun A b))) ≔
+begin
+  assume a A i b ha h hOU;
+  refine subset_imp_le (Union (RepFun A b)) i
+    (subset_trans i (b a) (Union (RepFun A b)) (le_imp_subset i (b a) h)
+       (UN_upper_h a A b ha))
+    hOU (lt_Ord i (succ (b a)) h)
+end;
+
+// lt_Union_iff: ∀i∈A. Ord(i) ⟹ (j < ⋃(A)) ⟷ (∃i∈A. j<i)
+opaque symbol lt_Union_iff (A j : τ ι) :
+  π (Ball A (λ i, Ord i)) → π (lt j (Union A) ⇔ Bex A (λ i, lt j i)) ≔
+begin
+  assume A j hA;
+  apply ∧ᵢ
+  { assume h;
+    refine ∃ₑ (UnionE j A (ltD j (Union A) h)) _;
+    assume B hB;
+    refine ∃ᵢ B (∧ᵢ (∧ₑ₁ hB) (ltI j B (∧ₑ₂ hB) (hA B (∧ₑ₁ hB)))) }
+  { assume h;
+    refine ∃ₑ h _;
+    assume B hB;
+    refine ltI j (Union A) (UnionI j B A (ltD j B (∧ₑ₂ hB)) (∧ₑ₁ hB)) (Ord_Union A hA) }
+end;
+
+// Union_upper_le: ⟦j ∈ J; i ≤ j; Ord(⋃(J))⟧ ⟹ i ≤ ⋃J
+opaque symbol Union_upper_le (j J i : τ ι) :
+  π (j ∈ J) → π (le i j) → π (Ord (Union J)) → π (le i (Union J)) ≔
+begin
+  assume j J i hj h hOU;
+  refine subset_imp_le (Union J) i
+    (subset_trans i j (Union J) (le_imp_subset i j h) (Union_upper_h j J hj))
+    hOU (lt_Ord i (succ j) h)
+end;
+
+// le_implies_UN_le_UN: ⟦⋀x. x∈A ⟹ c(x) ≤ d(x)⟧ ⟹ (⋃x∈A. c(x)) ≤ (⋃x∈A. d(x))
+opaque symbol le_implies_UN_le_UN (A : τ ι) (c d : τ ι → τ ι) :
+  (Π x : τ ι, π (x ∈ A) → π (le (c x) (d x))) →
+  π (le (Union (RepFun A c)) (Union (RepFun A d))) ≔
+begin
+  assume A c d h;
+  have hOU : π (Ord (Union (RepFun A d)))
+    { refine Ord_UN A d _;
+      assume x hx; refine le_Ord2 (c x) (d x) (h x hx) };
+  refine UN_least_le (Union (RepFun A d)) A c hOU _;
+  assume x hx;
+  refine UN_upper_le x A (c x) d hx (h x hx) hOU
+end;
+
+// ---------------------------------------------------------------------------
+// Limit ordinals -- general properties
+// ---------------------------------------------------------------------------
+
+// Limit_succ_lt_iff: Limit(i) ⟹ succ(j) < i ⟷ (j<i)
+opaque symbol Limit_succ_lt_iff (i j : τ ι) :
+  π (Limit i) → π (lt (succ j) i ⇔ lt j i) ≔
+begin
+  assume i j hL;
+  apply ∧ᵢ
+  { assume h;
+    have hOj : π (Ord j) { refine Ord_succD j (lt_Ord (succ j) i h) };
+    refine lt_trans j (succ j) i (lt_succ j hOj) h }
+  { assume h;
+    refine ltI (succ j) i (Limit_has_succ i j hL (ltD j i h)) (Limit_is_Ord i hL) }
+end;
+
+// increasing_LimitI: ⟦0<l; ∀x∈l. ∃y∈l. x<y⟧ ⟹ Limit(l)
+opaque symbol increasing_LimitI (l : τ ι) :
+  π (lt empty l) → π (Ball l (λ x, Bex l (λ y, lt x y))) → π (Limit l) ≔
+begin
+  assume l h0 hinc;
+  have hOl : π (Ord l) { refine lt_Ord2 empty l h0 };
+  refine LimitI l hOl (Ord_0_lt_iff_bwd l h0) _;
+  assume y hy;
+  refine ∃ₑ (hinc y hy) _;
+  assume z hz;
+  have hyz : π (lt y z) { refine ∧ₑ₂ hz };
+  have hsz : π (le (succ y) z) { refine succ_leI y z (lt_Ord2 y z hyz) (ltD y z hyz) };
+  refine ltD (succ y) l (lt_trans1 (succ y) z l hsz (ltI z l (∧ₑ₁ hz) hOl))
+end;
+
+// non_succ_LimitI: ⟦0<i; ⋀y. succ(y) ≠ i⟧ ⟹ Limit(i)
+opaque symbol non_succ_LimitI (i : τ ι) :
+  π (lt empty i) → (Π y : τ ι, π (succ y ≠ i)) → π (Limit i) ≔
+begin
+  assume i h0 hns;
+  have hOi : π (Ord i) { refine lt_Ord2 empty i h0 };
+  refine LimitI i hOi (Ord_0_lt_iff_bwd i h0) _;
+  assume y hy;
+  refine ∨ₑ (leE (succ y) i (succ_leI y i hOi hy)) _ _
+  { assume h; refine h }
+  { assume he; refine ⊥ₑ (hns y he) }
+end;
+
+// ---------------------------------------------------------------------------
+// Traditional 3-way case analysis on ordinals
+// ---------------------------------------------------------------------------
+
+// Ord_cases_disj: Ord(i) ⟹ i=0 | (∃j. Ord(j) ∧ i=succ(j)) | Limit(i)
+opaque symbol Ord_cases_disj (i : τ ι) :
+  π (Ord i) →
+  π (i = empty ∨ (`∃ (j : τ ι), Ord j ∧ i = succ j) ∨ Limit i) ≔
+begin
+  assume i hOi;
+  refine Ord_cases i (i = empty ∨ (`∃ (j : τ ι), Ord j ∧ i = succ j) ∨ Limit i) hOi _ _ _
+  { assume h; refine ∨ᵢ₁ h }
+  { assume hb;
+    refine ∨ᵢ₂ (∨ᵢ₁ _);
+    refine ∃ₑ hb _;
+    assume j hj;
+    refine ∃ᵢ j (∧ₑ₂ hj) }
+  { assume hL; refine ∨ᵢ₂ (∨ᵢ₂ hL) }
+end;
+
+// trans_induct3_raw:
+// ⟦Ord(i); P(0); ⋀x. ⟦Ord(x); P(x)⟧ ⟹ P(succ(x));
+//   ⋀x. ⟦Limit(x); ∀y∈x. P(y)⟧ ⟹ P(x)⟧ ⟹ P(i)
+opaque symbol trans_induct3_raw (i : τ ι) (P : τ ι → Prop) :
+  π (Ord i) → π (P empty) →
+  (Π x : τ ι, π (Ord x) → π (P x) → π (P (succ x))) →
+  (Π x : τ ι, π (Limit x) → π (Ball x (λ y, P y)) → π (P x)) →
+  π (P i) ≔
+begin
+  assume i P hOi h0 hs hl;
+  refine trans_induct3 i P hOi h0 hs _;
+  assume x hL hB;
+  refine hl x hL hB
+end;
+
+// Union_le: ⟦⋀x. x∈I ⟹ x ≤ j; Ord(j)⟧ ⟹ ⋃(I) ≤ j
+opaque symbol Union_le (I j : τ ι) :
+  (Π x : τ ι, π (x ∈ I) → π (le x j)) → π (Ord j) → π (le (Union I) j) ≔
+begin
+  assume I j h hOj;
+  have hsub : π (Union I ⊆ j)
+    { refine Union_least_h I j _;
+      assume x hx; refine le_imp_subset x j (h x hx) };
+  have hOU : π (Ord (Union I))
+    { refine Ord_Union I _;
+      assume x hx; refine lt_Ord x (succ j) (h x hx) };
+  refine subset_imp_le j (Union I) hsub hOj hOU
+end;
+
+// Ord_set_cases: a set of ordinals is either empty, contains its own union,
+// or its union is a limit ordinal.
+opaque symbol Ord_set_cases (I : τ ι) :
+  π (Ball I (λ i, Ord i)) →
+  π (I = empty ∨ Union I ∈ I ∨ (Union I ∉ I ∧ Limit (Union I))) ≔
+begin
+  assume I hI;
+  have hOU : π (Ord (Union I)) { refine Ord_Union I hI };
+  refine Ord_cases (Union I) (I = empty ∨ Union I ∈ I ∨ (Union I ∉ I ∧ Limit (Union I)))
+    hOU _ _ _
+  { // ⋃I = 0: either I = 0, or every member of I is 0 and so ⋃I = 0 ∈ I
+    assume hU0;
+    refine ∨ₑ (em (I = empty)) _ _
+    { assume h; refine ∨ᵢ₁ h }
+    { assume hne;
+      refine ∨ᵢ₂ (∨ᵢ₁ _);
+      refine not_emptyE I (Union I ∈ I) hne _;
+      assume x hx;
+      have hx0 : π (x = empty)
+        { refine subset_empty x _;
+          rewrite left hU0;
+          refine Union_upper_h x I hx };
+      rewrite hU0;
+      rewrite left hx0;
+      refine hx } }
+  { // ⋃I = succ(j)
+    assume hb;
+    refine ∨ᵢ₂ (∨ᵢ₁ _);
+    refine ∃ₑ hb _;
+    assume j hj;
+    have hOj : π (Ord j) { refine ∧ₑ₁ (∧ₑ₂ hj) };
+    have hUj : π (Union I = succ j) { refine ∧ₑ₂ (∧ₑ₂ hj) };
+    // some member of I is not ≤ j
+    have hex : π (Bex I (λ i, ¬ (le i j))) {
+      refine ¬¬ₑ (Bex I (λ i, ¬ (le i j))) _;
+      assume hn;
+      have hall : π (le (Union I) j) {
+        refine Union_le I j _ hOj;
+        assume x hx;
+        refine ¬¬ₑ (le x j) _;
+        assume hnx;
+        refine hn (∃ᵢ x (∧ᵢ hx hnx)) };
+      have hsj : π (le (succ j) j) { refine ind_eq (eq_sym hUj) (λ w, le w j) hall };
+      refine lt_irrefl (succ j) hsj };
+    refine ∃ₑ hex _;
+    assume i hi;
+    have hiI : π (i ∈ I) { refine ∧ₑ₁ hi };
+    have hOi : π (Ord i) { refine hI i hiI };
+    have hji : π (lt j i) { refine ∧ₑ₁ (not_le_iff_lt i j hOi hOj) (∧ₑ₂ hi) };
+    have h1 : π (le (succ j) i) { refine succ_leI j i hOi (ltD j i hji) };
+    have h2 : π (le i (Union I))
+      { refine subset_imp_le (Union I) i (Union_upper_h i I hiI) hOU hOi };
+    have h2' : π (le i (succ j)) { refine ind_eq (eq_sym hUj) (λ w, le i w) h2 };
+    have hsi : π (succ j = i) { refine le_anti_sym (succ j) i h1 h2' };
+    rewrite hUj;
+    rewrite hsi;
+    refine hiI }
+  { // Limit(⋃I)
+    assume hL;
+    refine ∨ₑ (em (Union I ∈ I)) _ _
+    { assume h; refine ∨ᵢ₂ (∨ᵢ₁ h) }
+    { assume h; refine ∨ᵢ₂ (∨ᵢ₂ (∧ᵢ h hL)) } }
+end;
+
+// Ord_Union_eq_succD: ⟦∀x∈X. Ord(x); ⋃X = succ(j)⟧ ⟹ succ(j) ∈ X
+opaque symbol Ord_Union_eq_succD (X j : τ ι) :
+  π (Ball X (λ x, Ord x)) → π (Union X = succ j) → π (succ j ∈ X) ≔
+begin
+  assume X j hX hU;
+  refine ∨ₑ (Ord_set_cases X hX) _ _
+  { assume hX0;
+    have hjU : π (j ∈ Union X) { refine ind_eq hU (λ w, j ∈ w) (succI1 j) };
+    refine ∃ₑ (UnionE j X hjU) _;
+    assume B hB;
+    refine ⊥ₑ (emptyE B (ind_eq (eq_sym hX0) (λ w, B ∈ w) (∧ₑ₁ hB))) }
+  { assume h;
+    refine ∨ₑ h _ _
+    { assume hUX; refine ind_eq (eq_sym hU) (λ w, w ∈ X) hUX }
+    { assume h2;
+      refine ⊥ₑ (succ_LimitE j (ind_eq (eq_sym hU) (λ w, Limit w) (∧ₑ₂ h2))) } }
+end;
+
+// Limit_Union: ⟦I ≠ 0; ⋀i. i∈I ⟹ Limit(i)⟧ ⟹ Limit(⋃I)
+opaque symbol Limit_Union (I : τ ι) :
+  π (I ≠ empty) → (Π i : τ ι, π (i ∈ I) → π (Limit i)) → π (Limit (Union I)) ≔
+begin
+  assume I hne hL;
+  have hOU : π (Ord (Union I))
+    { refine Ord_Union I _;
+      assume i hi; refine Limit_is_Ord i (hL i hi) };
+  refine LimitI (Union I) hOU _ _
+  { refine not_emptyE I (Union I ≠ empty) hne _;
+    assume i hi;
+    refine ne_empty (Union I) empty
+      (UnionI empty i I (ltD empty i (Limit_has_0 i (hL i hi))) hi) }
+  { assume y hy;
+    refine ∃ₑ (UnionE y I hy) _;
+    assume B hB;
+    refine UnionI (succ y) B I (Limit_has_succ B y (hL B (∧ₑ₁ hB)) (∧ₑ₂ hB)) (∧ₑ₁ hB) }
 end;
