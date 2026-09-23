@@ -10,9 +10,7 @@
 // here would re-export Order/OrderType/... names to every module downstream of
 // Univ and change how they resolve shared names (e.g. `refl` in Int.lp).
 // (No cycle: none of Sum/Finite/Cardinal depends on Univ.)
-require ZF.Sum as Su;
-require ZF.Finite as Fi;
-require ZF.Cardinal as Ca;
+require open ZF.Sum ZF.Finite ZF.Cardinal;
 require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities
             ZF.func ZF.Fixedpt ZF.Trancl ZF.WF ZF.Ordinal ZF.Nat_ZF ZF.Epsilon;
 
@@ -87,10 +85,10 @@ end;
 
 // Isabelle func.sum_mono: ⟦A<=C; B<=D⟧ ⟹ A+B ⊆ C+D
 private opaque symbol sum_mono_h (A B C D : τ ι) :
-  π (A ⊆ C) → π (B ⊆ D) → π (Su.sum A B ⊆ Su.sum C D) ≔
+  π (A ⊆ C) → π (B ⊆ D) → π (sum A B ⊆ sum C D) ≔
 begin
   assume A B C D hAC hBD;
-  refine ∧ₑ₂ (Su.sum_subset_iff A B C D) (∧ᵢ hAC hBD)
+  refine ∧ₑ₂ (sum_subset_iff A B C D) (∧ᵢ hAC hBD)
 end;
 
 // Isabelle func.Pi_mono: B<=C ⟹ A->B ⊆ A->C
@@ -998,28 +996,28 @@ end;
 
 // Inl_in_VLimit: ⟦a ∈ Vfrom(A,i); Limit(i)⟧ ⟹ Inl(a) ∈ Vfrom(A,i)
 opaque symbol Inl_in_VLimit (a A i : τ ι) :
-  π (a ∈ Vfrom A i) → π (Limit i) → π (Su.Inl a ∈ Vfrom A i) ≔
+  π (a ∈ Vfrom A i) → π (Limit i) → π (Inl a ∈ Vfrom A i) ≔
 begin
   assume a A i ha hL;
-  rewrite Su.Inl_def;
+  rewrite Inl_def;
   refine Pair_in_VLimit empty a A i (zero_in_VLimit A i hL) ha hL
 end;
 
 // Inr_in_VLimit: ⟦b ∈ Vfrom(A,i); Limit(i)⟧ ⟹ Inr(b) ∈ Vfrom(A,i)
 opaque symbol Inr_in_VLimit (b A i : τ ι) :
-  π (b ∈ Vfrom A i) → π (Limit i) → π (Su.Inr b ∈ Vfrom A i) ≔
+  π (b ∈ Vfrom A i) → π (Limit i) → π (Inr b ∈ Vfrom A i) ≔
 begin
   assume b A i hb hL;
-  rewrite Su.Inr_def;
+  rewrite Inr_def;
   refine Pair_in_VLimit one b A i (one_in_VLimit A i hL) hb hL
 end;
 
 // sum_VLimit: Limit(i) ⟹ Vfrom(C,i)+Vfrom(C,i) ⊆ Vfrom(C,i)
 opaque symbol sum_VLimit (C i : τ ι) :
-  π (Limit i) → π (Su.sum (Vfrom C i) (Vfrom C i) ⊆ Vfrom C i) ≔
+  π (Limit i) → π (sum (Vfrom C i) (Vfrom C i) ⊆ Vfrom C i) ≔
 begin
   assume C i hL u hu;
-  refine Su.sumE u (Vfrom C i) (Vfrom C i) (u ∈ Vfrom C i) hu _ _
+  refine sumE u (Vfrom C i) (Vfrom C i) (u ∈ Vfrom C i) hu _ _
   { assume x hx hux;
     refine ind_eq hux (λ w, w ∈ Vfrom C i) (Inl_in_VLimit x C i hx hL) }
   { assume y hy huy;
@@ -1029,10 +1027,10 @@ end;
 // sum_subset_VLimit = subset_trans [OF sum_mono sum_VLimit]:
 //   ⟦A ⊆ Vfrom(C,i); B ⊆ Vfrom(C,i); Limit(i)⟧ ⟹ A+B ⊆ Vfrom(C,i)
 opaque symbol sum_subset_VLimit (A B C i : τ ι) :
-  π (A ⊆ Vfrom C i) → π (B ⊆ Vfrom C i) → π (Limit i) → π (Su.sum A B ⊆ Vfrom C i) ≔
+  π (A ⊆ Vfrom C i) → π (B ⊆ Vfrom C i) → π (Limit i) → π (sum A B ⊆ Vfrom C i) ≔
 begin
   assume A B C i hA hB hL;
-  refine subset_trans (Su.sum A B) (Su.sum (Vfrom C i) (Vfrom C i)) (Vfrom C i)
+  refine subset_trans (sum A B) (sum (Vfrom C i) (Vfrom C i)) (Vfrom C i)
     (sum_mono_h A B (Vfrom C i) (Vfrom C i) hA hB) (sum_VLimit C i hL)
 end;
 
@@ -1159,30 +1157,30 @@ end;
 //               ⟹ a+b ∈ Vfrom(A, succ(succ(succ(j))))
 opaque symbol sum_in_Vfrom (a b A j : τ ι) :
   π (a ∈ Vfrom A j) → π (b ∈ Vfrom A j) → π (Transset A) → π (one ∈ j) →
-  π (Su.sum a b ∈ Vfrom A (succ (succ (succ j)))) ≔
+  π (sum a b ∈ Vfrom A (succ (succ (succ j)))) ≔
 begin
   assume a b A j ha hb hT h1;
   have hTV : π (Transset (Vfrom A j)) { refine Transset_Vfrom A j hT };
   have h0V : π (empty ∈ Vfrom A j) { refine zero_in_Vfrom one j A h1 };
   have h1V : π (one ∈ Vfrom A j) { refine i_subset_Vfrom A j one h1 };
-  refine subset_mem_Vfrom (Su.sum a b) A (succ (succ j)) _;
+  refine subset_mem_Vfrom (sum a b) A (succ (succ j)) _;
   assume u hu;
-  refine Su.sumE u a b (u ∈ Vfrom A (succ (succ j))) hu _ _
+  refine sumE u a b (u ∈ Vfrom A (succ (succ j))) hu _ _
   { assume x hx hux;
-    rewrite hux; rewrite Su.Inl_def;
+    rewrite hux; rewrite Inl_def;
     refine Pair_in_Vfrom empty x A j h0V (TranssetD (Vfrom A j) a hTV ha x hx) }
   { assume y hy huy;
-    rewrite huy; rewrite Su.Inr_def;
+    rewrite huy; rewrite Inr_def;
     refine Pair_in_Vfrom one y A j h1V (TranssetD (Vfrom A j) b hTV hb y hy) }
 end;
 
 // sum_in_VLimit: ⟦a ∈ Vfrom(A,i); b ∈ Vfrom(A,i); Limit(i); Transset(A)⟧ ⟹ a+b ∈ Vfrom(A,i)
 opaque symbol sum_in_VLimit (a b A i : τ ι) :
   π (a ∈ Vfrom A i) → π (b ∈ Vfrom A i) → π (Limit i) → π (Transset A) →
-  π (Su.sum a b ∈ Vfrom A i) ≔
+  π (sum a b ∈ Vfrom A i) ≔
 begin
   assume a b A i ha hb hL hT;
-  refine in_VLimit a b A i (λ x y, Su.sum x y) ha hb hL _;
+  refine in_VLimit a b A i (λ x y, sum x y) ha hb hL _;
   assume x y j hj h1 hx hy;
   refine ∃ᵢ (succ (succ (succ j))) (∧ᵢ (sum_in_Vfrom x y A j hx hy hT h1) _);
   refine priv_succ_lt_Limit (succ (succ j)) i hL
@@ -1246,14 +1244,14 @@ end;
 
 // Finite_Vset: i ∈ nat ⟹ Finite(Vset(i))
 opaque symbol Finite_Vset (i : τ ι) :
-  π (i ∈ nat) → π (Ca.Finite (Vset i)) ≔
+  π (i ∈ nat) → π (Finite (Vset i)) ≔
 begin
   assume i hi;
-  have hall : π (Ball nat (λ n, Ca.Finite (Vset n))) {
-    refine nat_induct_ball (λ n, Ca.Finite (Vset n)) _ _
-    { refine ind_eq Vset_0 (λ w, Ca.Finite w) Ca.Finite_0 }
+  have hall : π (Ball nat (λ n, Finite (Vset n))) {
+    refine nat_induct_ball (λ n, Finite (Vset n)) _ _
+    { refine ind_eq Vset_0 (λ w, Finite w) Finite_0 }
     { assume n hn IH;
-      refine ind_eq (Vset_succ n) (λ w, Ca.Finite w) (Ca.Finite_Pow (Vset n) IH) }
+      refine ind_eq (Vset_succ n) (λ w, Finite w) (Finite_Pow (Vset n) IH) }
   };
   refine hall i hi
 end;
@@ -1277,19 +1275,19 @@ end;
 
 // rank_Inl: rank(a) < rank(Inl(a))
 opaque symbol rank_Inl (a : τ ι) :
-  π (lt (rank a) (rank (Su.Inl a))) ≔
+  π (lt (rank a) (rank (Inl a))) ≔
 begin
   assume a;
-  rewrite Su.Inl_def;
+  rewrite Inl_def;
   refine rank_pair2 empty a
 end;
 
 // rank_Inr: rank(a) < rank(Inr(a))
 opaque symbol rank_Inr (a : τ ι) :
-  π (lt (rank a) (rank (Su.Inr a))) ≔
+  π (lt (rank a) (rank (Inr a))) ≔
 begin
   assume a;
-  rewrite Su.Inr_def;
+  rewrite Inr_def;
   refine rank_pair2 one a
 end;
 
@@ -1531,23 +1529,23 @@ end;
 
 // Inl_in_univ: a ∈ univ(A) ⟹ Inl(a) ∈ univ(A)
 opaque symbol Inl_in_univ (a A : τ ι) :
-  π (a ∈ univ A) → π (Su.Inl a ∈ univ A) ≔
+  π (a ∈ univ A) → π (Inl a ∈ univ A) ≔
 begin
   assume a A ha;
-  refine priv_univ_out (Su.Inl a) A (Inl_in_VLimit a A nat (priv_univ_in a A ha) Limit_omega)
+  refine priv_univ_out (Inl a) A (Inl_in_VLimit a A nat (priv_univ_in a A ha) Limit_omega)
 end;
 
 // Inr_in_univ: b ∈ univ(A) ⟹ Inr(b) ∈ univ(A)
 opaque symbol Inr_in_univ (b A : τ ι) :
-  π (b ∈ univ A) → π (Su.Inr b ∈ univ A) ≔
+  π (b ∈ univ A) → π (Inr b ∈ univ A) ≔
 begin
   assume b A hb;
-  refine priv_univ_out (Su.Inr b) A (Inr_in_VLimit b A nat (priv_univ_in b A hb) Limit_omega)
+  refine priv_univ_out (Inr b) A (Inr_in_VLimit b A nat (priv_univ_in b A hb) Limit_omega)
 end;
 
 // sum_univ: univ(C)+univ(C) ⊆ univ(C)
 opaque symbol sum_univ (C : τ ι) :
-  π (Su.sum (univ C) (univ C) ⊆ univ C) ≔
+  π (sum (univ C) (univ C) ⊆ univ C) ≔
 begin
   assume C;
   rewrite univ_def;
@@ -1557,10 +1555,10 @@ end;
 // sum_subset_univ = subset_trans [OF sum_mono sum_univ]:
 //   ⟦A ⊆ univ(C); B ⊆ univ(C)⟧ ⟹ A+B ⊆ univ(C)
 opaque symbol sum_subset_univ (A B C : τ ι) :
-  π (A ⊆ univ C) → π (B ⊆ univ C) → π (Su.sum A B ⊆ univ C) ≔
+  π (A ⊆ univ C) → π (B ⊆ univ C) → π (sum A B ⊆ univ C) ≔
 begin
   assume A B C hA hB;
-  refine subset_trans (Su.sum A B) (Su.sum (univ C) (univ C)) (univ C)
+  refine subset_trans (sum A B) (sum (univ C) (univ C)) (univ C)
     (sum_mono_h A B (univ C) (univ C) hA hB) (sum_univ C)
 end;
 
@@ -1581,11 +1579,11 @@ end;
 
 // Fin_Vfrom_lemma: ⟦b ∈ Fin(Vfrom(A,i)); Limit(i)⟧ ⟹ ∃j. b ⊆ Vfrom(A,j) ∧ j<i
 opaque symbol Fin_Vfrom_lemma (b A i : τ ι) :
-  π (b ∈ Fi.Fin (Vfrom A i)) → π (Limit i) →
+  π (b ∈ Fin (Vfrom A i)) → π (Limit i) →
   π (`∃ (j : τ ι), b ⊆ Vfrom A j ∧ lt j i) ≔
 begin
   assume b A i hb hL;
-  refine Fi.Fin_induct (Vfrom A i) b (λ c, `∃ (j : τ ι), c ⊆ Vfrom A j ∧ lt j i) hb _ _
+  refine Fin_induct (Vfrom A i) b (λ c, `∃ (j : τ ι), c ⊆ Vfrom A j ∧ lt j i) hb _ _
   { refine ∃ᵢ empty (∧ᵢ (empty_subset (Vfrom A empty)) (Limit_has_0 i hL)) }
   { assume x y hx hy hxy IH;
     refine ∃ₑ IH _; assume j hj;
@@ -1601,7 +1599,7 @@ end;
 
 // Fin_VLimit: Limit(i) ⟹ Fin(Vfrom(A,i)) ⊆ Vfrom(A,i)
 opaque symbol Fin_VLimit (A i : τ ι) :
-  π (Limit i) → π (Fi.Fin (Vfrom A i) ⊆ Vfrom A i) ≔
+  π (Limit i) → π (Fin (Vfrom A i) ⊆ Vfrom A i) ≔
 begin
   assume A i hL b hb;
   refine ∃ₑ (Fin_Vfrom_lemma b A i hb hL) _; assume j hj;
@@ -1611,18 +1609,18 @@ end;
 // Fin_subset_VLimit = subset_trans [OF Fin_mono Fin_VLimit]:
 //   ⟦X ⊆ Vfrom(A,i); Limit(i)⟧ ⟹ Fin(X) ⊆ Vfrom(A,i)
 opaque symbol Fin_subset_VLimit (X A i : τ ι) :
-  π (X ⊆ Vfrom A i) → π (Limit i) → π (Fi.Fin X ⊆ Vfrom A i) ≔
+  π (X ⊆ Vfrom A i) → π (Limit i) → π (Fin X ⊆ Vfrom A i) ≔
 begin
   assume X A i hX hL;
-  refine subset_trans (Fi.Fin X) (Fi.Fin (Vfrom A i)) (Vfrom A i)
-    (Fi.Fin_mono X (Vfrom A i) hX) (Fin_VLimit A i hL)
+  refine subset_trans (Fin X) (Fin (Vfrom A i)) (Vfrom A i)
+    (Fin_mono X (Vfrom A i) hX) (Fin_VLimit A i hL)
 end;
 
 // Fin_univ: Fin(univ(A)) ⊆ univ(A)
-opaque symbol Fin_univ (A : τ ι) : π (Fi.Fin (univ A) ⊆ univ A) ≔
+opaque symbol Fin_univ (A : τ ι) : π (Fin (univ A) ⊆ univ A) ≔
 begin
   assume A;
-  refine ind_eq (univ_def A) (λ w, Fi.Fin w ⊆ w) (Fin_VLimit A nat Limit_omega)
+  refine ind_eq (univ_def A) (λ w, Fin w ⊆ w) (Fin_VLimit A nat Limit_omega)
 end;
 
 // nat_fun_VLimit: ⟦n ∈ nat; Limit(i)⟧ ⟹ n -> Vfrom(A,i) ⊆ Vfrom(A,i)
@@ -1630,8 +1628,8 @@ opaque symbol nat_fun_VLimit (n A i : τ ι) :
   π (n ∈ nat) → π (Limit i) → π (Pi n (λ _, Vfrom A i) ⊆ Vfrom A i) ≔
 begin
   assume n A i hn hL;
-  refine subset_trans (Pi n (λ _, Vfrom A i)) (Fi.Fin (Sigma nat (λ _, Vfrom A i))) (Vfrom A i)
-    (Fi.nat_fun_subset_Fin n (Vfrom A i) hn) _;
+  refine subset_trans (Pi n (λ _, Vfrom A i)) (Fin (Sigma nat (λ _, Vfrom A i))) (Vfrom A i)
+    (nat_fun_subset_Fin n (Vfrom A i) hn) _;
   refine Fin_subset_VLimit (Sigma nat (λ _, Vfrom A i)) A i _ hL;
   refine Sigma_subset_VLimit nat (λ _, Vfrom A i) A i (nat_subset_VLimit A i hL)
     (λ _ _, subset_refl (Vfrom A i)) hL
@@ -1658,19 +1656,19 @@ end;
 
 // FiniteFun.dom_subset:  A -||> B ⊆ Fin(A*B)
 private opaque symbol priv_FiniteFun_dom_subset (A B : τ ι) :
-  π (Fi.FiniteFun A B ⊆ Fi.Fin (Sigma A (λ _, B))) ≔
+  π (FiniteFun A B ⊆ Fin (Sigma A (λ _, B))) ≔
 begin
   assume A B;
-  refine lfp_subset (Fi.Fin (Sigma A (λ _, B))) _
+  refine lfp_subset (Fin (Sigma A (λ _, B))) _
 end;
 
 // FiniteFun_VLimit1: Limit(i) ⟹ Vfrom(A,i) -||> Vfrom(A,i) ⊆ Vfrom(A,i)
 opaque symbol FiniteFun_VLimit1 (A i : τ ι) :
-  π (Limit i) → π (Fi.FiniteFun (Vfrom A i) (Vfrom A i) ⊆ Vfrom A i) ≔
+  π (Limit i) → π (FiniteFun (Vfrom A i) (Vfrom A i) ⊆ Vfrom A i) ≔
 begin
   assume A i hL;
-  refine subset_trans (Fi.FiniteFun (Vfrom A i) (Vfrom A i))
-    (Fi.Fin (Sigma (Vfrom A i) (λ _, Vfrom A i))) (Vfrom A i)
+  refine subset_trans (FiniteFun (Vfrom A i) (Vfrom A i))
+    (Fin (Sigma (Vfrom A i) (λ _, Vfrom A i))) (Vfrom A i)
     (priv_FiniteFun_dom_subset (Vfrom A i) (Vfrom A i)) _;
   refine Fin_subset_VLimit (Sigma (Vfrom A i) (λ _, Vfrom A i)) A i _ hL;
   refine Sigma_subset_VLimit (Vfrom A i) (λ _, Vfrom A i) A i (subset_refl (Vfrom A i))
@@ -1679,34 +1677,34 @@ end;
 
 // FiniteFun_univ1: univ(A) -||> univ(A) ⊆ univ(A)
 opaque symbol FiniteFun_univ1 (A : τ ι) :
-  π (Fi.FiniteFun (univ A) (univ A) ⊆ univ A) ≔
+  π (FiniteFun (univ A) (univ A) ⊆ univ A) ≔
 begin
   assume A;
-  refine ind_eq (univ_def A) (λ w, Fi.FiniteFun w w ⊆ w) (FiniteFun_VLimit1 A nat Limit_omega)
+  refine ind_eq (univ_def A) (λ w, FiniteFun w w ⊆ w) (FiniteFun_VLimit1 A nat Limit_omega)
 end;
 
 // FiniteFun_VLimit: ⟦W ⊆ Vfrom(A,i); Limit(i)⟧ ⟹ W -||> Vfrom(A,i) ⊆ Vfrom(A,i)
 opaque symbol FiniteFun_VLimit (W A i : τ ι) :
-  π (W ⊆ Vfrom A i) → π (Limit i) → π (Fi.FiniteFun W (Vfrom A i) ⊆ Vfrom A i) ≔
+  π (W ⊆ Vfrom A i) → π (Limit i) → π (FiniteFun W (Vfrom A i) ⊆ Vfrom A i) ≔
 begin
   assume W A i hW hL;
-  refine subset_trans (Fi.FiniteFun W (Vfrom A i)) (Fi.FiniteFun (Vfrom A i) (Vfrom A i)) (Vfrom A i)
-    (Fi.FiniteFun_mono W (Vfrom A i) (Vfrom A i) (Vfrom A i) hW (subset_refl (Vfrom A i)))
+  refine subset_trans (FiniteFun W (Vfrom A i)) (FiniteFun (Vfrom A i) (Vfrom A i)) (Vfrom A i)
+    (FiniteFun_mono W (Vfrom A i) (Vfrom A i) (Vfrom A i) hW (subset_refl (Vfrom A i)))
     (FiniteFun_VLimit1 A i hL)
 end;
 
 // FiniteFun_univ: W ⊆ univ(A) ⟹ W -||> univ(A) ⊆ univ(A)
 opaque symbol FiniteFun_univ (W A : τ ι) :
-  π (W ⊆ univ A) → π (Fi.FiniteFun W (univ A) ⊆ univ A) ≔
+  π (W ⊆ univ A) → π (FiniteFun W (univ A) ⊆ univ A) ≔
 begin
   assume W A hW;
-  refine ind_eq (univ_def A) (λ w, Fi.FiniteFun W w ⊆ w)
+  refine ind_eq (univ_def A) (λ w, FiniteFun W w ⊆ w)
     (FiniteFun_VLimit W A nat (priv_univ_sub_in W A hW) Limit_omega)
 end;
 
 // FiniteFun_in_univ: ⟦f ∈ W -||> univ(A); W ⊆ univ(A)⟧ ⟹ f ∈ univ(A)
 opaque symbol FiniteFun_in_univ (f W A : τ ι) :
-  π (f ∈ Fi.FiniteFun W (univ A)) → π (W ⊆ univ A) → π (f ∈ univ A) ≔
+  π (f ∈ FiniteFun W (univ A)) → π (W ⊆ univ A) → π (f ∈ univ A) ≔
 begin
   assume f W A hf hW;
   refine FiniteFun_univ W A hW f hf
@@ -1715,7 +1713,7 @@ end;
 // FiniteFun_in_univ' = FiniteFun_in_univ [OF _ subsetI]:
 //   ⟦f ∈ W -||> univ(A); ⋀x. x ∈ W ⟹ x ∈ univ(A)⟧ ⟹ f ∈ univ(A)
 opaque symbol FiniteFun_in_univ' (f W A : τ ι) :
-  π (f ∈ Fi.FiniteFun W (univ A)) → (Π (x : τ ι), π (x ∈ W) → π (x ∈ univ A)) →
+  π (f ∈ FiniteFun W (univ A)) → (Π (x : τ ι), π (x ∈ W) → π (x ∈ univ A)) →
   π (f ∈ univ A) ≔
 begin
   assume f W A hf hW;
