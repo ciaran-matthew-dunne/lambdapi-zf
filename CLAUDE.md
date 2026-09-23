@@ -297,12 +297,12 @@ have hik_mem : π (i ∈ k) { refine ltD i k hik };
 
 ## 8. Status & direction
 
-Every module exists, builds green with zero admits, and assumes only
-Isabelle's ZF axioms plus choice. The remaining work is **completeness**
-(the dashboard's PORTED/GAPS lines) and **definition fidelity** (every `_def`
-RHS verbatim Isabelle). Run `./check.py` for the live picture — its NEXT line
-is the current move.
-
-When a module's source differs subtly from what's here (`Ordinal`/`Perm`/
-`Nat_ZF` were hand-ported), verify the symbol names you call still exist
-(`grep` the dep `.lp`).
+Completeness is done: `./check.py` reports every Isabelle fact ported (3105/3105),
+0 admits, trusted base = Isabelle's ZF axioms + choice. The remaining work is
+FIDELITY — see README.md "Known fidelity gaps" (a few non-verbatim
+definitions, duplicate constants in Order/EquivClass/OrderType/OrdLeast,
+a handful of statement shapes, non-forced renames). Fix them with the two
+techniques used throughout: (1) to change a definition X, first prove the old
+body as `X_unfold` and sed old `X_def` uses to it; (2) to change a statement,
+rename the old lemma to a non-Isabelle name, sed its uses, and add the
+Isabelle-shaped lemma under the Isabelle name.
