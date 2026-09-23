@@ -171,27 +171,9 @@ end;
 
 // A limit ordinal is a nonzero ordinal that is not a successor
 constant symbol Limit (i : τ ι) : Prop;
+// Limit(i) ≡ Ord(i) ∧ 0<i ∧ (∀y. y<i ⟶ succ(y)<i)
 constant symbol Limit_def (i : τ ι) :
-  π (Limit i = (Ord i ∧ i ≠ empty ∧ (`∀ (y : τ ι), y ∈ i ⇒ succ y ∈ i)));
-
-// LimitD: unfold Limit into its three conjuncts
-opaque symbol LimitD (i : τ ι) :
-  π (Limit i) →
-  π (Ord i ∧ i ≠ empty ∧ (`∀ (y : τ ι), y ∈ i ⇒ succ y ∈ i)) ≔
-begin
-  assume i h;
-  refine ind_eq (eq_sym (Limit_def i)) (λ p, p) h
-end;
-
-// LimitI: introduction
-opaque symbol LimitI (i : τ ι) :
-  π (Ord i) → π (i ≠ empty) → π (`∀ (y : τ ι), y ∈ i ⇒ succ y ∈ i) →
-  π (Limit i) ≔
-begin
-  assume i h1 h2 h3;
-  rewrite Limit_def;
-  refine ∧ᵢ h1 (∧ᵢ h2 h3)
-end;
+  π (Limit i = (Ord i ∧ lt empty i ∧ (`∀ (y : τ ι), lt y i ⇒ lt (succ y) i)));
 
 // ===========================================================================
 // Ordinal arithmetic (basic)
@@ -922,6 +904,48 @@ begin
     refine hne (eq_sym heq) }
 end;
 
+// Limit with 0<i and < unfolded to i≠0 and ∈ (port helper)
+opaque symbol Limit_unfold (i : τ ι) :
+  π (Limit i = (Ord i ∧ i ≠ empty ∧ (`∀ (y : τ ι), y ∈ i ⇒ succ y ∈ i))) ≔
+begin
+  assume i;
+  refine propExt _ _ _ _
+  { assume h;
+    have h' : π (Ord i ∧ lt empty i ∧ (`∀ (y : τ ι), lt y i ⇒ lt (succ y) i))
+      { refine ind_eq (eq_sym (Limit_def i)) (λ p, p) h };
+    have hOi : π (Ord i) { refine ∧ₑ₁ h' };
+    refine ∧ᵢ hOi (∧ᵢ _ _)
+    { assume h0; refine not_mem_empty empty _;
+      refine ind_eq (eq_sym h0) (λ w, empty ∈ w) (ltD empty i (∧ₑ₁ (∧ₑ₂ h'))) }
+    { assume y hy; refine ltD (succ y) i ((∧ₑ₂ (∧ₑ₂ h')) y (ltI y i hy hOi)) } }
+  { assume h;
+    rewrite Limit_def;
+    have hOi : π (Ord i) { refine ∧ₑ₁ h };
+    refine ∧ᵢ hOi (∧ᵢ (Ord_0_lt i hOi (∧ₑ₁ (∧ₑ₂ h))) _);
+    assume y hy;
+    refine ltI (succ y) i ((∧ₑ₂ (∧ₑ₂ h)) y (ltD y i hy)) hOi }
+end;
+
+// LimitD: unfold Limit into its three conjuncts
+opaque symbol LimitD (i : τ ι) :
+  π (Limit i) →
+  π (Ord i ∧ i ≠ empty ∧ (`∀ (y : τ ι), y ∈ i ⇒ succ y ∈ i)) ≔
+begin
+  assume i h;
+  refine ind_eq (eq_sym (Limit_unfold i)) (λ p, p) h
+end;
+
+// LimitI: introduction
+opaque symbol LimitI (i : τ ι) :
+  π (Ord i) → π (i ≠ empty) → π (`∀ (y : τ ι), y ∈ i ⇒ succ y ∈ i) →
+  π (Limit i) ≔
+begin
+  assume i h1 h2 h3;
+  rewrite Limit_unfold;
+  refine ∧ᵢ h1 (∧ᵢ h2 h3)
+end;
+
+
 // succ_leI_mem: Ord(j) → i ∈ j → le(succ(i), j)
 // i.e., succ(i) ∈ j ∨ succ(i) = j
 opaque symbol succ_leI_mem (i j : τ ι) :
@@ -1219,7 +1243,7 @@ begin
       // Not a successor → Limit
       refine hcaseL _;
       // Need: Ord(i) ∧ i ≠ 0 ∧ ∀y ∈ i. succ(y) ∈ i
-      rewrite Limit_def;
+      rewrite Limit_unfold;
       refine ∧ᵢ hOi (∧ᵢ hne _);
       assume y hyi;
       // y ∈ i, Ord(i) → Ord(y)
