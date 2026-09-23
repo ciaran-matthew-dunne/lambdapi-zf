@@ -24,14 +24,24 @@ constant symbol Inl_def (a : τ ι) : π (Inl a = Pair empty a);
 constant symbol Inr (b : τ ι) : τ ι;
 constant symbol Inr_def (b : τ ι) : π (Inr b = Pair one b);
 
-// case(c, d, p) = split(λ y z. cond(y, d(z), c(z)), p)
-//   = cond(fst(p), d(snd(p)), c(snd(p)))
-// In Isabelle: case(c,d) ≡ (λ<y,z>. cond(y, d(z), c(z)))
+// case(c,d) ≡ (λ⟨y,z⟩. cond(y, d(z), c(z)))
+// Isabelle's pattern-λ `λ⟨y,z⟩. t` is `split(λy z. t)`; `case` is a Lambdapi
+// keyword, hence the name case_sum.
 // When y=0 (Inl): cond(0,d(z),c(z)) = c(z)   [since 0 ≠ 1]
 // When y=1 (Inr): cond(1,d(z),c(z)) = d(z)   [since 1 = 1]
+// isa: case
 constant symbol case_sum (c d : τ ι → τ ι) (p : τ ι) : τ ι;
 constant symbol case_sum_def (c d : τ ι → τ ι) (p : τ ι) :
-  π (case_sum c d p = cond (fst p) (d (snd p)) (c (snd p)));
+  π (case_sum c d p = split (λ y z, cond y (d z) (c z)) p);
+
+// port-internal: split on a concrete pair (pair.thy's `split` simp lemma,
+// not available upstream under a usable name)
+private opaque symbol split_Pair_h (c : τ ι → τ ι → τ ι) (a b : τ ι) :
+  π (split c (Pair a b) = c a b) ≔
+begin
+  assume c a b;
+  rewrite split_def; rewrite fst_conv; rewrite snd_conv; reflexivity
+end;
 
 // Part(A, h) = {x ∈ A | ∃z. x = h(z)}
 constant symbol Part (A : τ ι) (h : τ ι → τ ι) : τ ι;
@@ -174,6 +184,38 @@ begin
     have hueq2 : π (u = Pair one y)
       { refine ind_eq (eq_sym hx1) (λ z, u = Pair z y) hueq };
     refine hright y hyB (ind_eq (Inr_def y) (λ w, u = w) hueq2) }
+end;
+
+// Sigma_bool: Sigma(bool,C) = C(0) + C(1)
+// (Isabelle states it just before InlI; it needs sumE/InlI/InrI here.)
+opaque symbol Sigma_bool (C : τ ι → τ ι) :
+  π (Sigma bool C = sum (C empty) (C one)) ≔
+begin
+  assume C;
+  refine equality_iffI (Sigma bool C) (sum (C empty) (C one)) _;
+  assume x;
+  apply ∧ᵢ
+  { assume hx;
+    refine ∃ₑ (SigmaE x bool C hx) _;
+    assume a ha;
+    refine ∃ₑ (∧ₑ₂ ha) _;
+    assume b hb;
+    rewrite (∧ₑ₂ hb);
+    refine boolE a (Pair a b ∈ sum (C empty) (C one)) (∧ₑ₁ ha) _ _
+    { assume h1;
+      have hb1 : π (b ∈ C one) { rewrite left h1; refine ∧ₑ₁ hb };
+      rewrite h1; rewrite left Inr_def;
+      refine InrI b (C empty) (C one) hb1 }
+    { assume h0;
+      have hb0 : π (b ∈ C empty) { rewrite left h0; refine ∧ₑ₁ hb };
+      rewrite h0; rewrite left Inl_def;
+      refine InlI b (C empty) (C one) hb0 } }
+  { assume hx;
+    refine sumE x (C empty) (C one) (x ∈ Sigma bool C) hx _ _
+    { assume y hy hxy; rewrite hxy; rewrite Inl_def;
+      refine SigmaI empty y bool C bool_0I hy }
+    { assume y hy hxy; rewrite hxy; rewrite Inr_def;
+      refine SigmaI one y bool C bool_1I hy } }
 end;
 
 // ===========================================================================
@@ -403,6 +445,36 @@ begin
     rewrite hAC; rewrite hBD; reflexivity }
 end;
 
+// sum_eq_2_times: A+A = 2*A
+opaque symbol sum_eq_2_times (A : τ ι) :
+  π (sum A A = Sigma two (λ _, A)) ≔
+begin
+  assume A;
+  refine equality_iffI (sum A A) (Sigma two (λ _, A)) _;
+  assume x;
+  apply ∧ᵢ
+  { assume hx;
+    refine sumE x A A (x ∈ Sigma two (λ _, A)) hx _ _
+    { assume y hy hxy; rewrite hxy; rewrite Inl_def;
+      refine SigmaI empty y two (λ _, A) (succI2 empty one (succI1 empty)) hy }
+    { assume y hy hxy; rewrite hxy; rewrite Inr_def;
+      refine SigmaI one y two (λ _, A) (succI1 one) hy } }
+  { assume hx;
+    refine ∃ₑ (SigmaE x two (λ _, A) hx) _;
+    assume a ha;
+    refine ∃ₑ (∧ₑ₂ ha) _;
+    assume b hb;
+    rewrite (∧ₑ₂ hb);
+    refine ∨ₑ (∧ₑ₁ (succ_iff a one) (∧ₑ₁ ha)) _ _
+    { assume h1; rewrite h1; rewrite left Inr_def;
+      refine InrI b A A (∧ₑ₁ hb) }
+    { assume ha1;
+      refine ∨ₑ (∧ₑ₁ (succ_iff a empty) ha1) _ _
+      { assume h0; rewrite h0; rewrite left Inl_def;
+        refine InlI b A A (∧ₑ₁ hb) }
+      { assume hae; refine ⊥ₑ (emptyE a hae) } } }
+end;
+
 // sum_empty: 0 + 0 = 0
 opaque symbol sum_empty :
   π (sum empty empty = empty) ≔
@@ -419,17 +491,15 @@ end;
 // ===========================================================================
 
 // case_Inl: case(c, d, Inl(a)) = c(a)
-// Inl(a) = ⟨0,a⟩; case_sum c d (Inl a) is convertible to
-// cond(fst⟨0,a⟩, d(snd⟨0,a⟩), c(snd⟨0,a⟩)); rewrite the Kuratowski
-// projections via fst_conv/snd_conv to cond(0, d a, c a), then cond_0.
+// Inl(a) = ⟨0,a⟩; case_sum c d ⟨0,a⟩ = split(…)⟨0,a⟩ = cond(0, d a, c a),
+// then cond_0.
 opaque symbol case_Inl (c d : τ ι → τ ι) (a : τ ι) :
   π (case_sum c d (Inl a) = c a) ≔
 begin
   assume c d a;
   rewrite case_sum_def;
   rewrite Inl_def;
-  rewrite (fst_conv empty a);
-  rewrite (snd_conv empty a);
+  rewrite split_Pair_h;
   refine cond_0 (d a) (c a)
 end;
 
@@ -440,8 +510,7 @@ begin
   assume c d b;
   rewrite case_sum_def;
   rewrite Inr_def;
-  rewrite (fst_conv one b);
-  rewrite (snd_conv one b);
+  rewrite split_Pair_h;
   refine cond_1 (d b) (c b)
 end;
 
@@ -466,6 +535,75 @@ begin
     rewrite hueq;
     rewrite (case_Inr c d y);
     refine hd y hyB }
+end;
+
+// expand_case: u ∈ A+B ⟹
+//   R(case(c,d,u)) ⟷ ((∀x∈A. u = Inl(x) ⟶ R(c(x))) ∧ (∀y∈B. u = Inr(y) ⟶ R(d(y))))
+opaque symbol expand_case (u A B : τ ι) (c d : τ ι → τ ι) (R : τ ι → Prop) :
+  π (u ∈ sum A B) →
+  π (R (case_sum c d u) ⇔
+     (Ball A (λ x, u = Inl x ⇒ R (c x)) ∧ Ball B (λ y, u = Inr y ⇒ R (d y)))) ≔
+begin
+  assume u A B c d R hu;
+  apply ∧ᵢ
+  { assume hR;
+    apply ∧ᵢ
+    { assume x hx hux;
+      rewrite left (case_Inl c d x);
+      rewrite left hux;
+      refine hR }
+    { assume y hy huy;
+      rewrite left (case_Inr c d y);
+      rewrite left huy;
+      refine hR } }
+  { assume hconj;
+    refine sumE u A B (R (case_sum c d u)) hu _ _
+    { assume x hx hux; rewrite hux; rewrite (case_Inl c d x);
+      refine ∧ₑ₁ hconj x hx hux }
+    { assume y hy huy; rewrite huy; rewrite (case_Inr c d y);
+      refine ∧ₑ₂ hconj y hy huy } }
+end;
+
+// case_cong: ⟦z ∈ A+B; ⋀x. x∈A ⟹ c(x)=c'(x); ⋀y. y∈B ⟹ d(y)=d'(y)⟧
+//   ⟹ case(c,d,z) = case(c',d',z)
+opaque symbol case_cong (z A B : τ ι) (c c' d d' : τ ι → τ ι) :
+  π (z ∈ sum A B) →
+  (Π (x : τ ι), π (x ∈ A) → π (c x = c' x)) →
+  (Π (y : τ ι), π (y ∈ B) → π (d y = d' y)) →
+  π (case_sum c d z = case_sum c' d' z) ≔
+begin
+  assume z A B c c' d d' hz hc hd;
+  refine sumE z A B (case_sum c d z = case_sum c' d' z) hz _ _
+  { assume x hx hzx; rewrite hzx;
+    rewrite (case_Inl c d x); rewrite (case_Inl c' d' x);
+    refine hc x hx }
+  { assume y hy hzy; rewrite hzy;
+    rewrite (case_Inr c d y); rewrite (case_Inr c' d' y);
+    refine hd y hy }
+end;
+
+// case_case: z ∈ A+B ⟹
+//   case(c, d, case(λx. Inl(c'(x)), λy. Inr(d'(y)), z)) =
+//   case(λx. c(c'(x)), λy. d(d'(y)), z)
+opaque symbol case_case (z A B : τ ι) (c d c' d' : τ ι → τ ι) :
+  π (z ∈ sum A B) →
+  π (case_sum c d (case_sum (λ x, Inl (c' x)) (λ y, Inr (d' y)) z) =
+     case_sum (λ x, c (c' x)) (λ y, d (d' y)) z) ≔
+begin
+  assume z A B c d c' d' hz;
+  refine sumE z A B _ hz _ _
+  { assume x hx hzx; rewrite hzx;
+    rewrite (case_Inl (λ x, Inl (c' x)) (λ y, Inr (d' y)) x);
+    simplify rule off;
+    rewrite (case_Inl c d (c' x));
+    rewrite (case_Inl (λ x, c (c' x)) (λ y, d (d' y)) x);
+    reflexivity }
+  { assume y hy hzy; rewrite hzy;
+    rewrite (case_Inr (λ x, Inl (c' x)) (λ y, Inr (d' y)) y);
+    simplify rule off;
+    rewrite (case_Inr c d (d' y));
+    rewrite (case_Inr (λ x, c (c' x)) (λ y, d (d' y)) y);
+    reflexivity }
 end;
 
 // ===========================================================================
@@ -625,6 +763,19 @@ begin
       { refine CollectI x A P hxA hPx };
     // x ∈ Part(Collect(A,P), h) since x ∈ Collect(A,P) and ∃z. x = h(z)
     refine ∧ₑ₂ (Part_iff x (Collect A P) h) (∧ᵢ hxcol hex) }
+end;
+
+// Part_CollectE = Part_Collect [THEN equalityD1, THEN subsetD, THEN CollectE]:
+//   ⟦c ∈ Part(Collect(A,P),h); ⟦c ∈ Part(A,h); P(c)⟧ ⟹ R⟧ ⟹ R
+opaque symbol Part_CollectE (c A : τ ι) (P : τ ι → Prop) (h : τ ι → τ ι)
+  (R : Prop) :
+  π (c ∈ Part (Collect A P) h) → (π (c ∈ Part A h) → π (P c) → π R) → π R ≔
+begin
+  assume c A P h R hc hk;
+  have hc' : π (c ∈ Collect (Part A h) P)
+    { refine equalityD1 (Part (Collect A P) h) (Collect (Part A h) P)
+        (Part_Collect A P h) c hc };
+  refine hk (CollectD1 c (Part A h) P hc') (CollectD2 c (Part A h) P hc')
 end;
 
 // Part_Inr2: Part(A+B, λx. Inr(h(x))) = {Inr(y) | y ∈ Part(B,h)}
