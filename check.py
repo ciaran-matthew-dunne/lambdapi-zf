@@ -590,6 +590,35 @@ def ported_modules():
 
 
 _PORTED_CACHE = {}
+_TAG_CACHE = {}
+
+
+def all_tagged_names():
+    """{module: Isabelle names claimed by `// isa:` tags only}."""
+    if not _TAG_CACHE:
+        files, _ = port_modules()
+        for f in files:
+            t = (REPO / f).read_text(errors="replace")
+            _TAG_CACHE[f[:-3]] = {x for m in ISA_TAG.finditer(t)
+                                  for x in re.split(r"[,\s]+", m.group(1).strip())
+                                  if x}
+    return _TAG_CACHE
+
+
+_CONST_NAMES = set()
+
+
+def isabelle_constant_names():
+    """Names of Isabelle constants (definitions, consts, primrec/datatype/
+    inductive sets) across all theories."""
+    if not _CONST_NAMES:
+        kinds = {"definition", "abbreviation", "const", "primrec", "fun",
+                 "function", "datatype", "codatatype", "inductive",
+                 "coinductive", "axiom"}
+        for thy in ISA.glob("*.thy"):
+            _CONST_NAMES.update(nm for nm, kind, _ in thy_facts(thy)
+                                if kind in kinds)
+    return _CONST_NAMES
 
 
 def all_ported_names():
@@ -622,8 +651,23 @@ def audit_module(mod):
     src = {nm for nm, _, _ in facts}
     targets = here - src  # a symbol that IS a source name can't be a rename
     present, elsewhere, genuine, skip, renamed = [], [], [], [], []
+    consts = isabelle_constant_names()
+    tags = all_tagged_names()
+    tagged_here = tags.get(mod, set())
+    tagged_anywhere = set().union(*tags.values())
+    lemma_kinds = {"lemma", "theorem", "corollary", "proposition",
+                   "schematic_goal", "lemmas", "inductive_cases"}
     for nm, kind, line in facts:
-        if kind == "bundle" or SKIP_RE.search(nm):
+        if kind in lemma_kinds and nm in consts:
+            # a LEMMA named like a constant (Epsilon's `transrec`, …): the
+            # constant's symbol does not port it — only an `// isa:` tag does
+            if nm in tagged_here:
+                present.append(nm)
+            elif nm in tagged_anywhere:
+                elsewhere.append(nm)
+            else:
+                genuine.append((nm, None))
+        elif kind == "bundle" or SKIP_RE.search(nm):
             skip.append(nm)
         elif nm in here:
             present.append(nm)
