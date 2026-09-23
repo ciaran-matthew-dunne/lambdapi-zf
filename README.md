@@ -155,7 +155,7 @@ Arithmetic · integers · datatypes
 
 Umbrella · choice
   ZF            ← List, IntDiv, CardinalArith
-  AC            ← ZF                            · port depends only on ZF_Base
+  AC            ← ZF
   Zorn          ← OrderArith, AC, Inductive
   Cardinal_AC   ← CardinalArith, Zorn
   InfDatatype   ← Datatype, Univ, Finite, Cardinal_AC

@@ -7,7 +7,7 @@
 // (witness Sigma A (λx,x)) and carried no choice strength — replaced
 // 2026-07-11 with the faithful statement.
 
-require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.func;
+require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.func ZF.ZF;
 
 // ===========================================================================
 // The axiom

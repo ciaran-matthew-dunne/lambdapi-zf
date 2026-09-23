@@ -23,7 +23,7 @@
 // Isabelle's 'a::{}.  The predicate lemmas instantiate a := o (the result is a
 // Prop, usable under π); the set lemmas instantiate a := ι.
 
-require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.Bool_ZF ZF.Sum;
+require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.Bool_ZF ZF.Sum ZF.func;
 
 // ===========================================================================
 // Quine ordered pairing: <a;b> ≡ a+b
