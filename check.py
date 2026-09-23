@@ -6,7 +6,7 @@ One script, one loop: build → worklist → gates → NEXT action.
   ./check.py                  dashboard: cold build of the whole port, admit
                               worklist, completeness gaps, repo hygiene,
                               anti-cheat gates, NEXT action
-  ./check.py Foo.lp [...]     fast targeted type-check (warm, writes .lpo)
+  ./check.py Foo.lp [...]     targeted cold type-check of Foo.lp + its deps
   ./check.py --gate           dashboard + exit non-zero iff build red or any
                               gate fails — run this BEFORE every commit
   ./check.py --next           just the next-action line
@@ -20,10 +20,11 @@ One script, one loop: build → worklist → gates → NEXT action.
 
 Design notes
 ------------
-* The dashboard build is ALWAYS COLD (every .lpo removed first): lambdapi only
-  prints the `axiom _axNNN: <statement>` lines for `admit`s while actually
-  type-checking a file, so a warm cache would hide both admits and breakage.
-  A full cold build is ~4s — the loop can afford the truth every step.
+* Every build is COLD and writes no .lpo: lambdapi only prints the
+  `axiom _axNNN: <statement>` lines for `admit`s while actually type-checking
+  a file, and it reuses a .lpo even after a dependency changed, so a cache
+  would hide admits and breakage (or crash linking). A full cold build is
+  ~6s — the loop can afford the truth every step.
 * Anti-cheat gates: the bare logical axioms must be exactly the trusted base
   in `trusted-axioms.txt` (Isabelle's ZF axioms + choice, statements pinned);
   versus **git HEAD**, no proved symbol may revert to `admit` and no ported
@@ -35,7 +36,7 @@ Design notes
   mask the port's state. (The gates read HEAD's .check-exclude, so *newly*
   excluding a file does not silently drop its protections.)
 * The lambdapi binary here is a moving dev target; this script relies only on
-  stable CLI surface (`check`, `-c`, `--too-long`, `--no-colors`).
+  stable CLI surface (`check`, `--too-long`, `--no-colors`).
 """
 import argparse
 import json
@@ -119,10 +120,9 @@ def run_cold_build():
     Cold because lambdapi silently loads a cached .lpo — a warm build reports
     zero admits and can show a stale green."""
     files, _ = port_modules()
-    for lpo in REPO.glob("*.lpo"):
-        lpo.unlink()
+    clear_lpo()
     t0 = time.monotonic()
-    r = subprocess.run(["lambdapi", "check", "-c", "--no-colors",
+    r = subprocess.run(["lambdapi", "check", "--no-colors",
                         "--too-long=10", *files],
                        cwd=REPO, capture_output=True, text=True)
     dt = time.monotonic() - t0
@@ -163,9 +163,20 @@ def run_cold_build():
     return r.returncode == 0, axioms, errors, len(warnings), dt
 
 
+def clear_lpo():
+    """Remove every cached .lpo. lambdapi reuses a .lpo that is newer than its
+    own source even when a DEPENDENCY changed, which yields false greens or
+    `sign.ml` link assertion crashes; the whole port builds cold in seconds,
+    so check.py never caches."""
+    for lpo in REPO.glob("*.lpo"):
+        lpo.unlink()
+
+
 def check_files(files):
-    """Targeted `lambdapi check -c` on specific files, streaming output."""
-    r = subprocess.run(["lambdapi", "check", "-c", "--too-long=10", *files],
+    """Targeted cold `lambdapi check` on specific files (and their deps),
+    streaming output; writes no cache."""
+    clear_lpo()
+    r = subprocess.run(["lambdapi", "check", "--too-long=10", *files],
                        cwd=REPO)
     if r.returncode == 0:
         print("OK: type-checked successfully.")

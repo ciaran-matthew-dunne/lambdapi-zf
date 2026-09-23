@@ -23,7 +23,7 @@ gates, and the next action, in one place:
 ./check.py                 # THE loop sensor: cold build of the whole port +
                            #   admit worklist + gaps + repo hygiene +
                            #   anti-cheat gates + NEXT action  (~4s)
-./check.py Order.lp        # fast targeted type-check (+ deps; writes .lpo)
+./check.py Order.lp        # targeted cold type-check (+ deps; no cache)
 lambdapi check Foo.lp      # read-only check (no .lpo written)
 ./check.py --gate          # exit nonzero iff build red / cheated / regressed
                            #   — run BEFORE every commit
@@ -276,12 +276,11 @@ have hik_mem : π (i ∈ k) { refine ltD i k hik };
 
 ## 7. Gotchas
 
-- **Stale `.lpo` caches.** `lambdapi check` reuses a `.lpo` if it is newer than its
-  *source*, but it does **not** always invalidate on a *dependency* change. The
-  `./check.py` dashboard is immune (it always builds cold), but after editing a
-  base file (e.g. `pair.lp`, `Ordinal.lp`) don't trust *targeted* checks until
-  you've re-run `./check.py` — a stale cache can show a false "OK". The
-  edit-time hook is `-c`-free precisely to avoid writing stale caches.
+- **Stale `.lpo` caches.** `lambdapi check` reuses a `.lpo` that is newer than its
+  own *source* even when a *dependency* changed — giving false greens or a
+  `sign.ml … Assertion failed` link crash. `check.py` never writes `.lpo`
+  (every build is cold, ~6 s). If you ran `lambdapi check -c` yourself, delete
+  `*.lpo` before trusting a targeted result.
 - **Counting admits.** `grep -cw admit` counts *comment* lines containing the
   word too. The authoritative count is the dashboard's ADMITS line (harvested
   from the type-checker itself); `./check.py --admits Foo` lists them as
