@@ -70,7 +70,7 @@ begin
   refine hR x y (∧ₑ₁ hx) (∧ₑ₂ hx)
 end;
 
-// pair.thy SigmaE: ⟦c ∈ Sigma(A,B); ⋀x y. ⟦x ∈ A; y ∈ B(x); c=⟨x,y⟩⟧ ⟹ R⟧ ⟹ R
+// pair.thy SigmaD: ⟦c ∈ Sigma(A,B); ⋀x y. ⟦x ∈ A; y ∈ B(x); c=⟨x,y⟩⟧ ⟹ R⟧ ⟹ R
 private opaque symbol SigmaE_h (c A : τ ι) (B : τ ι → τ ι) (R : Prop) :
   π (c ∈ Sigma A B) →
   (Π (x y : τ ι), π (x ∈ A) → π (y ∈ B x) → π (c = Pair x y) → π R) → π R ≔
@@ -95,14 +95,14 @@ begin
   { assume h; refine SigmaI a b A B (∧ₑ₁ h) (∧ₑ₂ h) }
 end;
 
-// pair.thy SigmaD1: ⟨a,b⟩ ∈ Sigma(A,B) ⟹ a ∈ A
+// pair.thy fst_type: ⟨a,b⟩ ∈ Sigma(A,B) ⟹ a ∈ A
 private opaque symbol SigmaD1_h (a b A : τ ι) (B : τ ι → τ ι) :
   π (Pair a b ∈ Sigma A B) → π (a ∈ A) ≔
 begin
   assume a b A B h; refine ∧ₑ₁ (∧ₑ₁ (Sigma_iff_h a b A B) h)
 end;
 
-// pair.thy SigmaD2: ⟨a,b⟩ ∈ Sigma(A,B) ⟹ b ∈ B(a)
+// pair.thy snd_type: ⟨a,b⟩ ∈ Sigma(A,B) ⟹ b ∈ B(a)
 private opaque symbol SigmaD2_h (a b A : τ ι) (B : τ ι → τ ι) :
   π (Pair a b ∈ Sigma A B) → π (b ∈ B a) ≔
 begin
@@ -386,9 +386,9 @@ begin
   assume p hp;
   // p ∈ f and f ⊆ Sigma(A,B), so p ∈ Sigma(A,B)
   have hpS : π (p ∈ Sigma A B) { refine hsub p hp };
-  // By SigmaE: ∃x∈A. ∃y∈B(x). p = Pair(x,y)
+  // By SigmaD: ∃x∈A. ∃y∈B(x). p = Pair(x,y)
   have hbex : π (Bex A (λ x, Bex (B x) (λ y, p = Pair x y)))
-    { refine SigmaE p A B hpS };
+    { refine SigmaD p A B hpS };
   refine ∃ₑ hbex _;
   assume x hx;
   have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
@@ -623,9 +623,9 @@ begin
   have hmem : π (Pair a (fapply f a) ∈ f) { refine Pi_apply_Pair f a A B hf ha };
   have hsub : π (f ⊆ Sigma A B) { refine Pi_subset_Sigma f A B hf };
   have hpS : π (Pair a (fapply f a) ∈ Sigma A B) { refine hsub (Pair a (fapply f a)) hmem };
-  // SigmaE gives ∃x∈A. ∃y∈B(x). Pair(a, fapply(f,a)) = Pair(x,y)
+  // SigmaD gives ∃x∈A. ∃y∈B(x). Pair(a, fapply(f,a)) = Pair(x,y)
   have hbex : π (Bex A (λ x, Bex (B x) (λ y, Pair a (fapply f a) = Pair x y)))
-    { refine SigmaE (Pair a (fapply f a)) A B hpS };
+    { refine SigmaD (Pair a (fapply f a)) A B hpS };
   refine ∃ₑ hbex _;
   assume x hx;
   have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
@@ -828,10 +828,10 @@ begin
   assume A b a;
   refine ∨ₑ (em (a ∈ A)) _ _
   { assume ha;
-    rewrite (If_P (a ∈ A) (b a) empty ha);
+    rewrite (if_P (a ∈ A) (b a) empty ha);
     refine beta A b a ha }
   { assume hna;
-    rewrite (If_not_P (a ∈ A) (b a) empty hna);
+    rewrite (if_not_P (a ∈ A) (b a) empty hna);
     refine apply_0 a (Lambda A b) _;
     assume hd; refine hna (domain_Lambda_subset A b a hd) }
 end;
@@ -929,10 +929,10 @@ begin
   assume A;
   refine ∨ₑ (em (A = empty)) _ _
   { assume hA;
-    rewrite (If_P (A = empty) (singleton empty) empty hA);
+    rewrite (if_P (A = empty) (singleton empty) empty hA);
     rewrite hA; refine Pi_empty1 (λ _, empty) }
   { assume hA;
-    rewrite (If_not_P (A = empty) (singleton empty) empty hA);
+    rewrite (if_not_P (A = empty) (singleton empty) empty hA);
     refine equals0I (Pi A (λ _, empty)) _;
     assume f hf;
     refine not_emptyE A ⊥ hA _;
@@ -959,7 +959,7 @@ begin
   { assume h;
     rewrite (∧ₑ₁ h);
     rewrite (Pi_empty2 A);
-    refine If_not_P (A = empty) (singleton empty) empty (∧ₑ₂ h) }
+    refine if_not_P (A = empty) (singleton empty) empty (∧ₑ₂ h) }
 end;
 
 // ---------------------------------------------------------------------------
@@ -978,7 +978,7 @@ begin
     { refine CollectD2 f (Pow (Sigma A B)) (λ g, A ⊆ domain g ∧ function g) hf' };
   have hAsub : π (A ⊆ domain f) { refine ∧ₑ₁ hcond };
   // domain(f) ⊆ A: if x ∈ domain(f), then ∃y. Pair(x,y) ∈ f ⊆ Sigma(A,B),
-  // so by SigmaE, x ∈ A
+  // so by SigmaD, x ∈ A
   have hdomsub : π (domain f ⊆ A)
   { assume x hx;
     have hex : π (`∃ (y : τ ι), Pair x y ∈ f) { refine domainE x f hx };
@@ -986,7 +986,7 @@ begin
     assume y hy;
     have hpS : π (Pair x y ∈ Sigma A B) { refine hsub (Pair x y) hy };
     have hbex : π (Bex A (λ a, Bex (B a) (λ b, Pair x y = Pair a b)))
-      { refine SigmaE (Pair x y) A B hpS };
+      { refine SigmaD (Pair x y) A B hpS };
     refine ∃ₑ hbex _;
     assume a ha;
     have haA : π (a ∈ A) { refine ∧ₑ₁ ha };
@@ -1155,7 +1155,7 @@ begin
       symmetry; refine function_apply_equality x y f hxy hf };
   refine ∨ₑ (em (C ⊆ domain f)) _ _
   { assume hC;
-    rewrite (If_P (C ⊆ domain f) (Image f C) (cons empty (Image f C)) hC);
+    rewrite (if_P (C ⊆ domain f) (Image f C) (cons empty (Image f C)) hC);
     refine equality_iffI (RepFun C (λ x, fapply f x)) (Image f C) _;
     assume y; apply ∧ᵢ
     { assume hy;
@@ -1165,7 +1165,7 @@ begin
       refine imageI x (fapply f x) f C (function_apply_Pair f x hf (hC x hxC)) hxC }
     { refine himg y } }
   { assume hC;
-    rewrite (If_not_P (C ⊆ domain f) (Image f C) (cons empty (Image f C)) hC);
+    rewrite (if_not_P (C ⊆ domain f) (Image f C) (cons empty (Image f C)) hC);
     refine equality_iffI (RepFun C (λ x, fapply f x)) (cons empty (Image f C)) _;
     assume y; apply ∧ᵢ
     { assume hy;
@@ -1200,7 +1200,7 @@ opaque symbol image_function (f C : τ ι) :
 begin
   assume f C hf hC;
   rewrite (Repfun_function_if f C hf);
-  rewrite (If_P (C ⊆ domain f) (Image f C) (cons empty (Image f C)) hC);
+  rewrite (if_P (C ⊆ domain f) (Image f C) (cons empty (Image f C)) hC);
   reflexivity
 end;
 
@@ -1458,12 +1458,12 @@ begin
   assume f A a;
   refine ∨ₑ (em (a ∈ A)) _ _
   { assume ha;
-    rewrite (If_P (a ∈ A) (fapply f a) empty ha);
+    rewrite (if_P (a ∈ A) (fapply f a) empty ha);
     refine fapply_cong_h (restrict f A) f a _ _
     { assume y hy; refine restrictD1 (Pair a y) f A hy }
     { assume y hy; refine restrictI a y f A hy ha } }
   { assume hna;
-    rewrite (If_not_P (a ∈ A) (fapply f a) empty hna);
+    rewrite (if_not_P (a ∈ A) (fapply f a) empty hna);
     refine apply_0 a (restrict f A) _;
     assume hd;
     refine domainE_h a (restrict f A) ⊥ hd _;
@@ -1686,7 +1686,7 @@ begin
   assume x hxz hxC;
   have hS : π (Pair x z ∈ Sigma A (λ _, B))
     { refine Pi_subset_Sigma f A (λ _, B) hf (Pair x z) hxz };
-  refine ind_eq (eq_sym (snd_conv x z)) (λ w, w ∈ B) (SigmaD2 (Pair x z) A (λ _, B) hS)
+  refine ind_eq (eq_sym (snd_conv x z)) (λ w, w ∈ B) (snd_type (Pair x z) A (λ _, B) hS)
 end;
 
 // Pi_weaken_type: weaken the codomain family pointwise (func.thy)
@@ -1700,7 +1700,7 @@ begin
   refine ∧ᵢ (∧ₑ₁ hparts) (∧ᵢ _ (∧ₑ₂ (∧ₑ₂ hparts)));
   assume p hp;
   have hpS : π (p ∈ Sigma A B) { refine ∧ₑ₁ (∧ₑ₂ hparts) p hp };
-  refine ∃ₑ (SigmaE p A B hpS) _;
+  refine ∃ₑ (SigmaD p A B hpS) _;
   assume x hx;
   refine ∃ₑ (∧ₑ₂ hx) _;
   assume y hy;
@@ -1904,7 +1904,7 @@ begin
   assume c f b a hc;
   refine ∨ₑ (em (a = c)) _ _
   { assume hac;
-    rewrite (If_P (a = c) b (fapply f a) hac);
+    rewrite (if_P (a = c) b (fapply f a) hac);
     rewrite hac;
     have e : π (fapply (cons (Pair c b) f) c = fapply (singleton (Pair c b)) c)
       { refine fapply_cong_h (cons (Pair c b) f) (singleton (Pair c b)) c _ _
@@ -1920,7 +1920,7 @@ begin
       (fun_is_function (singleton (Pair c b)) (singleton c) (λ _, singleton b)
         (singleton_fun c b)) }
   { assume hac;
-    rewrite (If_not_P (a = c) b (fapply f a) hac);
+    rewrite (if_not_P (a = c) b (fapply f a) hac);
     refine fapply_cong_h (cons (Pair c b) f) f a _ _
     { assume y hy;
       refine ∨ₑ (∧ₑ₁ (cons_iff (Pair a y) (Pair c b) f) hy) _ (λ h, h);
@@ -1985,7 +1985,7 @@ opaque symbol succ_fun_eq (n B : τ ι) :
 begin
   assume n B;
   rewrite (succ_def n);
-  refine cons_fun_eq n n B (mem_irrefl n)
+  refine cons_fun_eq n n B (mem_not_refl n)
 end;
 
 // ===========================================================================
@@ -2014,7 +2014,7 @@ begin
         refine hz };
     rewrite h0;
     have hzx : π (¬ (z = x)) { assume e; refine hz _; rewrite e; refine consI1 x (domain f) };
-    rewrite (If_not_P (z = x) y (fapply f z) hzx);
+    rewrite (if_not_P (z = x) y (fapply f z) hzx);
     symmetry; refine apply_0 z f _;
     assume hd; refine hz (consI2 z x (domain f) hd) }
 end;
@@ -2032,9 +2032,9 @@ begin
   assume w hw;
   refine ∨ₑ (em (w = x)) _ _
   { assume hwx;
-    refine eq_trans (If_P (w = x) y (fapply f w) hwx) _;
+    refine eq_trans (if_P (w = x) y (fapply f w) hwx) _;
     rewrite hwx; symmetry; refine hfx }
-  { assume hwx; refine If_not_P (w = x) y (fapply f w) hwx }
+  { assume hwx; refine if_not_P (w = x) y (fapply f w) hwx }
 end;
 
 opaque symbol domain_update (f x y : τ ι) :
@@ -2057,10 +2057,10 @@ begin
   assume w hw;
   refine ∨ₑ (em (w = x)) _ _
   { assume hwx;
-    refine ind_eq (If_P (w = x) y (fapply f w) hwx) (λ t, t ∈ B w)
+    refine ind_eq (if_P (w = x) y (fapply f w) hwx) (λ t, t ∈ B w)
       (ind_eq hwx (λ t, y ∈ B t) hy) }
   { assume hwx;
-    refine ind_eq (If_not_P (w = x) y (fapply f w) hwx) (λ t, t ∈ B w)
+    refine ind_eq (if_not_P (w = x) y (fapply f w) hwx) (λ t, t ∈ B w)
       (apply_type f A B w hf hw) }
 end;
 
