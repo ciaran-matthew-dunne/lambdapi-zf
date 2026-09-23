@@ -928,31 +928,6 @@ begin
   refine apply_type f A B a (bij_is_fun f A B hf) ha
 end;
 
-// id_conv: x ∈ A → (id_fun A)`x = x
-opaque symbol id_conv (A x : τ ι) :
-  π (x ∈ A) → π (fapply (id_fun A) x = x) ≔
-begin
-  assume A x hx;
-  rewrite id_fun_def;
-  refine beta A (λ z, z) x hx
-end;
-
-// id_bij: id_fun A ∈ bij(A,A)
-opaque symbol id_bij (A : τ ι) : π (id_fun A ∈ bij A A) ≔
-begin
-  assume A;
-  rewrite id_fun_def;
-  rewrite bij_def;
-  refine IntI (Lambda A (λ x, x)) (inj A A) (surj A A) _ _
-  { refine lam_injective A A (λ x, x) (λ x, x) _ _
-    { assume x hx; apply hx }
-    { assume x hx; reflexivity } }
-  { refine lam_surjective A A (λ x, x) (λ x, x) _ _ _
-    { assume x hx; apply hx }
-    { assume y hy; apply hy }
-    { assume y hy; reflexivity } }
-end;
-
 // converse_function: f ∈ inj(A,B) → function(converse f)
 opaque symbol converse_function (f A B : τ ι) :
   π (f ∈ inj A B) → π (function (converse f)) ≔
@@ -1108,124 +1083,6 @@ begin
   refine range_type a b f A (λ _, B) hab hf
 end;
 
-// comp_function: function f → function g → function(rcomp f g)
-opaque symbol comp_function (f g : τ ι) :
-  π (function f) → π (function g) → π (function (rcomp f g)) ≔
-begin
-  assume f g hf hg;
-  rewrite function_def;
-  assume x y h1 yp h2;
-  have he1 : π (`∃ (z : τ ι), Pair x z ∈ g ∧ Pair z y ∈ f) { refine rcompE_pair x y f g h1 };
-  have he2 : π (`∃ (z : τ ι), Pair x z ∈ g ∧ Pair z yp ∈ f) { refine rcompE_pair x yp f g h2 };
-  refine ∃ₑ he1 _; assume z1 hz1;
-  refine ∃ₑ he2 _; assume z2 hz2;
-  have hg1 : π (Pair x z1 ∈ g) { refine ∧ₑ₁ hz1 };
-  have hf1 : π (Pair z1 y ∈ f) { refine ∧ₑ₂ hz1 };
-  have hg2 : π (Pair x z2 ∈ g) { refine ∧ₑ₁ hz2 };
-  have hf2 : π (Pair z2 yp ∈ f) { refine ∧ₑ₂ hz2 };
-  have hz : π (z1 = z2) { refine functionD g hg x z1 z2 hg1 hg2 };
-  have hf2' : π (Pair z1 yp ∈ f) { rewrite hz; apply hf2 };
-  refine functionD f hf z1 y yp hf1 hf2'
-end;
-
-// comp_fun: g ∈ A→B → f ∈ B→C → rcomp f g ∈ A→C
-opaque symbol comp_fun (f g A B C : τ ι) :
-  π (g ∈ Pi A (λ _, B)) → π (f ∈ Pi B (λ _, C)) → π (rcomp f g ∈ Pi A (λ _, C)) ≔
-begin
-  assume f g A B C hg hf;
-  have hgfun : π (function g) { refine Pi_function g A (λ _, B) hg };
-  have hffun : π (function f) { refine Pi_function f B (λ _, C) hf };
-  rewrite Pi_def;
-  refine CollectI (rcomp f g) (Pow (Sigma A (λ _, C))) (λ h, A ⊆ domain h ∧ function h) _ _
-  { refine PowI (rcomp f g) (Sigma A (λ _, C)) _;
-    assume p hp;
-    have hpS : π (p ∈ Sigma (domain g) (λ _, range f))
-      { refine rcomp_subset f g p hp };
-    have hbex : π (Bex (domain g) (λ u, Bex (range f) (λ v, p = Pair u v)))
-      { refine SigmaE p (domain g) (λ _, range f) hpS };
-    refine ∃ₑ hbex _; assume u hu;
-    have hudg : π (u ∈ domain g) { refine ∧ₑ₁ hu };
-    refine ∃ₑ (∧ₑ₂ hu) _; assume v hv;
-    have hvrf : π (v ∈ range f) { refine ∧ₑ₁ hv };
-    have hpeq : π (p = Pair u v) { refine ∧ₑ₂ hv };
-    have hdomg : π (domain g = A) { refine domain_of_fun g A (λ _, B) hg };
-    have huA : π (u ∈ A) { refine ind_eq (eq_sym hdomg) (λ z, u ∈ z) hudg };
-    have hvC : π (v ∈ C) { refine range_subset_cod f B C hf v hvrf };
-    rewrite hpeq;
-    refine SigmaI u v A (λ _, C) huA hvC }
-  { apply ∧ᵢ
-    { assume a ha;
-      have hga : π (fapply g a ∈ B) { refine apply_type g A B a hg ha };
-      have hpg : π (Pair a (fapply g a) ∈ g) { refine Pi_apply_Pair g a A (λ _, B) hg ha };
-      have hpf : π (Pair (fapply g a) (fapply f (fapply g a)) ∈ f)
-        { refine Pi_apply_Pair f (fapply g a) B (λ _, C) hf hga };
-      have hcomp : π (Pair a (fapply f (fapply g a)) ∈ rcomp f g)
-        { refine rcompI a (fapply g a) (fapply f (fapply g a)) f g hpg hpf };
-      refine domainI a (fapply f (fapply g a)) (rcomp f g) hcomp }
-    { refine comp_function f g hffun hgfun } }
-end;
-
-// comp_fun_apply: g ∈ A→B → f ∈ B→C → a ∈ A → (rcomp f g)`a = f`(g`a)
-opaque symbol comp_fun_apply (f g A B C a : τ ι) :
-  π (g ∈ Pi A (λ _, B)) → π (f ∈ Pi B (λ _, C)) → π (a ∈ A) →
-  π (fapply (rcomp f g) a = fapply f (fapply g a)) ≔
-begin
-  assume f g A B C a hg hf ha;
-  have hga : π (fapply g a ∈ B) { refine apply_type g A B a hg ha };
-  have hpg : π (Pair a (fapply g a) ∈ g) { refine Pi_apply_Pair g a A (λ _, B) hg ha };
-  have hpf : π (Pair (fapply g a) (fapply f (fapply g a)) ∈ f)
-    { refine Pi_apply_Pair f (fapply g a) B (λ _, C) hf hga };
-  have hcomp : π (Pair a (fapply f (fapply g a)) ∈ rcomp f g)
-    { refine rcompI a (fapply g a) (fapply f (fapply g a)) f g hpg hpf };
-  have hcfun : π (function (rcomp f g))
-    { refine comp_function f g (Pi_function f B (λ _, C) hf) (Pi_function g A (λ _, B) hg) };
-  refine function_apply_equality a (fapply f (fapply g a)) (rcomp f g) hcomp hcfun
-end;
-
-// comp_bij: g ∈ bij(A,B) → f ∈ bij(B,C) → rcomp f g ∈ bij(A,C)
-opaque symbol comp_bij (f g A B C : τ ι) :
-  π (g ∈ bij A B) → π (f ∈ bij B C) → π (rcomp f g ∈ bij A C) ≔
-begin
-  assume f g A B C hg hf;
-  have hgfun : π (g ∈ Pi A (λ _, B)) { refine bij_is_fun g A B hg };
-  have hffun : π (f ∈ Pi B (λ _, C)) { refine bij_is_fun f B C hf };
-  have hginj : π (g ∈ inj A B) { refine bij_is_inj g A B hg };
-  have hfinj : π (f ∈ inj B C) { refine bij_is_inj f B C hf };
-  have hgsurj : π (g ∈ surj A B) { refine bij_is_surj g A B hg };
-  have hfsurj : π (f ∈ surj B C) { refine bij_is_surj f B C hf };
-  have hcompfun : π (rcomp f g ∈ Pi A (λ _, C)) { refine comp_fun f g A B C hgfun hffun };
-  rewrite bij_def;
-  refine IntI (rcomp f g) (inj A C) (surj A C) _ _
-  { rewrite inj_def;
-    refine CollectI (rcomp f g) (Pi A (λ _, C))
-      (λ h, Ball A (λ w, Ball A (λ x, fapply h w = fapply h x ⇒ w = x))) hcompfun _;
-    assume w hw x hx heq;
-    have hcw : π (fapply (rcomp f g) w = fapply f (fapply g w)) { refine comp_fun_apply f g A B C w hgfun hffun hw };
-    have hcx : π (fapply (rcomp f g) x = fapply f (fapply g x)) { refine comp_fun_apply f g A B C x hgfun hffun hx };
-    have hgw : π (fapply g w ∈ B) { refine apply_type g A B w hgfun hw };
-    have hgx : π (fapply g x ∈ B) { refine apply_type g A B x hgfun hx };
-    have hfeq : π (fapply f (fapply g w) = fapply f (fapply g x))
-      { rewrite left hcw; rewrite left hcx; apply heq };
-    have hgeq : π (fapply g w = fapply g x) { refine inj_apply_equality f B C (fapply g w) (fapply g x) hfinj hfeq hgw hgx };
-    refine inj_apply_equality g A B w x hginj hgeq hw hx }
-  { rewrite surj_def;
-    refine CollectI (rcomp f g) (Pi A (λ _, C))
-      (λ h, Ball C (λ y, Bex A (λ x, fapply h x = y))) hcompfun _;
-    assume c hc;
-    have he1 : π (Bex B (λ b, fapply f b = c)) { refine surj_memD f B C hfsurj c hc };
-    refine ∃ₑ he1 _; assume b hb;
-    have hbB : π (b ∈ B) { refine ∧ₑ₁ hb };
-    have hfb : π (fapply f b = c) { refine ∧ₑ₂ hb };
-    have he2 : π (Bex A (λ a, fapply g a = b)) { refine surj_memD g A B hgsurj b hbB };
-    refine ∃ₑ he2 _; assume a haa;
-    have haA : π (a ∈ A) { refine ∧ₑ₁ haa };
-    have hga : π (fapply g a = b) { refine ∧ₑ₂ haa };
-    refine ∃ᵢ a _;
-    apply ∧ᵢ haA _;
-    have hca : π (fapply (rcomp f g) a = fapply f (fapply g a)) { refine comp_fun_apply f g A B C a hgfun hffun haA };
-    rewrite hca; rewrite hga; apply hfb }
-end;
-
 // ord_iso_converse: f ∈ ord_iso(A,r,B,s) → Pair(x,y)∈s → x∈B → y∈B →
 //   Pair(converse(f)`x, converse(f)`y) ∈ r
 opaque symbol ord_iso_converse (f A r B s x y : τ ι) :
@@ -1307,8 +1164,8 @@ begin
   assume x hxA y hyA;
   have hgx : π (fapply g x ∈ B) { refine bij_apply g A B x hgbij hxA };
   have hgy : π (fapply g y ∈ B) { refine bij_apply g A B y hgbij hyA };
-  have hcx : π (fapply (rcomp f g) x = fapply f (fapply g x)) { refine comp_fun_apply f g A B C x hgfun hffun hxA };
-  have hcy : π (fapply (rcomp f g) y = fapply f (fapply g y)) { refine comp_fun_apply f g A B C y hgfun hffun hyA };
+  have hcx : π (fapply (rcomp f g) x = fapply f (fapply g x)) { refine comp_fun_apply_Pi f g A B C x hgfun hffun hxA };
+  have hcy : π (fapply (rcomp f g) y = fapply f (fapply g y)) { refine comp_fun_apply_Pi f g A B C y hgfun hffun hyA };
   have hfcond : π (Ball B (λ u, Ball B (λ v, (Pair u v ∈ s) ⇔ (Pair (fapply f u) (fapply f v) ∈ t))))
     { refine ord_iso_memD f B s C t hf };
   have hgcond : π (Ball A (λ u, Ball A (λ v, (Pair u v ∈ r) ⇔ (Pair (fapply g u) (fapply g v) ∈ s))))
@@ -1705,8 +1562,8 @@ begin
   have hgy : π (fapply g y ∈ B) { refine apply_type g A B y hgfun hyA };
   have hs : π (Pair (fapply g x) (fapply g y) ∈ s) { refine hgmono x hxA y hyA hxy };
   have ht : π (Pair (fapply f (fapply g x)) (fapply f (fapply g y)) ∈ t) { refine hfmono (fapply g x) hgx (fapply g y) hgy hs };
-  have hcx : π (fapply (rcomp f g) x = fapply f (fapply g x)) { refine comp_fun_apply f g A B C x hgfun hffun hxA };
-  have hcy : π (fapply (rcomp f g) y = fapply f (fapply g y)) { refine comp_fun_apply f g A B C y hgfun hffun hyA };
+  have hcx : π (fapply (rcomp f g) x = fapply f (fapply g x)) { refine comp_fun_apply_Pi f g A B C x hgfun hffun hxA };
+  have hcy : π (fapply (rcomp f g) y = fapply f (fapply g y)) { refine comp_fun_apply_Pi f g A B C y hgfun hffun hyA };
   rewrite hcx; rewrite hcy; apply ht
 end;
 
@@ -1730,7 +1587,7 @@ begin
   have hgy : π (fapply g y ∈ B) { refine bij_apply g A B y hgbij hyA };
   have hfy : π (fapply f y ∈ B) { refine bij_apply f A B y hfbij hyA };
   have hhy : π (fapply (rcomp (converse f) g) y = fapply (converse f) (fapply g y))
-    { refine comp_fun_apply (converse f) g A B A y (bij_is_fun g A B hgbij) (bij_is_fun (converse f) B A hcfbij) hyA };
+    { refine comp_fun_apply_Pi (converse f) g A B A y (bij_is_fun g A B hgbij) (bij_is_fun (converse f) B A hcfbij) hyA };
   have hr : π (Pair (fapply (converse f) (fapply g y)) (fapply (converse f) (fapply f y)) ∈ r)
     { refine ord_iso_converse f A r B s (fapply g y) (fapply f y) hf hcontra hgy hfy };
   have hcffy : π (fapply (converse f) (fapply f y) = y) { refine left_inverse_bij f A B y hfbij hyA };
@@ -2097,7 +1954,7 @@ begin
   have hgfx : π (Ball A (λ x, fapply g (fapply f x) = x))
     { assume x hx;
       have h1 : π (fapply (rcomp g f) x = fapply g (fapply f x))
-        { refine comp_fun_apply g f A B A x hffun hgfun hx };
+        { refine comp_fun_apply_Pi g f A B A x hffun hgfun hx };
       have h2 : π (fapply (id_fun A) x = x) { refine id_conv A x hx };
       rewrite left h1;
       rewrite hgf;
@@ -2105,7 +1962,7 @@ begin
   have hfgy : π (Ball B (λ y, fapply f (fapply g y) = y))
     { assume y hy;
       have h1 : π (fapply (rcomp f g) y = fapply f (fapply g y))
-        { refine comp_fun_apply f g B A B y hgfun hffun hy };
+        { refine comp_fun_apply_Pi f g B A B y hgfun hffun hy };
       have h2 : π (fapply (id_fun B) y = y) { refine id_conv B y hy };
       rewrite left h1;
       rewrite hfg;
@@ -3074,26 +2931,3 @@ begin
   refine Refl_antisym_eq_vimage1_vimage1_iff r a b (∧ₑ₁ hpre2) (∧ₑ₂ hprop) haf hbf
 end;
 
-// Composition of injections: g∈inj A B → f∈inj B C → (f∘g)∈inj A C
-opaque symbol comp_inj (f g A B C : τ ι) :
-  π (g ∈ inj A B) → π (f ∈ inj B C) → π (rcomp f g ∈ inj A C) ≔
-begin
-  assume f g A B C hg hf;
-  have hgfun : π (g ∈ Pi A (λ _, B)) { refine inj_is_fun g A B hg };
-  have hffun : π (f ∈ Pi B (λ _, C)) { refine inj_is_fun f B C hf };
-  rewrite inj_def;
-  refine CollectI (rcomp f g) (Pi A (λ _, C))
-    (λ h, Ball A (λ w, Ball A (λ x, fapply h w = fapply h x ⇒ w = x)))
-    (comp_fun f g A B C hgfun hffun) _;
-  assume w hwA x hxA heq;
-  have cw : π (fapply (rcomp f g) w = fapply f (fapply g w))
-    { refine comp_fun_apply f g A B C w hgfun hffun hwA };
-  have cx : π (fapply (rcomp f g) x = fapply f (fapply g x))
-    { refine comp_fun_apply f g A B C x hgfun hffun hxA };
-  have hfeq : π (fapply f (fapply g w) = fapply f (fapply g x))
-    { refine eq_trans (eq_sym cw) (eq_trans heq cx) };
-  have hgeq : π (fapply g w = fapply g x)
-    { refine inj_apply_equality f B C (fapply g w) (fapply g x) hf hfeq
-        (fapply_type g w A (λ _, B) hgfun hwA) (fapply_type g x A (λ _, B) hgfun hxA) };
-  refine inj_apply_equality g A B w x hg hgeq hwA hxA
-end;
