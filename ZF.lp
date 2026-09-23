@@ -1,6 +1,6 @@
 // ZF.lp — module ZF.ZF.
-// Mirrors the "Transfinite Recursion" section of Isabelle/ZF ZF.thy
-// (ZF.thy:44-64): transrec3, three-case ordinal recursion.
+// Mirrors Isabelle/ZF ZF.thy: transrec3, three-case ordinal recursion
+// (ZF.thy:44-64), and the iterates F^n(x) / F^ω(x) section (ZF.thy:8-39).
 //
 // Prerequisite `pred` is Isabelle's ordinal predecessor (Arith.thy:19-20,
 // pred(y) ≡ nat_case(0, λx. x, y)).  It is homed here as the direct dependency
@@ -137,3 +137,72 @@ end;
 constant symbol iterates_omega (F : τ ι → τ ι) (x : τ ι) : τ ι;
 constant symbol iterates_omega_def (F : τ ι → τ ι) (x : τ ι) :
   π (iterates_omega F x = Union (RepFun omega (λ n, iterates F n x)));
+
+// ⟦n∈nat; F(x) = x⟧ ⟹ F^n (x) = x
+opaque symbol iterates_triv (F : τ ι → τ ι) (n x : τ ι) :
+  π (n ∈ omega) → π (F x = x) → π (iterates F n x = x) ≔
+begin
+  assume F n x hn hFx;
+  refine nat_induct (λ m, iterates F m x = x) (iterates_0 F x) _ n hn;
+  assume m hm hIH;
+  refine eq_trans (iterates_succ F m x) (eq_trans (feq F hIH) hFx)
+end;
+
+// ⟦n ∈ nat; a ∈ A; ⋀x. x ∈ A ⟹ F(x) ∈ A⟧ ⟹ F^n (a) ∈ A
+opaque symbol iterates_type (F : τ ι → τ ι) (n a A : τ ι) :
+  π (n ∈ omega) → π (a ∈ A) → (Π (x : τ ι), π (x ∈ A) → π (F x ∈ A)) →
+  π (iterates F n a ∈ A) ≔
+begin
+  assume F n a A hn ha hF;
+  refine nat_induct (λ m, iterates F m a ∈ A)
+    (ind_eq (iterates_0 F a) (λ w, w ∈ A) ha) _ n hn;
+  assume m hm hIH;
+  refine ind_eq (iterates_succ F m a) (λ w, w ∈ A) (hF (iterates F m a) hIH)
+end;
+
+// F(x) = x ⟹ F^ω (x) = x
+opaque symbol iterates_omega_triv (F : τ ι → τ ι) (x : τ ι) :
+  π (F x = x) → π (iterates_omega F x = x) ≔
+begin
+  assume F x hFx;
+  rewrite iterates_omega_def;
+  refine equality_iffI (Union (RepFun omega (λ n, iterates F n x))) x _;
+  assume z;
+  apply ∧ᵢ
+  { assume hz;
+    refine ∃ₑ (UnionE z (RepFun omega (λ n, iterates F n x)) hz) _;
+    assume S hS;
+    refine ∃ₑ (∧ₑ₁ (RepFun_iff S omega (λ n, iterates F n x)) (∧ₑ₁ hS)) _;
+    assume n hn;
+    have hSx : π (S = x)
+      { refine eq_trans (∧ₑ₂ hn) (iterates_triv F n x (∧ₑ₁ hn) hFx) };
+    refine ind_eq (eq_sym hSx) (λ w, z ∈ w) (∧ₑ₂ hS) }
+  { assume hz;
+    refine UnionI z x (RepFun omega (λ n, iterates F n x)) hz _;
+    refine ind_eq (eq_sym (iterates_0 F x)) (λ w, w ∈ RepFun omega (λ n, iterates F n x))
+      (RepFunI empty omega (λ n, iterates F n x) nat_0I) }
+end;
+
+// ⟦n∈nat; ⋀i. Ord(i) ⟹ Ord(F(i)); Ord(x)⟧ ⟹ Ord(F^n (x))
+opaque symbol Ord_iterates (F : τ ι → τ ι) (n x : τ ι) :
+  π (n ∈ omega) → (Π (i : τ ι), π (Ord i) → π (Ord (F i))) → π (Ord x) →
+  π (Ord (iterates F n x)) ≔
+begin
+  assume F n x hn hF hx;
+  refine nat_induct (λ m, Ord (iterates F m x))
+    (ind_eq (iterates_0 F x) (λ w, Ord w) hx) _ n hn;
+  assume m hm hIH;
+  refine ind_eq (iterates_succ F m x) (λ w, Ord w) (hF (iterates F m x) hIH)
+end;
+
+// n ∈ nat ⟹ F(F^n (x)) = F^n (F(x))
+opaque symbol iterates_commute (F : τ ι → τ ι) (n x : τ ι) :
+  π (n ∈ omega) → π (F (iterates F n x) = iterates F n (F x)) ≔
+begin
+  assume F n x hn;
+  refine nat_induct (λ m, F (iterates F m x) = iterates F m (F x)) _ _ n hn
+  { refine eq_trans (feq F (iterates_0 F x)) (eq_sym (iterates_0 F (F x))) }
+  { assume m hm hIH;
+    refine eq_trans (feq F (iterates_succ F m x)) _;
+    refine eq_trans (feq F hIH) (eq_sym (iterates_succ F m (F x))) }
+end;
