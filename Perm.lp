@@ -8,6 +8,14 @@
 
 require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.func;
 
+// rcomp(r, s) = { Pair(x,z) | ∃y. Pair(x,y) ∈ s ∧ Pair(y,z) ∈ r }
+// Isabelle's `comp` (r O s), Perm.thy — body not yet verbatim (pending).
+constant symbol rcomp (r s : τ ι) : τ ι;
+constant symbol rcomp_def (r s : τ ι) :
+  π (rcomp r s = Collect (Sigma (domain s) (λ _, range r))
+    (λ p, `∃ (y : τ ι), Pair (fst p) y ∈ s ∧ Pair y (snd p) ∈ r));
+
+
 // ===========================================================================
 // Definitions
 // ===========================================================================

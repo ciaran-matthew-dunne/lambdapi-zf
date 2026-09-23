@@ -535,7 +535,7 @@ end;
 // ---------------------------------------------------------------------------
 // Port helpers: transparent names for Isabelle's r-``{a}, r``{a}, r-``X
 // (their unfolding IS the Isabelle term, so statements using them are
-// verbatim), relational composition, identity relation.
+// verbatim), identity relation.
 // ---------------------------------------------------------------------------
 
 symbol vimage_singleton (r a : τ ι) : τ ι ≔ vimage r (singleton a);
@@ -585,13 +585,6 @@ begin
   assume x r X h;
   refine ∧ₑ₁ (vimage_iff x r X) h
 end;
-
-// rcomp(r, s) = { Pair(x,z) | ∃y. Pair(x,y) ∈ s ∧ Pair(y,z) ∈ r }
-// (Isabelle's `comp`/`r O s` is defined in Perm.thy; pending move.)
-constant symbol rcomp (r s : τ ι) : τ ι;
-constant symbol rcomp_def (r s : τ ι) :
-  π (rcomp r s = Collect (Sigma (domain s) (λ _, range r))
-    (λ p, `∃ (y : τ ι), Pair (fst p) y ∈ s ∧ Pair y (snd p) ∈ r));
 
 // id_rel(A) = { Pair(x,x) | x ∈ A }
 symbol id_rel (A : τ ι) : τ ι ≔ RepFun A (λ x, Pair x x);
