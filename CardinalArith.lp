@@ -1,15 +1,15 @@
 // ZF.CardinalArith — Cardinal Arithmetic Without the Axiom of Choice
-// Faithful SKELETON port of isabelle-src/CardinalArith.thy.
-// Every definition is given; every lemma/theorem is stated and `admit`ted.
-// (Source: L. C. Paulson, ZF/CardinalArith.thy.)
+// Port of isabelle-src/CardinalArith.thy (L. C. Paulson).
 //
 // Isabelle infix/binder notation is rendered with the plain function names:
 //   i⊕j = cadd i j        i⊗j = cmult i j        |A| = cardinal A
 //   A*B = Sigma A (λ_,B)  A+B = sum A B           μL. P(L) = Least (λ L, P L)
 //   m#+n = add m n        m#*n = mult m n         nat = omega
-// csquare_rel/jump_cardinal/csucc are ordinary combinations of existing
-// primitives (rvimage/rmult/Memrel, Union/RepFun/Collect/ordertype, Least) —
-// no new inductive-definition machinery is needed for this module.
+// Every definition's `_def` RHS is Isabelle's body verbatim: csquare_rel's
+// pattern-λ `lam ⟨x,y⟩:K*K. …` is `Lambda (K*K) (split (λ x y, …))`, and
+// jump_cardinal's `{z. r ∈ Pow(K*K), …}` is a `Replace`.  Port-internal
+// equations (priv_csquare_rel_eq, priv_jump_cardinal_eq) restate them in the
+// fst/snd resp. RepFun-over-Collect form the proofs work with.
 //
 // `ordermap_csquare_le`'s Isar `defines "z ≡ succ(x∪y)"` is inlined directly
 // into the statement below (faithful — it is a pure local abbreviation).
@@ -41,8 +41,7 @@ constant symbol csquare_rel (K : τ ι) : τ ι;
 constant symbol csquare_rel_def (K : τ ι) :
   π (csquare_rel K =
      rvimage (Sigma K (λ _, K))
-       (Lambda (Sigma K (λ _, K))
-          (λ p, Pair (Un (fst p) (snd p)) (Pair (fst p) (snd p))))
+       (Lambda (Sigma K (λ _, K)) (split (λ x y, Pair (Un x y) (Pair x y))))
        (rmult K (Memrel K) (Sigma K (λ _, K)) (rmult K (Memrel K) K (Memrel K))));
 
 // jump_cardinal(K) ≡ ⋃X∈Pow(K). {z. r∈Pow(K*K), well_ord(X,r) ∧ z=ordertype(X,r)}
@@ -50,8 +49,7 @@ constant symbol jump_cardinal (K : τ ι) : τ ι;
 constant symbol jump_cardinal_def (K : τ ι) :
   π (jump_cardinal K =
      Union (RepFun (Pow K) (λ X,
-       RepFun (Collect (Pow (Sigma K (λ _, K))) (λ r, well_ord X r))
-              (λ r, ordertype X r))));
+       Replace (Pow (Sigma K (λ _, K))) (λ r z, well_ord X r ∧ z = ordertype X r))));
 
 // csucc(K) ≡ μL. Card(L) ∧ K<L
 constant symbol csucc (K : τ ι) : τ ι;
@@ -650,10 +648,10 @@ begin
 end;
 
 // Multiplication by a non-zero cardinal
-opaque symbol prod_lepoll_self (A B b : τ ι) :
+opaque symbol prod_lepoll_self (b B A : τ ι) :
   π (b ∈ B) → π (lepoll A (Sigma A (λ _, B))) ≔
 begin
-  assume A B b hb;
+  assume b B A hb;
   rewrite lepoll_def;
   refine ∃ᵢ (Lambda A (λ x, Pair x b)) _;
   refine lam_injective A (Sigma A (λ _, B)) (λ x, Pair x b) (λ p, fst p) _ _
@@ -672,7 +670,7 @@ begin
     { refine well_ord_rmult K (Memrel K) L (Memrel L)
         (well_ord_Memrel K hOK) (well_ord_Memrel L hOL) };
   have hlep : π (lepoll K (Sigma K (λ _, L)))
-    { refine prod_lepoll_self K L empty (ltD empty L h0L) };
+    { refine prod_lepoll_self empty L K (ltD empty L h0L) };
   have h2 : π (le (cardinal K) (cardinal (Sigma K (λ _, L))))
     { refine well_ord_lepoll_imp_cardinal_le (Sigma K (λ _, L))
         (rmult K (Memrel K) L (Memrel L)) K hwo hlep };
@@ -1164,12 +1162,36 @@ begin
       refine ind_eq heq (λ w, lt w k) hik } }
 end;
 
+// Port-internal: csquare_rel with the pattern-λ `λ⟨x,y⟩. ⟨x∪y,x,y⟩` of
+// csquare_rel_def (i.e. `split(λx y. …)`) unfolded to fst/snd form.
+private opaque symbol priv_csquare_rel_eq (K : τ ι) :
+  π (csquare_rel K =
+     rvimage (Sigma K (λ _, K))
+       (Lambda (Sigma K (λ _, K))
+          (λ p, Pair (Un (fst p) (snd p)) (Pair (fst p) (snd p))))
+       (rmult K (Memrel K) (Sigma K (λ _, K)) (rmult K (Memrel K) K (Memrel K)))) ≔
+begin
+  assume K;
+  rewrite csquare_rel_def;
+  have hlam : π (Lambda (Sigma K (λ _, K)) (split (λ x y, Pair (Un x y) (Pair x y)))
+      = Lambda (Sigma K (λ _, K))
+          (λ p, Pair (Un (fst p) (snd p)) (Pair (fst p) (snd p))))
+    { rewrite Lambda_def; rewrite Lambda_def;
+      refine RepFun_cong (Sigma K (λ _, K)) (Sigma K (λ _, K)) _ _
+        (eq_refl (Sigma K (λ _, K))) _;
+      assume p hp;
+      rewrite split_def;
+      reflexivity };
+  rewrite hlam;
+  reflexivity
+end;
+
 // Establishing the well-ordering
 opaque symbol well_ord_csquare (K : τ ι) :
   π (Ord K) → π (well_ord (Sigma K (λ _, K)) (csquare_rel K)) ≔
 begin
   assume K hOK;
-  rewrite csquare_rel_def;
+  rewrite priv_csquare_rel_eq;
   refine well_ord_rvimage (Sigma K (λ _, K)) (Sigma K (λ _, Sigma K (λ _, K)))
     (Lambda (Sigma K (λ _, K))
        (λ p, Pair (Un (fst p) (snd p)) (Pair (fst p) (snd p))))
@@ -1226,7 +1248,7 @@ begin
                       (λ p, Pair (Un (fst p) (snd p)) (Pair (fst p) (snd p))))
                    (rmult K (Memrel K) (Sigma K (λ _, K))
                       (rmult K (Memrel K) K (Memrel K))))
-    { refine ind_eq (eq_sym (csquare_rel_def K))
+    { refine ind_eq (eq_sym (priv_csquare_rel_eq K))
         (λ w, Pair (Pair x y) (Pair z z) ∈ w) h };
   have h1 : π (Pair
       (fapply (Lambda (Sigma K (λ _, K))
@@ -1311,7 +1333,7 @@ begin
            (λ p, Pair (Un (fst p) (snd p)) (Pair (fst p) (snd p)))) (Pair x y)) w
            ∈ rmult K (Memrel K) (Sigma K (λ _, K))
                (rmult K (Memrel K) K (Memrel K))) hR1 };
-  rewrite csquare_rel_def;
+  rewrite priv_csquare_rel_eq;
   refine ∧ₑ₂ (rvimage_iff (Pair x y) (Pair z z) (Sigma K (λ _, K))
     (Lambda (Sigma K (λ _, K))
        (λ p, Pair (Un (fst p) (snd p)) (Pair (fst p) (snd p))))
@@ -1380,11 +1402,11 @@ begin
     (ltD (fst w) (succ z) (∧ₑ₁ hle)) (ltD (snd w) (succ z) (∧ₑ₂ hle))
 end;
 
-opaque symbol csquare_ltI (x y z K : τ ι) :
+opaque symbol csquare_ltI (x z y K : τ ι) :
   π (lt x z) → π (lt y z) → π (lt z K) →
   π (Pair (Pair x y) (Pair z z) ∈ csquare_rel K) ≔
 begin
-  assume x y z K hxz hyz hzK;
+  assume x z y K hxz hyz hzK;
   have hxK : π (lt x K) { refine lt_trans x z K hxz hzK };
   have hyK : π (lt y K) { refine lt_trans y z K hyz hzK };
   have hx : π (x ∈ K) { refine ltD x K hxK };
@@ -1401,11 +1423,11 @@ begin
 end;
 
 // Part of the traditional proof. UNUSED since it's harder to prove and apply
-opaque symbol csquare_or_eqI (x y z K : τ ι) :
+opaque symbol csquare_or_eqI (x z y K : τ ι) :
   π (le x z) → π (le y z) → π (lt z K) →
   π ((Pair (Pair x y) (Pair z z) ∈ csquare_rel K) ∨ (x = z ∧ y = z)) ≔
 begin
-  assume x y z K hxz hyz hzK;
+  assume x z y K hxz hyz hzK;
   have hOz : π (Ord z) { refine lt_Ord z K hzK };
   have hOK : π (Ord K) { refine lt_Ord2 z K hzK };
   have hz : π (z ∈ K) { refine ltD z K hzK };
@@ -1414,7 +1436,7 @@ begin
     have hx : π (x ∈ K) { refine Ord_trans x z K hxmem hz hOK };
     refine ∨ₑ (leE y z hyz) _ _
     { assume hymem;
-      refine ∨ᵢ₁ (csquare_ltI x y z K (ltI x z hxmem hOz) (ltI y z hymem hOz) hzK) }
+      refine ∨ᵢ₁ (csquare_ltI x z y K (ltI x z hxmem hOz) (ltI y z hymem hOz) hzK) }
     { assume hyeq;
       have hy : π (y ∈ K) { refine ind_eq hyeq (λ w, w ∈ K) hz };
       have hUneq : π (Un x y = z)
@@ -1472,7 +1494,7 @@ begin
   have hyz : π (lt y z)
     { refine ind_eq heqz (λ w, lt y w) (Un_upper2_le x y hOx hOy) };
   have hmem : π (Pair (Pair x y) (Pair z z) ∈ csquare_rel K)
-    { refine csquare_ltI x y z K hxz hyz hzK };
+    { refine csquare_ltI x z y K hxz hyz hzK };
   have hwo : π (well_ord (Sigma K (λ _, K)) (csquare_rel K))
     { refine well_ord_csquare K hOK };
   have hxyS : π (Pair x y ∈ Sigma K (λ _, K))
@@ -1932,6 +1954,41 @@ end;
 
 // This result is Kunen's Theorem 10.16, which would be trivial using AC
 
+// Port-internal: the Replace-body of jump_cardinal_def as a RepFun over a
+// Collect ({z. r∈R, P(r) ∧ z=f(r)} = {f(r). r∈{r∈R. P(r)}}).
+private opaque symbol priv_jump_cardinal_eq (K : τ ι) :
+  π (jump_cardinal K =
+     Union (RepFun (Pow K) (λ X,
+       RepFun (Collect (Pow (Sigma K (λ _, K))) (λ r, well_ord X r))
+              (λ r, ordertype X r)))) ≔
+begin
+  assume K;
+  rewrite jump_cardinal_def;
+  refine UN_cong (Pow K) (Pow K) _ _ (eq_refl (Pow K)) _;
+  assume X hX;
+  refine equality_iffI _ _ _;
+  assume z;
+  apply ∧ᵢ
+  { assume hz;
+    refine ReplaceE2 z (Pow (Sigma K (λ _, K)))
+      (λ r z, well_ord X r ∧ z = ordertype X r) _ hz _;
+    assume r hr hP;
+    rewrite (∧ₑ₂ hP);
+    refine RepFunI r (Collect (Pow (Sigma K (λ _, K))) (λ r, well_ord X r))
+      (λ r, ordertype X r)
+      (CollectI r (Pow (Sigma K (λ _, K))) (λ r, well_ord X r) hr (∧ₑ₁ hP)) }
+  { assume hz;
+    refine RepFunE z (Collect (Pow (Sigma K (λ _, K))) (λ r, well_ord X r))
+      (λ r, ordertype X r) _ hz _;
+    assume r hr hzeq;
+    refine ReplaceI r z (Pow (Sigma K (λ _, K)))
+      (λ r z, well_ord X r ∧ z = ordertype X r)
+      (∧ᵢ (CollectD2 r (Pow (Sigma K (λ _, K))) (λ r, well_ord X r) hr) hzeq)
+      (CollectD1 r (Pow (Sigma K (λ _, K))) (λ r, well_ord X r) hr) _;
+    assume y hy;
+    rewrite (∧ₑ₂ hy); rewrite hzeq; reflexivity }
+end;
+
 // Private copy of jump_cardinal_iff, needed already for Ord_jump_cardinal
 // (Isabelle proves Ord_jump_cardinal by direct unfolding; we factor the
 // unfolding once and reuse it — the public lemma below just cites this).
@@ -1941,7 +1998,7 @@ private opaque symbol priv_jump_cardinal_iff (i K : τ ι) :
         r ⊆ Sigma K (λ _, K) ∧ X ⊆ K ∧ well_ord X r ∧ i = ordertype X r)) ≔
 begin
   assume i K;
-  rewrite jump_cardinal_def;
+  rewrite priv_jump_cardinal_eq;
   apply ∧ᵢ
   { assume hmem;
     refine ∃ₑ (UnionE i (RepFun (Pow K) (λ X,
@@ -2182,10 +2239,10 @@ begin
   refine lt_trans1 empty K (csucc K) (Ord_0_le K hOK) (lt_csucc K hOK)
 end;
 
-opaque symbol csucc_le (K L : τ ι) :
+opaque symbol csucc_le (L K : τ ι) :
   π (Card L) → π (lt K L) → π (le (csucc K) L) ≔
 begin
-  assume K L hCL hKL;
+  assume L K hCL hKL;
   rewrite csucc_def;
   refine Least_le (λ L', Card L' ∧ lt K L') L (∧ᵢ hCL hKL) (Card_is_Ord L hCL)
 end;
@@ -2200,7 +2257,7 @@ begin
     have hnot : π (¬ (lt K (cardinal i)))
       { assume hKlt;
         have hcs : π (le (csucc K) (cardinal i))
-          { refine csucc_le K (cardinal i) (Card_cardinal i) hKlt };
+          { refine csucc_le (cardinal i) K (Card_cardinal i) hKlt };
         have hci : π (le (cardinal i) i) { refine Ord_cardinal_le i hOi };
         have h1 : π (le (csucc K) i)
           { refine le_trans (csucc K) (cardinal i) i hcs hci };

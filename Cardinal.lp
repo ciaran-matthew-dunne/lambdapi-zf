@@ -780,11 +780,11 @@ begin
   { assume he; refine ⊥ₑ (not_lt0 i (ind_eq (eq_sym he) (λ z, lt i z) hlt)) }
 end;
 
-opaque symbol LeastI2 (P Q : τ ι → Prop) (i : τ ι) :
+opaque symbol LeastI2 (P : τ ι → Prop) (i : τ ι) (Q : τ ι → Prop) :
   π (P i) → π (Ord i) → (Π (j : τ ι), π (P j) → π (Q j)) →
   π (Q (Least (λ j, P j))) ≔
 begin
-  assume P Q i hPi hOi hPQ;
+  assume P i Q hPi hOi hPQ;
   refine hPQ (Least (λ x, P x)) (LeastI P i hPi hOi)
 end;
 
@@ -2433,8 +2433,9 @@ begin
   refine succ_not_0 n (eqpoll_0_is_0 (succ n) (eqpoll_sym empty (succ n) h1))
 end;
 
-// Finite_Fin_lemma [rule_format] : n ∈ nat ⟹ ∀A. (A≈n ∧ A ⊆ X) ⟶ A ∈ Fin(X)
-opaque symbol Finite_Fin_lemma (n X : τ ι) :
+// Port-internal: Finite_Fin_lemma before [rule_format]
+//   n ∈ nat ⟹ ∀A. (A≈n ∧ A ⊆ X) ⟶ A ∈ Fin(X)
+opaque symbol Finite_Fin_lemma_all (n X : τ ι) :
   π (n ∈ omega) → π (`∀ (A : τ ι), (eqpoll A n ∧ A ⊆ X) ⇒ A ∈ Fin X) ≔
 begin
   assume n X hn;
@@ -2477,6 +2478,14 @@ begin
   refine bspec omega (λ n2, `∀ (A : τ ι), (eqpoll A n2 ∧ A ⊆ X) ⇒ A ∈ Fin X) n hall hn
 end;
 
+// Finite_Fin_lemma [rule_format]: ⟦n ∈ nat; A≈n ∧ A ⊆ X⟧ ⟹ A ∈ Fin(X)
+opaque symbol Finite_Fin_lemma (n A X : τ ι) :
+  π (n ∈ omega) → π (eqpoll A n ∧ A ⊆ X) → π (A ∈ Fin X) ≔
+begin
+  assume n A X hn h;
+  refine Finite_Fin_lemma_all n X hn A h
+end;
+
 opaque symbol Finite_Fin (A X : τ ι) :
   π (Finite A) → π (A ⊆ X) → π (A ∈ Fin X) ≔
 begin
@@ -2485,15 +2494,24 @@ begin
     { refine ind_eq (eq_sym (Finite_def A)) (λ p, p) hF };
   refine ∃ₑ hF' _;
   assume n hn;
-  refine Finite_Fin_lemma n X (∧ₑ₁ hn) A (∧ᵢ (∧ₑ₂ hn) hsub)
+  refine Finite_Fin_lemma_all n X (∧ₑ₁ hn) A (∧ᵢ (∧ₑ₂ hn) hsub)
 end;
 
-// Fin_lemma [rule_format] : n ∈ nat ⟹ ∀A. A ≈ n ⟶ A ∈ Fin(A)
-opaque symbol Fin_lemma (n : τ ι) :
+// Port-internal: Fin_lemma before [rule_format]
+//   n ∈ nat ⟹ ∀A. A ≈ n ⟶ A ∈ Fin(A)
+opaque symbol Fin_lemma_all (n : τ ι) :
   π (n ∈ omega) → π (`∀ (A : τ ι), eqpoll A n ⇒ A ∈ Fin A) ≔
 begin
   assume n hn A he;
-  refine Finite_Fin_lemma n A hn A (∧ᵢ he (subset_refl A))
+  refine Finite_Fin_lemma_all n A hn A (∧ᵢ he (subset_refl A))
+end;
+
+// Fin_lemma [rule_format]: ⟦n ∈ nat; A ≈ n⟧ ⟹ A ∈ Fin(A)
+opaque symbol Fin_lemma (n A : τ ι) :
+  π (n ∈ omega) → π (eqpoll A n) → π (A ∈ Fin A) ≔
+begin
+  assume n A hn he;
+  refine Fin_lemma_all n hn A he
 end;
 
 opaque symbol Finite_into_Fin (A : τ ι) :
@@ -2589,9 +2607,9 @@ begin
     refine hne (∧ₑ₁ (singleton_iff z a) hzs) }
 end;
 
-// Diff_Finite [rule_format] : Finite(B) ⟹ Finite(A-B) ⟶ Finite(A)
+// Diff_Finite [rule_format]: ⟦Finite(B); Finite(A-B)⟧ ⟹ Finite(A)
 opaque symbol Diff_Finite (B A : τ ι) :
-  π (Finite B) → π (Finite (Diff A B) ⇒ Finite A) ≔
+  π (Finite B) → π (Finite (Diff A B)) → π (Finite A) ≔
 begin
   assume B A hB hD;
   refine subset_Finite A (Un (Diff A B) B) _ (Finite_Un (Diff A B) B hD hB);
@@ -2644,8 +2662,9 @@ begin
     refine ind_eq heq (λ w, Finite w) (Finite_cons (RepFun B f) (f x) hFR) }
 end;
 
-// Finite_RepFun_iff_lemma [rule_format]
-opaque symbol Finite_RepFun_iff_lemma (x : τ ι) (f : τ ι → τ ι) :
+// Port-internal: Finite_RepFun_iff_lemma before [rule_format]
+//   ⟦Finite(x); ⋀x y. f(x)=f(y) ⟹ x=y⟧ ⟹ ∀A. x = RepFun(A,f) ⟶ Finite(A)
+opaque symbol Finite_RepFun_iff_lemma_all (x : τ ι) (f : τ ι → τ ι) :
   π (Finite x) → (Π (u v : τ ι), π (f u = f v) → π (u = v)) →
   π (`∀ (A : τ ι), (x = RepFun A f) ⇒ Finite A) ≔
 begin
@@ -2664,6 +2683,16 @@ begin
     refine eq_sym (hinj a z hz) }
 end;
 
+// Finite_RepFun_iff_lemma [rule_format]:
+//   ⟦Finite(x); ⋀x y. f(x)=f(y) ⟹ x=y; x = RepFun(A,f)⟧ ⟹ Finite(A)
+opaque symbol Finite_RepFun_iff_lemma (x : τ ι) (f : τ ι → τ ι) (A : τ ι) :
+  π (Finite x) → (Π (u v : τ ι), π (f u = f v) → π (u = v)) →
+  π (x = RepFun A f) → π (Finite A) ≔
+begin
+  assume x f A hF hinj heq;
+  refine Finite_RepFun_iff_lemma_all x f hF hinj A heq
+end;
+
 opaque symbol Finite_RepFun_iff (f : τ ι → τ ι) (A : τ ι) :
   π (`∀ (u : τ ι), `∀ (v : τ ι), (f u = f v) ⇒ (u = v)) →
   π (Finite (RepFun A f) ⇔ Finite A) ≔
@@ -2671,7 +2700,7 @@ begin
   assume f A hinj;
   apply ∧ᵢ
   { assume h;
-    refine Finite_RepFun_iff_lemma (RepFun A f) f h _ A (eq_refl (RepFun A f));
+    refine Finite_RepFun_iff_lemma_all (RepFun A f) f h _ A (eq_refl (RepFun A f));
     assume u v huv;
     refine hinj u v huv }
   { assume h; refine Finite_RepFun A f h }

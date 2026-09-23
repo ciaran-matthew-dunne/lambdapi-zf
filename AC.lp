@@ -78,8 +78,7 @@ end;
 // AC_func: a choice function A → ⋃A for a family of nonempty sets.
 opaque symbol AC_func (A : τ ι) :
   (Π x : τ ι, π (x ∈ A) → π (`∃ (y : τ ι), y ∈ x)) →
-  π (`∃ (f : τ ι), f ∈ Pi A (λ _, Union A)
-       ∧ Ball A (λ x, fapply f x ∈ x)) ≔
+  π (Bex (Pi A (λ _, Union A)) (λ f, Ball A (λ x, fapply f x ∈ x))) ≔
 begin
   assume A hne;
   refine ∃ₑ (AC_Pi A (λ x, x) hne) _;
@@ -109,8 +108,7 @@ end;
 // AC_func0: the same with the 0 ∉ A premise.
 opaque symbol AC_func0 (A : τ ι) :
   π (empty ∉ A) →
-  π (`∃ (f : τ ι), f ∈ Pi A (λ _, Union A)
-       ∧ Ball A (λ x, fapply f x ∈ x)) ≔
+  π (Bex (Pi A (λ _, Union A)) (λ f, Ball A (λ x, fapply f x ∈ x))) ≔
 begin
   assume A h0;
   refine AC_func A _;
@@ -120,8 +118,8 @@ end;
 
 // AC_func_Pow: a choice function on the nonempty subsets of C, valued in C.
 opaque symbol AC_func_Pow (C : τ ι) :
-  π (`∃ (f : τ ι), f ∈ Pi (Diff (Pow C) (singleton empty)) (λ _, C)
-       ∧ Ball (Diff (Pow C) (singleton empty)) (λ x, fapply f x ∈ x)) ≔
+  π (Bex (Pi (Diff (Pow C) (singleton empty)) (λ _, C))
+       (λ f, Ball (Diff (Pow C) (singleton empty)) (λ x, fapply f x ∈ x))) ≔
 begin
   assume C;
   have h0 : π (empty ∉ Diff (Pow C) (singleton empty))

@@ -192,14 +192,28 @@ begin
 end;
 
 // fun_Limit_VfromE = Limit_VfromE [OF apply_funtype InfCard_csucc [THEN InfCard_is_Limit]]
+//   ⟦f ∈ D->Vfrom(A,csucc(K)); d ∈ D; ¬Q ⟹ InfCard(K);
+//    ⋀x. ⟦x < csucc(K); f`d ∈ Vfrom(A,x)⟧ ⟹ Q⟧ ⟹ Q
 opaque symbol fun_Limit_VfromE (f D A K d : τ ι) (Q : Prop) :
+  π (f ∈ Pi D (λ _, Vfrom A (csucc K))) → π (d ∈ D) → (π (¬ Q) → π (InfCard K)) →
+  (Π (x : τ ι), π (lt x (csucc K)) → π (fapply f d ∈ Vfrom A x) → π Q) → π Q ≔
+begin
+  assume f D A K d Q hf hd hICK hcont;
+  refine ∨ₑ (em Q) _ _
+  { assume hQ; refine hQ }
+  { assume hnQ;
+    refine priv_Limit_VfromE (fapply f d) A (csucc K) Q
+      (fapply_type f d D (λ _, Vfrom A (csucc K)) hf hd)
+      (InfCard_is_Limit (csucc K) (InfCard_csucc K (hICK hnQ))) hcont }
+end;
+
+// Port-internal: fun_Limit_VfromE with the plain premise InfCard(K)
+opaque symbol fun_Limit_VfromE_InfCard (f D A K d : τ ι) (Q : Prop) :
   π (f ∈ Pi D (λ _, Vfrom A (csucc K))) → π (d ∈ D) → π (InfCard K) →
   (Π (x : τ ι), π (lt x (csucc K)) → π (fapply f d ∈ Vfrom A x) → π Q) → π Q ≔
 begin
   assume f D A K d Q hf hd hICK hcont;
-  refine priv_Limit_VfromE (fapply f d) A (csucc K) Q
-    (fapply_type f d D (λ _, Vfrom A (csucc K)) hf hd)
-    (InfCard_is_Limit (csucc K) (InfCard_csucc K hICK)) hcont
+  refine fun_Limit_VfromE f D A K d Q hf hd (λ _, hICK) hcont
 end;
 
 opaque symbol fun_Vcsucc_lemma (f D A K : τ ι) :
@@ -214,7 +228,7 @@ begin
     refine priv_Pi_type_mem f D (λ _, Vfrom A (csucc K))
       (λ _, Vfrom A (Union (RepFun D (λ z, Least (λ i, fapply f z ∈ Vfrom A i))))) hf _;
     assume d hd;
-    refine fun_Limit_VfromE f D A K d _ hf hd hICK _;
+    refine fun_Limit_VfromE_InfCard f D A K d _ hf hd hICK _;
     assume x hx hfdx;
     have hLeast : π (fapply f d ∈ Vfrom A (Least (λ i, fapply f d ∈ Vfrom A i)))
       { refine LeastI (λ i, fapply f d ∈ Vfrom A i) x hfdx (lt_Ord x (csucc K) hx) };
@@ -225,7 +239,7 @@ begin
   { // (⋃_{z∈D} μ i. f`z ∈ Vfrom(A,i)) < csucc(K)
     refine le_UN_Ord_lt_csucc K D (λ z, Least (λ i, fapply f z ∈ Vfrom A i)) hICK hDK _;
     assume d hd;
-    refine fun_Limit_VfromE f D A K d _ hf hd hICK _;
+    refine fun_Limit_VfromE_InfCard f D A K d _ hf hd hICK _;
     assume x hx hfdx;
     refine lt_trans1 (Least (λ i, fapply f d ∈ Vfrom A i)) x (csucc K)
       (Least_le (λ i, fapply f d ∈ Vfrom A i) x hfdx (lt_Ord x (csucc K) hx)) hx }
@@ -263,11 +277,11 @@ begin
 end;
 
 // Version for arbitrary index sets
-opaque symbol fun_Vcsucc (D A K : τ ι) :
+opaque symbol fun_Vcsucc (D K A : τ ι) :
   π (le (cardinal D) K) → π (InfCard K) → π (D ⊆ Vfrom A (csucc K)) →
   π (Pi D (λ _, Vfrom A (csucc K)) ⊆ Vfrom A (csucc K)) ≔
 begin
-  assume D A K hDK hICK hDsub;
+  assume D K A hDK hICK hDsub;
   have hLim : π (Limit (csucc K))
     { refine InfCard_is_Limit (csucc K) (InfCard_csucc K hICK) };
   assume f hf;
@@ -319,7 +333,7 @@ opaque symbol fun_in_Vcsucc (f D A K : τ ι) :
   π (D ⊆ Vfrom A (csucc K)) → π (f ∈ Vfrom A (csucc K)) ≔
 begin
   assume f D A K hf hDK hICK hDsub;
-  refine fun_Vcsucc D A K hDK hICK hDsub f hf
+  refine fun_Vcsucc D K A hDK hICK hDsub f hf
 end;
 
 // Remove ⊆ from the rule above
@@ -345,7 +359,7 @@ begin
     { refine subset_trans K (csucc K) (Vfrom A (csucc K))
         (OrdmemD (csucc K) K (ltD K (csucc K) hlt) (lt_Ord2 K (csucc K) hlt))
         (i_subset_Vfrom A (csucc K)) };
-  refine fun_Vcsucc K A K (Ord_cardinal_le K hOK) hICK hKsub
+  refine fun_Vcsucc K K A (Ord_cardinal_le K hOK) hICK hKsub
 end;
 
 opaque symbol Card_fun_in_Vcsucc (f K A : τ ι) :
@@ -362,11 +376,11 @@ begin
 end;
 
 // Pair_in_Vcsucc = Pair_in_VLimit [OF _ _ Limit_csucc]
-opaque symbol Pair_in_Vcsucc (a b A K : τ ι) :
+opaque symbol Pair_in_Vcsucc (a A K b : τ ι) :
   π (a ∈ Vfrom A (csucc K)) → π (b ∈ Vfrom A (csucc K)) → π (InfCard K) →
   π (Pair a b ∈ Vfrom A (csucc K)) ≔
 begin
-  assume a b A K ha hb hICK;
+  assume a A K b ha hb hICK;
   refine priv_Pair_in_VLimit a b A (csucc K) ha hb (Limit_csucc K hICK)
 end;
 
@@ -396,18 +410,18 @@ begin
 end;
 
 // zero_in_Vcsucc = Limit_csucc [THEN zero_in_VLimit]
-opaque symbol zero_in_Vcsucc (A K : τ ι) :
+opaque symbol zero_in_Vcsucc (K A : τ ι) :
   π (InfCard K) → π (empty ∈ Vfrom A (csucc K)) ≔
 begin
-  assume A K hICK;
+  assume K A hICK;
   refine priv_zero_in_VLimit A (csucc K) (Limit_csucc K hICK)
 end;
 
 // nat_into_Vcsucc = nat_into_VLimit [OF _ Limit_csucc]
-opaque symbol nat_into_Vcsucc (n A K : τ ι) :
+opaque symbol nat_into_Vcsucc (n K A : τ ι) :
   π (n ∈ omega) → π (InfCard K) → π (n ∈ Vfrom A (csucc K)) ≔
 begin
-  assume n A K hn hICK;
+  assume n K A hn hICK;
   refine priv_nat_into_VLimit n A (csucc K) hn (Limit_csucc K hICK)
 end;
 
