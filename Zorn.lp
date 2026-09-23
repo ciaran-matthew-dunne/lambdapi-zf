@@ -294,13 +294,15 @@ end;
 // Some Properties of the Transfinite Construction
 // ===========================================================================
 
-opaque symbol increasing_trans (n m S next : τ ι) :
-  π (n ⊆ m) → π (next ∈ increasing S) → π (m ∈ TFin S next) →
-  π (n ⊆ fapply next m) ≔
+// lemmas increasing_trans = subset_trans [OF _ increasingD2, OF _ _ TFin_is_subset]
+//   ⟦A ⊆ B; f ∈ increasing(S); B ∈ TFin(S,next)⟧ ⟹ A ⊆ f`B
+opaque symbol increasing_trans (n m f S next : τ ι) :
+  π (n ⊆ m) → π (f ∈ increasing S) → π (m ∈ TFin S next) →
+  π (n ⊆ fapply f m) ≔
 begin
-  assume n m S next hnm hinc hm;
-  refine subset_trans n m (fapply next m) hnm
-    (increasingD2 next S m hinc (TFin_is_subset m S next hm))
+  assume n m f S next hnm hinc hm;
+  refine subset_trans n m (fapply f m) hnm
+    (increasingD2 f S m hinc (TFin_is_subset m S next hm))
 end;
 
 // Lemma 1 of section 3.1
@@ -321,7 +323,7 @@ begin
         refine subset_refl (fapply next m) }
       { assume hsub; refine ∨ᵢ₁ hsub } }
     { assume hmx;
-      refine ∨ᵢ₂ (increasing_trans (fapply next m) x S next hmx hinc hx) } }
+      refine ∨ᵢ₂ (increasing_trans (fapply next m) x next S next hmx hinc hx) } }
   { assume Y hY hIH;
     refine Union_lemma0 Y m (fapply next m) hIH }
 end;
@@ -345,7 +347,7 @@ begin
         rewrite heq;
         refine subset_refl (fapply next x) }
       { assume hsub2;
-        refine ∨ᵢ₂ (increasing_trans (fapply next n) x S next hsub2 hinc2 hx) } }
+        refine ∨ᵢ₂ (increasing_trans (fapply next n) x next S next hsub2 hinc2 hx) } }
     { assume hxn;
       refine ∨ᵢ₁ (subset_antisym n (fapply next x) hsub hxn) } }
   { // second induction step: from Y to ⋃Y
