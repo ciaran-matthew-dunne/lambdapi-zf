@@ -1,7 +1,11 @@
 // ZF.Int — The Integers as Equivalence Classes Over Pairs of Natural Numbers
-// Faithful SKELETON port of isabelle-src/Int.thy.
-// Every definition is given; every lemma/theorem is stated and `admit`ted.
+// Port of isabelle-src/Int.thy (every lemma/theorem proved).
 // (Source: L. C. Paulson, ZF/Int.thy.)
+//
+// Every definition is a declared constant plus an `X_def` axiom whose RHS is
+// Isabelle's body verbatim: `intrel``{p}` is `Image intrel (singleton p)`,
+// `⋃⟨x,y⟩∈z. B` is `Union (RepFun z (split (λ x y, B)))`, and FOL's
+// `let ⟨x,y⟩ = s in B` is `split (λ x y, B) s` (Let(s,f) ≡ f(s)).
 //
 // int = (nat*nat)//intrel, built with the EquivClass quotient/congruent(2)
 // machinery: raw_zminus/raw_zadd/raw_zmult are UN-lifts (Union o RepFun) of a
@@ -46,10 +50,8 @@
 // `lemma raw_zminus: ... raw_zminus(intrel``{x,y}) = ...`, alongside
 // `definition raw_zminus`).  Lambdapi symbols live in one namespace, so each
 // such lemma is suffixed `_eq` here: raw_zminus_eq, zminus_eq, znegative_eq,
-// raw_nat_of_eq, raw_zadd_eq, zadd_eq, raw_zmult_eq, zmult_eq.  (Flagged:
-// check.py's --missing name-matching will see the *definition* symbol of the
-// same base name and count these as "present" even though the lemma content
-// lives under the `_eq`-suffixed name — a tooling blind spot, not a gap.)
+// raw_nat_of_eq, raw_zadd_eq, zadd_eq, raw_zmult_eq, zmult_eq, each tagged
+// `// isa: <name>` with the Isabelle lemma name it ports.
 
 require open ZF.EquivClass ZF.ArithSimp;
 

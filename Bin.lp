@@ -116,7 +116,7 @@ begin
 end;
 
 opaque symbol bin_BitI (w b : τ ι) :
-  π (w ∈ bin) → π (b ∈ bool_set) → π (Bit w b ∈ bin) ≔
+  π (w ∈ bin) → π (b ∈ bool) → π (Bit w b ∈ bin) ≔
 begin
   assume w b hw hb;
   have hu : π (Bit w b ∈ univ bool)
@@ -131,7 +131,7 @@ end;
 // port-internal helper: structural induction over bin (bin.induct)
 private opaque symbol bin_induct (P : τ ι → Prop) (z : τ ι) :
   π (z ∈ bin) → π (P Pls) → π (P Min) →
-  (Π (w b : τ ι), π (w ∈ bin) → π (b ∈ bool_set) → π (P w) → π (P (Bit w b))) →
+  (Π (w b : τ ι), π (w ∈ bin) → π (b ∈ bool) → π (P w) → π (P (Bit w b))) →
   π (P z) ≔
 begin
   assume P z hz hPls hMin hstep;
@@ -154,7 +154,7 @@ end;
 
 // port-internal helper: case analysis on a ZF boolean
 private opaque symbol boolE_h (b : τ ι) (P : Prop) :
-  π (b ∈ bool_set) → (π (b = empty) → π P) → (π (b = one) → π P) → π P ≔
+  π (b ∈ bool) → (π (b = empty) → π P) → (π (b = one) → π P) → π P ≔
 begin
   assume b P hb h0 h1;
   refine ∨ₑ (∧ₑ₁ (bool_iff b) hb) h0 h1
@@ -685,7 +685,7 @@ begin
 end;
 
 private opaque symbol bin_add_BIT_BIT_h (v x w y : τ ι) :
-  π (w ∈ bin) → π (y ∈ bool_set) →
+  π (w ∈ bin) → π (y ∈ bool) →
   π (bin_add (Bit v x) (Bit w y) =
      NCons (bin_add v (cond (and x y) (bin_succ w) w)) (xor x y)) ≔
 begin
@@ -719,7 +719,7 @@ begin
 end;
 
 opaque symbol NCons_type (w b : τ ι) :
-  π (w ∈ bin) → π (b ∈ bool_set) → π (NCons w b ∈ bin) ≔
+  π (w ∈ bin) → π (b ∈ bool) → π (NCons w b ∈ bin) ≔
 begin
   assume w b hw hb;
   refine bin_induct (λ u, NCons u b ∈ bin) w hw _ _ _
@@ -822,7 +822,7 @@ begin
             { assume hy0; rewrite hy0; rewrite (cond_0 (bin_succ w) w); refine hw }
             { assume hy1; rewrite hy1; rewrite (cond_1 (bin_succ w) w);
               refine bin_succ_type w hw } } };
-      have hxor : π (xor x y ∈ bool_set)
+      have hxor : π (xor x y ∈ bool)
         { refine boolE_h x _ hx _ _
           { assume h0; rewrite h0; rewrite (xor_0 y); refine hy }
           { assume h1; rewrite h1;
@@ -861,7 +861,7 @@ end;
 
 // NCons preserves the integer value of its argument
 opaque symbol integ_of_NCons (w b : τ ι) :
-  π (w ∈ bin) → π (b ∈ bool_set) → π (integ_of (NCons w b) = integ_of (Bit w b)) ≔
+  π (w ∈ bin) → π (b ∈ bool) → π (integ_of (NCons w b) = integ_of (Bit w b)) ≔
 begin
   assume w b hw hb;
   refine bin_induct (λ u, integ_of (NCons u b) = integ_of (Bit u b)) w hw _ _ _
@@ -1084,7 +1084,7 @@ opaque symbol bin_add_BIT_Min (v x : τ ι) :
 begin assume v x; refine bin_add_BIT_Min_h v x end;
 
 opaque symbol bin_add_BIT_BIT (v x w y : τ ι) :
-  π (w ∈ bin) → π (y ∈ bool_set) →
+  π (w ∈ bin) → π (y ∈ bool) →
   π (bin_add (Bit v x) (Bit w y) =
      NCons (bin_add v (cond (and x y) (bin_succ w) w)) (xor x y)) ≔
 begin assume v x w y hw hy; refine bin_add_BIT_BIT_h v x w y hw hy end;
@@ -1359,7 +1359,7 @@ begin
 end;
 
 opaque symbol bin_add_BIT_0 (v w y : τ ι) :
-  π (w ∈ bin) → π (y ∈ bool_set) →
+  π (w ∈ bin) → π (y ∈ bool) →
   π (bin_add (Bit v empty) (Bit w y) = NCons (bin_add v w) y) ≔
 begin
   assume v w y hw hy;
@@ -1540,7 +1540,7 @@ begin
 end;
 
 opaque symbol iszero_integ_of_BIT (w x : τ ι) :
-  π (w ∈ bin) → π (x ∈ bool_set) →
+  π (w ∈ bin) → π (x ∈ bool) →
   π (iszero (integ_of (Bit w x)) ⇔ (x = empty ∧ iszero (integ_of w))) ≔
 begin
   assume w x hw hx;
@@ -1658,7 +1658,7 @@ begin
 end;
 
 opaque symbol neg_integ_of_BIT (w x : τ ι) :
-  π (w ∈ bin) → π (x ∈ bool_set) →
+  π (w ∈ bin) → π (x ∈ bool) →
   π (znegative (integ_of (Bit w x)) ⇔ znegative (integ_of w)) ≔
 begin
   assume w x hw hx;
