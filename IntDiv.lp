@@ -537,7 +537,7 @@ opaque symbol zmult_mono_lemma (k i j : τ ι) :
   π (k ∈ omega) → π (zle i j) → π (zle (zmult i (int_of k)) (zmult j (int_of k))) ≔
 begin
   assume k i j hk hij;
-  refine nat_induct (λ n, zle (zmult i (int_of n)) (zmult j (int_of n))) _ _ k hk
+  refine nat_induct_ball (λ n, zle (zmult i (int_of n)) (zmult j (int_of n))) _ _ k hk
   { simplify rule off;
     rewrite int_of_0;
     rewrite (zmult_0_right i);

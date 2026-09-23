@@ -121,7 +121,7 @@ opaque symbol raw_add_type (m n : τ ι) :
 begin
   assume m n hm hn;
   have hall : π (Ball omega (λ k, raw_add k n ∈ omega)) {
-    refine nat_induct (λ k, raw_add k n ∈ omega) _ _
+    refine nat_induct_ball (λ k, raw_add k n ∈ omega) _ _
     { simplify rule off; rewrite (raw_add_0 n); refine hn }
     { assume k hk hIH; rewrite (raw_add_succ k n);
       refine succ_in_omega (raw_add k n) hIH }
@@ -134,7 +134,7 @@ opaque symbol raw_mult_type (m n : τ ι) :
 begin
   assume m n hm hn;
   have hall : π (Ball omega (λ k, raw_mult k n ∈ omega)) {
-    refine nat_induct (λ k, raw_mult k n ∈ omega) _ _
+    refine nat_induct_ball (λ k, raw_mult k n ∈ omega) _ _
     { simplify rule off; rewrite (raw_mult_0 n); refine zero_in_omega }
     { assume k hk hIH; rewrite (raw_mult_succ k n);
       refine raw_add_type n (raw_mult k n) hn hIH }
@@ -147,7 +147,7 @@ opaque symbol raw_diff_type (m n : τ ι) :
 begin
   assume m n hm hn;
   have hall : π (Ball omega (λ k, raw_diff m k ∈ omega)) {
-    refine nat_induct (λ k, raw_diff m k ∈ omega) _ _
+    refine nat_induct_ball (λ k, raw_diff m k ∈ omega) _ _
     { simplify rule off; rewrite (raw_diff_0 m); refine hm }
     { assume k hk hIH; rewrite (raw_diff_succ m k);
       rewrite left (pred_def (raw_diff m k));
@@ -215,7 +215,7 @@ opaque symbol natify_ident (n : τ ι) : π (n ∈ omega) → π (natify n = n) 
 begin
   assume n hn;
   have hall : π (Ball omega (λ k, natify k = k)) {
-    refine nat_induct (λ k, natify k = k) _ _
+    refine nat_induct_ball (λ k, natify k = k) _ _
     { simplify rule off; refine natify_0 }
     { assume k hk hIH; rewrite (natify_succ k); rewrite hIH; reflexivity }
   };
@@ -336,7 +336,7 @@ opaque symbol add_0_right_natify (m : τ ι) : π (add m empty = natify m) ≔
 begin
   assume m;
   have hkey : π (Ball omega (λ k, raw_add k empty = k)) {
-    refine nat_induct (λ k, raw_add k empty = k) _ _
+    refine nat_induct_ball (λ k, raw_add k empty = k) _ _
     { simplify rule off; refine raw_add_0 empty }
     { assume k hk hIH; rewrite (raw_add_succ k empty); rewrite hIH; reflexivity }
   };
@@ -383,7 +383,7 @@ opaque symbol add_succ_right (m n : τ ι) : π (add m (succ n) = succ (add m n)
 begin
   assume m n;
   have hkey : π (Ball omega (λ k, raw_add k (succ (natify n)) = succ (raw_add k (natify n)))) {
-    refine nat_induct (λ k, raw_add k (succ (natify n)) = succ (raw_add k (natify n))) _ _
+    refine nat_induct_ball (λ k, raw_add k (succ (natify n)) = succ (raw_add k (natify n))) _ _
     { simplify rule off;
       rewrite (raw_add_0 (succ (natify n))); rewrite (raw_add_0 (natify n)); reflexivity }
     { assume k hk hIH;
@@ -402,7 +402,7 @@ opaque symbol mult_0_right (m : τ ι) : π (mult m empty = empty) ≔
 begin
   assume m;
   have hkey : π (Ball omega (λ k, raw_mult k empty = empty)) {
-    refine nat_induct (λ k, raw_mult k empty = empty) _ _
+    refine nat_induct_ball (λ k, raw_mult k empty = empty) _ _
     { simplify rule off; refine raw_mult_0 empty }
     { assume k hk hIH; rewrite (raw_mult_succ k empty); rewrite hIH; refine raw_add_0 empty }
   };
@@ -415,7 +415,7 @@ opaque symbol diff_0_eq_0 (n : τ ι) : π (diff empty n = empty) ≔
 begin
   assume n;
   have hkey : π (Ball omega (λ k, raw_diff empty k = empty)) {
-    refine nat_induct (λ k, raw_diff empty k = empty) _ _
+    refine nat_induct_ball (λ k, raw_diff empty k = empty) _ _
     { simplify rule off; refine raw_diff_0 empty }
     { assume k hk hIH;
       rewrite (raw_diff_succ empty k); rewrite hIH; refine nat_case_0 empty (λ x, x) }
@@ -429,7 +429,7 @@ opaque symbol diff_succ_succ (m n : τ ι) : π (diff (succ m) (succ n) = diff m
 begin
   assume m n;
   have hkey : π (Ball omega (λ k, raw_diff (succ (natify m)) (succ k) = raw_diff (natify m) k)) {
-    refine nat_induct (λ k, raw_diff (succ (natify m)) (succ k) = raw_diff (natify m) k) _ _
+    refine nat_induct_ball (λ k, raw_diff (succ (natify m)) (succ k) = raw_diff (natify m) k) _ _
     { simplify rule off;
       rewrite (raw_diff_succ (succ (natify m)) empty);
       rewrite (raw_diff_0 (succ (natify m)));
@@ -460,7 +460,7 @@ begin
     { refine raw_add_type (natify n) (natify k) (natify_in_nat n) (natify_in_nat k) };
   have hkey : π (Ball omega (λ a, raw_add (raw_add a (natify n)) (natify k)
                                   = raw_add a (raw_add (natify n) (natify k)))) {
-    refine nat_induct (λ a, raw_add (raw_add a (natify n)) (natify k)
+    refine nat_induct_ball (λ a, raw_add (raw_add a (natify n)) (natify k)
                             = raw_add a (raw_add (natify n) (natify k))) _ _
     { simplify rule off;
       rewrite (raw_add_0 (natify n));
@@ -487,7 +487,7 @@ opaque symbol raw_add_0_right (k : τ ι) : π (k ∈ omega) → π (raw_add k e
 begin
   assume k hk;
   have hall : π (Ball omega (λ a, raw_add a empty = a)) {
-    refine nat_induct (λ a, raw_add a empty = a) _ _
+    refine nat_induct_ball (λ a, raw_add a empty = a) _ _
     { simplify rule off; refine raw_add_0 empty }
     { assume a ha hIH; rewrite (raw_add_succ a empty); rewrite hIH; reflexivity }
   };
@@ -499,7 +499,7 @@ opaque symbol raw_add_succ_right (k j : τ ι) :
 begin
   assume k j hk;
   have hall : π (Ball omega (λ a, raw_add a (succ j) = succ (raw_add a j))) {
-    refine nat_induct (λ a, raw_add a (succ j) = succ (raw_add a j)) _ _
+    refine nat_induct_ball (λ a, raw_add a (succ j) = succ (raw_add a j)) _ _
     { simplify rule off; rewrite (raw_add_0 (succ j)); rewrite (raw_add_0 j); reflexivity }
     { assume a ha hIH; rewrite (raw_add_succ a (succ j)); rewrite hIH;
       rewrite (raw_add_succ a j); reflexivity }
@@ -512,7 +512,7 @@ opaque symbol add_commute (m n : τ ι) : π (add m n = add n m) ≔
 begin
   assume m n;
   have hkey : π (Ball omega (λ a, raw_add a (natify n) = raw_add (natify n) a)) {
-    refine nat_induct (λ a, raw_add a (natify n) = raw_add (natify n) a) _ _
+    refine nat_induct_ball (λ a, raw_add a (natify n) = raw_add (natify n) a) _ _
     { simplify rule off;
       rewrite (raw_add_0 (natify n));
       rewrite (raw_add_0_right (natify n) (natify_in_nat n));
@@ -545,7 +545,7 @@ opaque symbol raw_add_assoc (a b c : τ ι) :
 begin
   assume a b c ha;
   have hall : π (Ball omega (λ x, raw_add (raw_add x b) c = raw_add x (raw_add b c))) {
-    refine nat_induct (λ x, raw_add (raw_add x b) c = raw_add x (raw_add b c)) _ _
+    refine nat_induct_ball (λ x, raw_add (raw_add x b) c = raw_add x (raw_add b c)) _ _
     { simplify rule off; rewrite (raw_add_0 b); rewrite (raw_add_0 (raw_add b c)); reflexivity }
     { assume x hx hIH;
       rewrite (raw_add_succ x b);
@@ -561,7 +561,7 @@ opaque symbol raw_add_commute (a b : τ ι) :
 begin
   assume a b ha hb;
   have hall : π (Ball omega (λ x, raw_add x b = raw_add b x)) {
-    refine nat_induct (λ x, raw_add x b = raw_add b x) _ _
+    refine nat_induct_ball (λ x, raw_add x b = raw_add b x) _ _
     { simplify rule off; rewrite (raw_add_0 b); rewrite (raw_add_0_right b hb); reflexivity }
     { assume x hx hIH;
       rewrite (raw_add_succ x b); rewrite hIH;
@@ -582,7 +582,7 @@ opaque symbol raw_mult_0_right (k : τ ι) : π (k ∈ omega) → π (raw_mult k
 begin
   assume k hk;
   have hall : π (Ball omega (λ x, raw_mult x empty = empty)) {
-    refine nat_induct (λ x, raw_mult x empty = empty) _ _
+    refine nat_induct_ball (λ x, raw_mult x empty = empty) _ _
     { simplify rule off; refine raw_mult_0 empty }
     { assume x hx hIH; rewrite (raw_mult_succ x empty); rewrite hIH; refine raw_add_0 empty }
   };
@@ -595,7 +595,7 @@ opaque symbol raw_mult_succ_right (k j : τ ι) :
 begin
   assume k j hk hj;
   have hall : π (Ball omega (λ x, raw_mult x (succ j) = raw_add x (raw_mult x j))) {
-    refine nat_induct (λ x, raw_mult x (succ j) = raw_add x (raw_mult x j)) _ _
+    refine nat_induct_ball (λ x, raw_mult x (succ j) = raw_add x (raw_mult x j)) _ _
     { simplify rule off;
       rewrite (raw_mult_0 (succ j)); rewrite (raw_mult_0 j); rewrite (raw_add_0 empty);
       reflexivity }
@@ -621,7 +621,7 @@ begin
   assume m n;
   have hbn : π (natify n ∈ omega) { refine natify_in_nat n };
   have hkey : π (Ball omega (λ a, raw_mult a (natify n) = raw_mult (natify n) a)) {
-    refine nat_induct (λ a, raw_mult a (natify n) = raw_mult (natify n) a) _ _
+    refine nat_induct_ball (λ a, raw_mult a (natify n) = raw_mult (natify n) a) _ _
     { simplify rule off;
       rewrite (raw_mult_0 (natify n));
       rewrite (raw_mult_0_right (natify n) hbn);
@@ -660,7 +660,7 @@ begin
   assume a b c ha hc;
   have hall : π (Ball omega (λ x, raw_mult (raw_add x b) c
                                   = raw_add (raw_mult x c) (raw_mult b c))) {
-    refine nat_induct (λ x, raw_mult (raw_add x b) c = raw_add (raw_mult x c) (raw_mult b c)) _ _
+    refine nat_induct_ball (λ x, raw_mult (raw_add x b) c = raw_add (raw_mult x c) (raw_mult b c)) _ _
     { simplify rule off;
       rewrite (raw_add_0 b); rewrite (raw_mult_0 c); rewrite (raw_add_0 (raw_mult b c));
       reflexivity }
@@ -720,7 +720,7 @@ begin
     { refine raw_mult_type (natify n) (natify k) hbn hbk };
   have hkey : π (Ball omega (λ a, raw_mult (raw_mult a (natify n)) (natify k)
                         = raw_mult a (raw_mult (natify n) (natify k)))) {
-    refine nat_induct (λ a, raw_mult (raw_mult a (natify n)) (natify k)
+    refine nat_induct_ball (λ a, raw_mult (raw_mult a (natify n)) (natify k)
                         = raw_mult a (raw_mult (natify n) (natify k))) _ _
     { simplify rule off;
       rewrite (raw_mult_0 (natify n));
@@ -789,7 +789,7 @@ opaque symbol raw_add_left_cancel (k m n : τ ι) :
 begin
   assume k m n heq hk;
   have hall : π (Ball omega (λ x, raw_add x m = raw_add x n ⇒ m = n)) {
-    refine nat_induct (λ x, raw_add x m = raw_add x n ⇒ m = n) _ _
+    refine nat_induct_ball (λ x, raw_add x m = raw_add x n ⇒ m = n) _ _
     { simplify rule off; assume h0;
       refine eq_trans (eq_sym (raw_add_0 m)) (eq_trans h0 (raw_add_0 n)) }
     { assume x hx hIH h;
@@ -833,7 +833,7 @@ opaque symbol raw_diff_succ_succ (a b : τ ι) :
 begin
   assume a b hb;
   have hall : π (Ball omega (λ x, raw_diff (succ a) (succ x) = raw_diff a x)) {
-    refine nat_induct (λ x, raw_diff (succ a) (succ x) = raw_diff a x) _ _
+    refine nat_induct_ball (λ x, raw_diff (succ a) (succ x) = raw_diff a x) _ _
     { simplify rule off;
       rewrite (raw_diff_succ (succ a) empty);
       rewrite (raw_diff_0 (succ a));
@@ -851,7 +851,7 @@ opaque symbol raw_diff_0_left (k : τ ι) : π (k ∈ omega) → π (raw_diff em
 begin
   assume k hk;
   have hall : π (Ball omega (λ x, raw_diff empty x = empty)) {
-    refine nat_induct (λ x, raw_diff empty x = empty) _ _
+    refine nat_induct_ball (λ x, raw_diff empty x = empty) _ _
     { simplify rule off; refine raw_diff_0 empty }
     { assume x hx hIH; rewrite (raw_diff_succ empty x); rewrite hIH; refine nat_case_0 empty (λ y, y) }
   };
@@ -863,7 +863,7 @@ opaque symbol diff_add_inverse (n m : τ ι) : π (diff (add n m) n = natify m) 
 begin
   assume n m;
   have hkey : π (Ball omega (λ a, raw_diff (raw_add a (natify m)) a = natify m)) {
-    refine nat_induct (λ a, raw_diff (raw_add a (natify m)) a = natify m) _ _
+    refine nat_induct_ball (λ a, raw_diff (raw_add a (natify m)) a = natify m) _ _
     { simplify rule off; rewrite (raw_add_0 (natify m)); rewrite (raw_diff_0 (natify m)); reflexivity }
     { assume a ha hIH;
       rewrite (raw_add_succ a (natify m));
@@ -892,7 +892,7 @@ begin
   assume n m;
   have hbm : π (natify m ∈ omega) { refine natify_in_nat m };
   have hkey : π (Ball omega (λ a, raw_diff a (raw_add a (natify m)) = empty)) {
-    refine nat_induct (λ a, raw_diff a (raw_add a (natify m)) = empty) _ _
+    refine nat_induct_ball (λ a, raw_diff a (raw_add a (natify m)) = empty) _ _
     { simplify rule off; rewrite (raw_add_0 (natify m)); refine raw_diff_0_left (natify m) hbm }
     { assume a ha hIH;
       rewrite (raw_add_succ a (natify m));
@@ -917,7 +917,7 @@ begin
   have hbn : π (natify n ∈ omega) { refine natify_in_nat n };
   have hkey : π (Ball omega (λ a, raw_diff (raw_add a (natify m)) (raw_add a (natify n))
                                   = raw_diff (natify m) (natify n))) {
-    refine nat_induct (λ a, raw_diff (raw_add a (natify m)) (raw_add a (natify n))
+    refine nat_induct_ball (λ a, raw_diff (raw_add a (natify m)) (raw_add a (natify n))
                             = raw_diff (natify m) (natify n)) _ _
     { simplify rule off; rewrite (raw_add_0 (natify m)); rewrite (raw_add_0 (natify n)); reflexivity }
     { assume a ha hIH;
@@ -1003,7 +1003,7 @@ begin
   assume i j k hlt hj;
   have hi : π (i ∈ omega) { refine lt_nat_in_nat i j hlt hj };
   have hkey : π (Ball omega (λ c, lt (raw_add i c) (raw_add j c))) {
-    refine nat_induct (λ c, lt (raw_add i c) (raw_add j c)) _ _
+    refine nat_induct_ball (λ c, lt (raw_add i c) (raw_add j c)) _ _
     { simplify rule off;
       rewrite (raw_add_0_right i hi); rewrite (raw_add_0_right j hj); refine hlt }
     { assume c hc hIH;
@@ -1030,11 +1030,11 @@ opaque symbol add_le_mono1 (i j k : τ ι) :
 begin
   assume i j k hle hj;
   have hOaddj : π (Ord (add j k)) { refine nat_into_Ord (add j k) (add_type j k) };
-  refine ∨ₑ (leE i j hle) _ _
+  refine ∨ₑ (leD_or i j hle) _ _
   { assume hij;
     have hlt : π (lt (add i k) (add j k))
       { refine add_lt_mono1 i j k (ltI i j hij (nat_into_Ord j hj)) hj };
-    refine leI (add i k) (add j k) (ltD (add i k) (add j k) hlt) hOaddj }
+    refine leI_mem (add i k) (add j k) (ltD (add i k) (add j k) hlt) hOaddj }
   { assume heq; refine le_eqI (add i k) (add j k) (feq (λ z, add z k) heq) hOaddj }
 end;
 
@@ -1079,7 +1079,7 @@ opaque symbol add_lt_mono (i j k l : τ ι) :
   π (lt i j) → π (lt k l) → π (j ∈ omega) → π (l ∈ omega) → π (lt (add i k) (add j l)) ≔
 begin
   assume i j k l hij hkl hj hl;
-  refine add_lt_le_mono i j k l hij (leI k l (ltD k l hkl) (lt_Ord2 k l hkl)) hj hl
+  refine add_lt_le_mono i j k l hij (leI_mem k l (ltD k l hkl) (lt_Ord2 k l hkl)) hj hl
 end;
 
 // ⟦k#+m ≤ k#+n; m∈nat; n∈nat⟧ ⟹ m ≤ n   (trichotomy: else n<m gives k#+n<k#+m≤k#+n)
@@ -1088,7 +1088,7 @@ opaque symbol add_le_elim1 (k m n : τ ι) :
 begin
   assume k m n hle hm hn;
   refine ∨ₑ (Ord_linear m n (nat_into_Ord m hm) (nat_into_Ord n hn)) _ _
-  { assume hmn; refine leI m n hmn (nat_into_Ord n hn) }
+  { assume hmn; refine leI_mem m n hmn (nat_into_Ord n hn) }
   { assume hrest;
     refine ∨ₑ hrest _ _
     { assume heq; refine le_eqI m n heq (nat_into_Ord n hn) }
@@ -1147,9 +1147,9 @@ opaque symbol Ord_lt_mono_imp_le_mono (f : τ ι → τ ι) (k i j : τ ι)
 begin
   assume f k i j lt_mono ford leij jink;
   have hOj : π (Ord j) { refine le_Ord2 i j leij };
-  refine ∨ₑ (leE i j leij) _ _
+  refine ∨ₑ (leD_or i j leij) _ _
   { assume hij;
-    refine leI (f i) (f j)
+    refine leI_mem (f i) (f j)
       (ltD (f i) (f j) (lt_mono i j (ltI i j hij hOj) jink)) (ford j jink) }
   { assume heq; refine le_eqI (f i) (f j) (feq f heq) (ford j jink) }
 end;
@@ -1162,7 +1162,7 @@ begin
   { assume heq; rewrite heq; rewrite pred_0;
     refine le_refl empty (nat_into_Ord empty zero_in_omega) }
   { assume y hy heq; rewrite heq; rewrite (pred_succ_eq y);
-    refine leI y (succ y) (succI1 y) (Ord_succ y (nat_into_Ord y hy)) }
+    refine leI_mem y (succ y) (succI1 y) (Ord_succ y (nat_into_Ord y hy)) }
 end;
 
 // m∈nat ⟹ (m #- n) ≤ m   (raw_diff m b ≤ m, induct b; step = pred_le + le_trans)
@@ -1170,7 +1170,7 @@ opaque symbol diff_le_self (m n : τ ι) : π (m ∈ omega) → π (le (diff m n
 begin
   assume m n hm;
   have hkey : π (Ball omega (λ b, le (raw_diff m b) m)) {
-    refine nat_induct (λ b, le (raw_diff m b) m) _ _
+    refine nat_induct_ball (λ b, le (raw_diff m b) m) _ _
     { simplify rule off; rewrite (raw_diff_0 m); refine le_refl m (nat_into_Ord m hm) }
     { assume b hb hIH;
       rewrite (raw_diff_succ m b);
@@ -1318,7 +1318,7 @@ begin
     { refine raw_add_type (natify j) (natify k) hb (natify_in_nat k) };
   have hkey : π (Ball omega (λ c, raw_diff (raw_diff (natify i) (natify j)) c
                         = raw_diff (natify i) (raw_add (natify j) c))) {
-    refine nat_induct (λ c, raw_diff (raw_diff (natify i) (natify j)) c
+    refine nat_induct_ball (λ c, raw_diff (raw_diff (natify i) (natify j)) c
                         = raw_diff (natify i) (raw_add (natify j) c)) _ _
     { simplify rule off;
       rewrite (raw_diff_0 (raw_diff (natify i) (natify j)));
@@ -1439,7 +1439,7 @@ begin
   assume i j k hi hj hk;
   have hUij : π (Un i j ∈ omega) { refine Un_nat_type i j hi hj };
   have hkey : π (Ball omega (λ c, diff (Un i j) c = Un (diff i c) (diff j c))) {
-    refine nat_induct (λ c, diff (Un i j) c = Un (diff i c) (diff j c)) _ _
+    refine nat_induct_ball (λ c, diff (Un i j) c = Un (diff i c) (diff j c)) _ _
     { simplify rule off;
       rewrite (diff_0 (Un i j)); rewrite (diff_0 i); rewrite (diff_0 j);
       rewrite (natify_ident (Un i j) hUij);

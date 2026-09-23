@@ -425,7 +425,7 @@ opaque symbol nat_cadd_eq_add (m n : τ ι) :
   π (m ∈ omega) → π (n ∈ omega) → π (cadd m n = add m n) ≔
 begin
   assume m n hm hn;
-  refine nat_induct (λ w, cadd w n = add w n) _ _ m hm
+  refine nat_induct_ball (λ w, cadd w n = add w n) _ _ m hm
   { simplify rule off;
     have h0 : π (cadd empty n = n) { refine cadd_0 n (nat_into_Card n hn) };
     rewrite h0;
@@ -821,7 +821,7 @@ opaque symbol nat_cmult_eq_mult (m n : τ ι) :
   π (m ∈ omega) → π (n ∈ omega) → π (cmult m n = mult m n) ≔
 begin
   assume m n hm hn;
-  refine nat_induct (λ w, cmult w n = mult w n) _ _ m hm
+  refine nat_induct_ball (λ w, cmult w n = mult w n) _ _ m hm
   { simplify rule off;
     rewrite cmult_0; rewrite mult_0; reflexivity }
   { assume k hk IH;
@@ -1068,12 +1068,12 @@ begin
   have hCK : π (Card K) { refine ∧ₑ₁ h' };
   have hnK : π (le omega K) { refine ∧ₑ₂ h' };
   have hOK : π (Ord K) { refine Card_is_Ord K hCK };
-  refine Ord_cases K (Limit K) hOK _ _ _
+  refine Ord_cases_bex K (Limit K) hOK _ _ _
   { // K = 0 contradicts nat ≤ K
     assume hK0;
     have hn0 : π (le omega empty)
       { refine ind_eq (eq_sym hK0) (λ w, le omega w) hnK };
-    refine ∨ₑ (leE omega empty hn0) _ _
+    refine ∨ₑ (leD_or omega empty hn0) _ _
     { assume hmem; refine ⊥ₑ (not_mem_empty omega hmem) }
     { assume heq; refine ⊥ₑ (nat_nonempty heq) } }
   { // K = succ(j) contradicts Card(K) via succ(j) ≈ j
@@ -1098,7 +1098,7 @@ begin
     have hltss : π (lt (succ j) (succ j))
       { refine lt_trans1 (succ j) j (succ j) hlesj
           (ltI j (succ j) (succI1 j) (Ord_succ j hOj)) };
-    refine ⊥ₑ (lt_irrefl (succ j) hltss) }
+    refine ⊥ₑ (lt_irrefl_neg (succ j) hltss) }
   { assume hLim; refine hLim }
 end;
 
@@ -1358,24 +1358,24 @@ begin
     (Sigma K (λ _, K)) (rmult K (Memrel K) K (Memrel K))) hR) _ _
   { assume hA;
     have hUnz : π (Un x y ∈ z)
-      { refine ∧ₑ₂ (∧ₑ₂ (MemrelE (Un x y) z K (∧ₑ₁ hA))) };
+      { refine ∧ₑ₂ (∧ₑ₂ (MemrelD_conj (Un x y) z K (∧ₑ₁ hA))) };
     have hltU : π (lt (Un x y) z) { refine ltI (Un x y) z hUnz hOz };
     have hxz : π (lt x z)
       { refine lt_trans1 x (Un x y) z (Un_upper1_le x y hOx hOy) hltU };
     have hyz : π (lt y z)
       { refine lt_trans1 y (Un x y) z (Un_upper2_le x y hOx hOy) hltU };
-    refine ∧ᵢ (leI x z (ltD x z hxz) hOz) (leI y z (ltD y z hyz) hOz) }
+    refine ∧ᵢ (leI_mem x z (ltD x z hxz) hOz) (leI_mem y z (ltD y z hyz) hOz) }
   { assume hB;
     have hUneq : π (Un x y = z) { refine ∧ₑ₁ (∧ₑ₂ hB) };
     refine ∨ₑ (∧ₑ₁ (rmult_iff x y z z K (Memrel K) K (Memrel K)) (∧ₑ₁ hB)) _ _
     { assume hB1;
-      have hxz : π (x ∈ z) { refine ∧ₑ₂ (∧ₑ₂ (MemrelE x z K (∧ₑ₁ hB1))) };
-      refine ∧ᵢ (leI x z hxz hOz)
+      have hxz : π (x ∈ z) { refine ∧ₑ₂ (∧ₑ₂ (MemrelD_conj x z K (∧ₑ₁ hB1))) };
+      refine ∧ᵢ (leI_mem x z hxz hOz)
         (ind_eq (eq_sym hUneq) (λ w, le y w) (Un_upper2_le x y hOx hOy)) }
     { assume hB2;
-      have hyz : π (y ∈ z) { refine ∧ₑ₂ (∧ₑ₂ (MemrelE y z K (∧ₑ₁ hB2))) };
+      have hyz : π (y ∈ z) { refine ∧ₑ₂ (∧ₑ₂ (MemrelD_conj y z K (∧ₑ₁ hB2))) };
       have hxeq : π (x = z) { refine ∧ₑ₁ (∧ₑ₂ hB2) };
-      refine ∧ᵢ (le_eqI x z hxeq hOz) (leI y z hyz hOz) } }
+      refine ∧ᵢ (le_eqI x z hxeq hOz) (leI_mem y z hyz hOz) } }
 end;
 
 opaque symbol pred_csquare_subset (z K : τ ι) :
@@ -1431,10 +1431,10 @@ begin
   have hOz : π (Ord z) { refine lt_Ord z K hzK };
   have hOK : π (Ord K) { refine lt_Ord2 z K hzK };
   have hz : π (z ∈ K) { refine ltD z K hzK };
-  refine ∨ₑ (leE x z hxz) _ _
+  refine ∨ₑ (leD_or x z hxz) _ _
   { assume hxmem;
     have hx : π (x ∈ K) { refine Ord_trans x z K hxmem hz hOK };
-    refine ∨ₑ (leE y z hyz) _ _
+    refine ∨ₑ (leD_or y z hyz) _ _
     { assume hymem;
       refine ∨ᵢ₁ (csquare_ltI x z y K (ltI x z hxmem hOz) (ltI y z hymem hOz) hzK) }
     { assume hyeq;
@@ -1454,7 +1454,7 @@ begin
       refine ∨ᵢ₁ (∧ᵢ (MemrelI x z K hxmem hx hz) (∧ᵢ hx (∧ᵢ hz (∧ᵢ hy hz)))) } }
   { assume hxeq;
     have hx : π (x ∈ K) { refine ind_eq hxeq (λ w, w ∈ K) hz };
-    refine ∨ₑ (leE y z hyz) _ _
+    refine ∨ₑ (leD_or y z hyz) _ _
     { assume hymem;
       have hy : π (y ∈ K) { refine Ord_trans y z K hymem hz hOK };
       have hUneq : π (Un x y = z)
@@ -1488,7 +1488,7 @@ begin
     { refine ltD (Un x y) K (priv_Un_least_lt x y K hxK hyK) };
   have hzK : π (lt z K)
     { refine ind_eq heqz (λ w, lt w K)
-        (ltI (succ (Un x y)) K (Limit_has_succ K (Un x y) hLim hUnK) hOK) };
+        (ltI (succ (Un x y)) K (Limit_has_succ_mem K (Un x y) hLim hUnK) hOK) };
   have hxz : π (lt x z)
     { refine ind_eq heqz (λ w, lt x w) (Un_upper1_le x y hOx hOy) };
   have hyz : π (lt y z)
@@ -1525,7 +1525,7 @@ begin
   have hUnK : π (Un x y ∈ K)
     { refine ltD (Un x y) K (priv_Un_least_lt x y K hxK hyK) };
   have hzK : π (lt (succ (Un x y)) K)
-    { refine ltI (succ (Un x y)) K (Limit_has_succ K (Un x y) hLim hUnK) hOK };
+    { refine ltI (succ (Un x y)) K (Limit_has_succ_mem K (Un x y) hLim hUnK) hOK };
   have hwo : π (well_ord (Sigma K (λ _, K)) (csquare_rel K))
     { refine well_ord_csquare K hOK };
   rewrite cmult_def;
@@ -1558,7 +1558,7 @@ begin
           (fapply (ordermap (Sigma K (λ _, K)) (csquare_rel K)) (Pair x y))
           (fapply (ordermap (Sigma K (λ _, K)) (csquare_rel K))
              (Pair (succ (Un x y)) (succ (Un x y))))
-          (leI (fapply (ordermap (Sigma K (λ _, K)) (csquare_rel K)) (Pair x y))
+          (leI_mem (fapply (ordermap (Sigma K (λ _, K)) (csquare_rel K)) (Pair x y))
              (fapply (ordermap (Sigma K (λ _, K)) (csquare_rel K))
                 (Pair (succ (Un x y)) (succ (Un x y))))
              (ltD (fapply (ordermap (Sigma K (λ _, K)) (csquare_rel K)) (Pair x y))
@@ -1634,7 +1634,7 @@ begin
     { refine well_ord_csquare K hOK };
   have hOT : π (Ord (ordertype (Sigma K (λ _, K)) (csquare_rel K)))
     { refine Ord_ordertype (Sigma K (λ _, K)) (csquare_rel K) hwo };
-  refine all_lt_imp_le K (ordertype (Sigma K (λ _, K)) (csquare_rel K)) hOK hOT _;
+  refine all_mem_imp_le K (ordertype (Sigma K (λ _, K)) (csquare_rel K)) hOK hOT _;
   assume i hi;
   have hiRF : π (i ∈ RepFun (Sigma K (λ _, K))
                    (λ p, fapply (ordermap (Sigma K (λ _, K)) (csquare_rel K)) p))
@@ -1698,7 +1698,7 @@ begin
             { assume hueq;
               refine le_eqI omega (Un (fst p) (snd p)) (eq_sym hueq) hOu }
             { assume homem;
-              refine leI omega (Un (fst p) (snd p)) homem hOu } };
+              refine leI_mem omega (Un (fst p) (snd p)) homem hOu } };
         have hsubu : π (omega ⊆ Un (fst p) (snd p))
           { refine le_imp_subset omega (Un (fst p) (snd p)) hnatu };
         have he1 : π (eqpoll (succ (Un (fst p) (snd p))) (Un (fst p) (snd p)))
@@ -1847,7 +1847,7 @@ begin
   have h0L : π (lt empty L) { refine Limit_has_0 L (InfCard_is_Limit L hIL) };
   refine ∨ₑ (Ord_linear K L hOK hOL) _ _
   { assume hKL;
-    have hleKL : π (le K L) { refine leI K L hKL hOL };
+    have hleKL : π (le K L) { refine leI_mem K L hKL hOL };
     have hcm : π (cmult L K = L) { refine InfCard_le_cmult_eq L K hIL hleKL h0K };
     have hUn : π (Un K L = L)
       { refine subset_antisym (Un K L) L
@@ -1861,7 +1861,7 @@ begin
       rewrite (InfCard_csquare_eq K hIK);
       rewrite Un_absorb; reflexivity }
     { assume hLK;
-      have hleLK : π (le L K) { refine leI L K hLK hOK };
+      have hleLK : π (le L K) { refine leI_mem L K hLK hOK };
       have hcm : π (cmult K L = K)
         { refine InfCard_le_cmult_eq K L hIK hleLK h0L };
       have hUn : π (Un K L = K)
@@ -1884,7 +1884,7 @@ begin
     { have hlt : π (lt (succ (succ empty)) K)
         { refine lt_trans2 (succ (succ empty)) omega K
             (ltI (succ (succ empty)) omega nat_2I Ord_omega) hnatK };
-      refine leI (succ (succ empty)) K (ltD (succ (succ empty)) K hlt) hOK };
+      refine leI_mem (succ (succ empty)) K (ltD (succ (succ empty)) K hlt) hOK };
   have h02 : π (lt empty (succ (succ empty)))
     { refine ltI empty (succ (succ empty))
         (succI2 empty (succ empty) (succI1 empty))
@@ -1920,7 +1920,7 @@ begin
   have hOL : π (Ord L) { refine Card_is_Ord L (InfCard_is_Card L hIL) };
   refine ∨ₑ (Ord_linear K L hOK hOL) _ _
   { assume hKL;
-    have hleKL : π (le K L) { refine leI K L hKL hOL };
+    have hleKL : π (le K L) { refine leI_mem K L hKL hOL };
     have hcm : π (cadd L K = L) { refine InfCard_le_cadd_eq L K hIL hleKL };
     have hUn : π (Un K L = L)
       { refine subset_antisym (Un K L) L
@@ -1934,7 +1934,7 @@ begin
       rewrite (InfCard_cdouble_eq K hIK);
       rewrite Un_absorb; reflexivity }
     { assume hLK;
-      have hleLK : π (le L K) { refine leI L K hLK hOK };
+      have hleLK : π (le L K) { refine leI_mem L K hLK hOK };
       have hcm : π (cadd K L = K)
         { refine InfCard_le_cadd_eq K L hIK hleLK };
       have hUn : π (Un K L = K)
@@ -2261,8 +2261,8 @@ begin
         have hci : π (le (cardinal i) i) { refine Ord_cardinal_le i hOi };
         have h1 : π (le (csucc K) i)
           { refine le_trans (csucc K) (cardinal i) i hcs hci };
-        refine lt_irrefl i (lt_trans2 i (csucc K) i hi h1) };
-    refine not_lt_imp_le K (cardinal i) hOK (Ord_cardinal i) hnot }
+        refine lt_irrefl_neg i (lt_trans2 i (csucc K) i hi h1) };
+    refine not_lt_imp_le_ord K (cardinal i) hOK (Ord_cardinal i) hnot }
   { assume hle;
     refine Card_lt_imp_lt i (csucc K)
       (lt_trans1 (cardinal i) K (csucc K) hle (lt_csucc K hOK))
@@ -2290,7 +2290,7 @@ begin
   refine ∧ᵢ (Card_csucc K hOK) _;
   have hlt : π (lt K (csucc K)) { refine lt_csucc K hOK };
   have hKcs : π (le K (csucc K))
-    { refine leI K (csucc K) (ltD K (csucc K) hlt) (lt_Ord2 K (csucc K) hlt) };
+    { refine leI_mem K (csucc K) (ltD K (csucc K) hlt) (lt_Ord2 K (csucc K) hlt) };
   refine le_trans omega K (csucc K) (∧ₑ₂ h') hKcs
 end;
 
@@ -2709,7 +2709,7 @@ opaque symbol Ord_subset_natD (i : τ ι) :
   π (Ord i) → π (i ⊆ omega) → π (i ∈ omega ∨ i = omega) ≔
 begin
   assume i hOi hsub;
-  refine Ord_cases i (i ∈ omega ∨ i = omega) hOi _ _ _
+  refine Ord_cases_bex i (i ∈ omega ∨ i = omega) hOi _ _ _
   { assume h0; refine ∨ᵢ₁ (ind_eq h0 (λ w, w ∈ omega) zero_in_omega) }
   { assume hbex;
     refine ∃ₑ hbex _; assume j hj;

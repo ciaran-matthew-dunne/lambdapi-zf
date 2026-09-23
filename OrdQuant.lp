@@ -206,9 +206,9 @@ opaque symbol OUN_upper_le (a A i : τ ι) (b : τ ι → τ ι) :
 begin
   assume a A i b haA hle hOrd;
   have hOA : π (Ord A) { refine lt_Ord2 a A haA };
-  refine ∨ₑ (leE i (b a) hle) _ _
+  refine ∨ₑ (leD_or i (b a) hle) _ _
   { assume hlt;
-    refine leI i (OUnion A b) _ hOrd;
+    refine leI_mem i (OUnion A b) _ hOrd;
     have hba_in : π (b a ∈ RepFun A b) { refine RepFunI a A b (ltD a A haA) };
     have hi_union : π (i ∈ Union (RepFun A b)) { refine UnionI i (b a) (RepFun A b) hlt hba_in };
     refine ind_eq (OUnion_def A b) (λ w, i ∈ w)
@@ -333,7 +333,7 @@ begin
       have hzBx : π (z ∈ b x) { refine ind_eq (eq_sym hSeq) (λ w, z ∈ w) hzS };
       // le(b(x), i) means b(x) ∈ i ∨ b(x) = i
       have hle : π (le (b x) i) { refine hAll x (ltI x A hxA hOA) };
-      refine ∨ₑ (leE (b x) i hle) _ _
+      refine ∨ₑ (leD_or (b x) i hle) _ _
       { assume hbxi;
         // b(x) ∈ i and Ord(i) → b(x) ⊆ i
         have hbxsub : π (b x ⊆ i) { refine OrdmemD i (b x) hbxi hOi };
@@ -347,7 +347,7 @@ begin
       assume x hxA;
       // le(b(x), i) and Ord(i) → Ord(b(x))
       have hle : π (le (b x) i) { refine hAll x hxA };
-      refine ∨ₑ (leE (b x) i hle) _ _
+      refine ∨ₑ (leD_or (b x) i hle) _ _
       { assume hbxi; refine Ord_in_Ord i (b x) hOi hbxi }
       { assume hbxeq; refine ind_eq hbxeq (λ w, Ord w) hOi }
     };

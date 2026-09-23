@@ -139,9 +139,9 @@ begin
     { refine Vfrom_mono A A y (Un x y) (subset_refl A) (Un_upper2 x y) b hby };
   have hUn_lt : π (lt (Un x y) i) { refine priv_Un_least_lt x y i hx hy };
   have hs1 : π (succ (Un x y) ∈ i)
-    { refine Limit_has_succ i (Un x y) hLim (ltD (Un x y) i hUn_lt) };
+    { refine Limit_has_succ_mem i (Un x y) hLim (ltD (Un x y) i hUn_lt) };
   have hs2 : π (succ (succ (Un x y)) ∈ i)
-    { refine Limit_has_succ i (succ (Un x y)) hLim hs1 };
+    { refine Limit_has_succ_mem i (succ (Un x y)) hLim hs1 };
   refine priv_VfromI (Pair a b) A (succ (succ (Un x y))) i
     (priv_Pair_in_Vfrom a b A (Un x y) hax' hby')
     (ltI (succ (succ (Un x y))) i hs2 (Limit_is_Ord i hLim))
@@ -315,9 +315,9 @@ begin
   have hUn_lt : π (lt (Un j ja) (csucc K))
     { refine priv_Un_least_lt j ja (csucc K) hjlt hjalt };
   have hs1 : π (succ (Un j ja) ∈ csucc K)
-    { refine Limit_has_succ (csucc K) (Un j ja) hLim (ltD (Un j ja) (csucc K) hUn_lt) };
+    { refine Limit_has_succ_mem (csucc K) (Un j ja) hLim (ltD (Un j ja) (csucc K) hUn_lt) };
   have hs2 : π (succ (succ (Un j ja)) ∈ csucc K)
-    { refine Limit_has_succ (csucc K) (succ (Un j ja)) hLim hs1 };
+    { refine Limit_has_succ_mem (csucc K) (succ (Un j ja)) hLim hs1 };
   // f ∈ Pow(Vfrom(A, succ succ (j∪ja))) ⊆ ⋃_{y∈csucc K} Pow(Vfrom(A,y)) ⊆ Vfrom(A, csucc K)
   have hfU : π (f ∈ Union (RepFun (csucc K) (λ y, Pow (Vfrom A y))))
     { refine UnionI f (Pow (Vfrom A (succ (succ (Un j ja)))))

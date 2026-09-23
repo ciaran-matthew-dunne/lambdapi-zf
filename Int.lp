@@ -1105,7 +1105,7 @@ begin
       refine hnneg (ind_eq hzeq2 (λ w, znegative w)
         (∧ₑ₂ (znegative_eq (fst p) (snd p) hx hy) hltxy)) };
   have hle : π (le (snd p) (fst p))
-    { refine not_lt_imp_le (fst p) (snd p)
+    { refine not_lt_imp_le_ord (fst p) (snd p)
         (nat_into_Ord (fst p) hx) (nat_into_Ord (snd p) hy) hnlt };
   refine ∃ᵢ (diff (fst p) (snd p)) (∧ᵢ (diff_type (fst p) (snd p)) _);
   rewrite int_of_fs;

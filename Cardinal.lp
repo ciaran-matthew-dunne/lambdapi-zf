@@ -763,7 +763,7 @@ begin
     have hmin : π (`∀ (j : τ ι), lt j (Least (λ x, P x)) ⇒ ¬ P j) { refine ∧ₑ₂ (∧ₑ₂ hg) };
     // trichotomy Least P vs i: if i < Least P then ¬P i (min), contra; else Least P ≤ i
     refine ∨ₑ (Ord_linear (Least (λ x, P x)) i hOL hOi) _ _
-    { assume hLi; refine leI (Least (λ x, P x)) i hLi hOi }
+    { assume hLi; refine leI_mem (Least (λ x, P x)) i hLi hOi }
     { assume hd; refine ∨ₑ hd _ _
       { assume heq; refine le_eqI (Least (λ x, P x)) i heq hOi }
       { assume hiL; refine ⊥ₑ (hmin i (ltI i (Least (λ x, P x)) hiL hOL) hPi) } } }
@@ -1011,7 +1011,7 @@ begin
     { refine ind_eq (eq_sym (Card_def a)) (λ p, p) hCard };
   rewrite lesspoll_def;
   refine ∧ᵢ _ _
-  { refine le_imp_lepoll i a (leI i a (ltD i a hlt) (lt_Ord2 i a hlt)) }
+  { refine le_imp_lepoll i a (leI_mem i a (ltD i a hlt) (lt_Ord2 i a hlt)) }
   { assume he;
     have hlt1 : π (lt i (cardinal a)) { refine ind_eq (eq_sym hCard') (λ z, lt i z) hlt };
     have hlt2 : π (lt i (Least (λ k, eqpoll k a)))
@@ -1105,13 +1105,13 @@ begin
   have hOci : π (Ord (cardinal i)) { refine Ord_cardinal i };
   have hOcj : π (Ord (cardinal j)) { refine Ord_cardinal j };
   refine ∨ₑ (Ord_linear (cardinal i) (cardinal j) hOci hOcj) _ _
-  { assume hmem; refine leI (cardinal i) (cardinal j) hmem hOcj }
+  { assume hmem; refine leI_mem (cardinal i) (cardinal j) hmem hOcj }
   { assume hd;
     refine ∨ₑ hd _ _
     { assume heq; refine le_eqI (cardinal i) (cardinal j) heq hOcj }
     { assume hmem;
       have hge : π (le (cardinal j) (cardinal i))
-        { refine leI (cardinal j) (cardinal i) hmem hOci };
+        { refine leI_mem (cardinal j) (cardinal i) hmem hOci };
       have hci : π (le (cardinal i) j)
         { refine le_trans (cardinal i) i j (Ord_cardinal_le i hOi) hij };
       have h1 : π (cardinal (cardinal i) = cardinal j)
@@ -1132,13 +1132,13 @@ begin
     { assume heq;
       have hlt2 : π (lt (cardinal i) (cardinal i))
         { refine ind_eq heq (λ w, lt (cardinal i) (cardinal w)) hlt };
-      refine ⊥ₑ (lt_irrefl (cardinal i) hlt2) }
+      refine ⊥ₑ (lt_irrefl_neg (cardinal i) hlt2) }
     { assume hji;
       have hle : π (le (cardinal j) (cardinal i))
-        { refine cardinal_mono j i (leI j i hji hOi) };
+        { refine cardinal_mono j i (leI_mem j i hji hOi) };
       have hlt2 : π (lt (cardinal i) (cardinal i))
         { refine lt_trans2 (cardinal i) (cardinal j) (cardinal i) hlt hle };
-      refine ⊥ₑ (lt_irrefl (cardinal i) hlt2) } }
+      refine ⊥ₑ (lt_irrefl_neg (cardinal i) hlt2) } }
 end;
 
 opaque symbol Card_lt_imp_lt (i K : τ ι) :
@@ -1179,13 +1179,13 @@ begin
   have hOcA : π (Ord (cardinal A)) { refine Ord_cardinal A };
   have hOcB : π (Ord (cardinal B)) { refine Ord_cardinal B };
   refine ∨ₑ (Ord_linear (cardinal A) (cardinal B) hOcA hOcB) _ _
-  { assume hmem; refine leI (cardinal A) (cardinal B) hmem hOcB }
+  { assume hmem; refine leI_mem (cardinal A) (cardinal B) hmem hOcB }
   { assume hd;
     refine ∨ₑ hd _ _
     { assume heq; refine le_eqI (cardinal A) (cardinal B) heq hOcB }
     { assume hmem;
       have hge : π (le (cardinal B) (cardinal A))
-        { refine leI (cardinal B) (cardinal A) hmem hOcA };
+        { refine leI_mem (cardinal B) (cardinal A) hmem hOcA };
       refine ∃ₑ (lepoll_well_ord A B r hAB hwoB) _;
       assume s hs;
       have h1 : π (eqpoll B (cardinal B))
@@ -1346,7 +1346,7 @@ opaque symbol nat_lepoll_imp_le (m n : τ ι) :
 begin
   assume m n hm hn hlep;
   have hall : π (Ball omega (λ m2, Ball omega (λ n2, lepoll m2 n2 ⇒ le m2 n2)))
-    { refine nat_induct (λ m2, Ball omega (λ n2, lepoll m2 n2 ⇒ le m2 n2)) _ _
+    { refine nat_induct_ball (λ m2, Ball omega (λ n2, lepoll m2 n2 ⇒ le m2 n2)) _ _
       { simplify rule off;
         assume n2 hn2 hlep2;
         refine Ord_0_le n2 (nat_into_Ord n2 hn2) }
@@ -1426,7 +1426,7 @@ begin
   assume n P hlep hn;
   have hle : π (le (succ n) n)
     { refine nat_lepoll_imp_le (succ n) n (succ_in_omega n hn) hn hlep };
-  refine ⊥ₑ (lt_irrefl (succ n) hle)
+  refine ⊥ₑ (lt_irrefl_neg (succ n) hle)
 end;
 
 opaque symbol nat_lepoll_imp_ex_eqpoll_n (n X : τ ι) :
@@ -1520,7 +1520,7 @@ begin
   have hless' : π (lepoll A i ∧ ¬ eqpoll A i)
     { refine ind_eq (eq_sym (lesspoll_def A i)) (λ p, p) hless };
   have hle : π (le (cardinal A) i) { refine lepoll_cardinal_le A i (∧ₑ₁ hless') hOi };
-  refine ∨ₑ (leE (cardinal A) i hle) _ _
+  refine ∨ₑ (leD_or (cardinal A) i hle) _ _
   { assume hmem; refine ltI (cardinal A) i hmem hOi }
   { assume heq;
     have hAcA : π (eqpoll A (cardinal A))
@@ -1539,7 +1539,7 @@ opaque symbol lt_not_lepoll (n i : τ ι) :
 begin
   assume n i hlt hn hlep;
   have hsle : π (le (succ n) i)
-    { refine succ_leI n i (lt_Ord2 n i hlt) (ltD n i hlt) };
+    { refine succ_leI_mem n i (lt_Ord2 n i hlt) (ltD n i hlt) };
   refine succ_lepoll_natE n ⊥
     (lepoll_trans (succ n) i n (le_imp_lepoll (succ n) i hsle) hlep) hn
 end;
@@ -2295,7 +2295,7 @@ opaque symbol lepoll_nat_imp_Finite (A n : τ ι) :
 begin
   assume A n hlep hn;
   have hall : π (Ball omega (λ n2, `∀ (X : τ ι), lepoll X n2 ⇒ Finite X))
-    { refine nat_induct (λ n2, `∀ (X : τ ι), lepoll X n2 ⇒ Finite X) _ _
+    { refine nat_induct_ball (λ n2, `∀ (X : τ ι), lepoll X n2 ⇒ Finite X) _ _
       { simplify rule off;
         assume X hX;
         have h0 : π (X = empty) { refine lepoll_0_is_0 X hX };
@@ -2392,7 +2392,7 @@ opaque symbol nat_le_infinite_Ord (i : τ ι) :
 begin
   assume i hOi hnF;
   refine ∨ₑ (Ord_linear omega i Ord_omega hOi) _ _
-  { assume h; refine leI omega i h hOi }
+  { assume h; refine leI_mem omega i h hOi }
   { assume hd;
     refine ∨ₑ hd _ _
     { assume he; refine le_eqI omega i he hOi }
@@ -2440,7 +2440,7 @@ opaque symbol Finite_Fin_lemma_all (n X : τ ι) :
 begin
   assume n X hn;
   have hall : π (Ball omega (λ n2, `∀ (A : τ ι), (eqpoll A n2 ∧ A ⊆ X) ⇒ A ∈ Fin X))
-    { refine nat_induct (λ n2, `∀ (A : τ ι), (eqpoll A n2 ∧ A ⊆ X) ⇒ A ∈ Fin X) _ _
+    { refine nat_induct_ball (λ n2, `∀ (A : τ ι), (eqpoll A n2 ∧ A ⊆ X) ⇒ A ∈ Fin X) _ _
       { simplify rule off;
         assume A h;
         have h0 : π (A = empty) { refine eqpoll_0_is_0 A (∧ₑ₁ h) };
@@ -2836,7 +2836,7 @@ begin
   // member of Z. Induct on n.
   have hall : π (Ball omega (λ m, `∀ (Z : τ ι), Z ⊆ m ⇒ Z ≠ empty ⇒
       Bex Z (λ x0, Ball Z (λ y, x0 ∉ y))))
-    { refine nat_induct (λ m, `∀ (Z : τ ι), Z ⊆ m ⇒ Z ≠ empty ⇒
+    { refine nat_induct_ball (λ m, `∀ (Z : τ ι), Z ⊆ m ⇒ Z ≠ empty ⇒
         Bex Z (λ x0, Ball Z (λ y, x0 ∉ y))) _ _
       { simplify rule off;
         assume Z hZsub hZne;
@@ -2871,7 +2871,7 @@ begin
   have hmem : π (Pair x0 y ∈ Memrel n)
     { refine converseD y x0 (Memrel n) hconv };
   have hx0y : π (x0 ∈ y)
-    { refine ∧ₑ₂ (∧ₑ₂ (MemrelE x0 y n hmem)) };
+    { refine ∧ₑ₂ (∧ₑ₂ (MemrelD_conj x0 y n hmem)) };
   refine (∧ₑ₂ hx0) y hyZ hx0y
 end;
 

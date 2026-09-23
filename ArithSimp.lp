@@ -17,7 +17,7 @@ opaque symbol diff_self_eq_0 (m : τ ι) : π (diff m m = empty) ≔
 begin
   assume m;
   have hkey : π (Ball omega (λ x, diff x x = empty)) {
-    refine nat_induct (λ x, diff x x = empty) _ _
+    refine nat_induct_ball (λ x, diff x x = empty) _ _
     { simplify rule off; rewrite (diff_0 empty); refine natify_0 }
     { assume x hx hIH; rewrite (diff_succ_succ x x); refine hIH }
   };
@@ -39,7 +39,7 @@ begin
       rewrite (diff_0 x); rewrite (natify_ident x hx); refine add_0 x hx }
     { assume y hy hle0;
       refine ⊥ₑ _;
-      refine ∨ₑ (leE (succ y) empty hle0) _ _
+      refine ∨ₑ (leD_or (succ y) empty hle0) _ _
       { assume hmem; refine not_mem_empty (succ y) hmem }
       { assume heq; refine succ_not_0 y heq } }
     { assume x y hx hy hIH hles;
@@ -73,7 +73,7 @@ begin
       rewrite (diff_0 x); rewrite (natify_ident x hx); reflexivity }
     { assume y hy hle0;
       refine ⊥ₑ _;
-      refine ∨ₑ (leE (succ y) empty hle0) _ _
+      refine ∨ₑ (leD_or (succ y) empty hle0) _ _
       { assume hmem; refine not_mem_empty (succ y) hmem }
       { assume heq; refine succ_not_0 y heq } }
     { assume x y hx hy hIH hles;
@@ -165,7 +165,7 @@ begin
       refine ⊥ₑ (not_lt0 empty h0') }
     { assume y hy h0' hle';
       refine ⊥ₑ _;
-      refine ∨ₑ (leE (succ y) empty hle') _ _
+      refine ∨ₑ (leD_or (succ y) empty hle') _ _
       { assume hmem; refine not_mem_empty (succ y) hmem }
       { assume heq; refine succ_not_0 y heq } }
     { assume x y hx hy hIH h0' hle';
@@ -220,7 +220,7 @@ begin
     have h0n : π (lt empty n) { refine Ord_0_lt n (nat_into_Ord n hn) hne };
     have hnlt : π (¬ (lt x n)) { assume hl; refine hncond (∨ᵢ₁ hl) };
     have hnx : π (le n x)
-      { refine not_lt_imp_le x n (nat_into_Ord x hx) (nat_into_Ord n hn) hnlt };
+      { refine not_lt_imp_le_ord x n (nat_into_Ord x hx) (nat_into_Ord n hn) hnlt };
     have hmem : π (diff x n ∈ x)
       { refine ltD (diff x n) x (div_termination n x h0n hnx hx) };
     rewrite (beta x (λ z, raw_mod z n) (diff x n) hmem);
@@ -335,7 +335,7 @@ begin
     have h0n : π (lt empty n) { refine Ord_0_lt n (nat_into_Ord n hn) hne };
     have hnlt : π (¬ (lt x n)) { assume hl; refine hncond (∨ᵢ₁ hl) };
     have hnx : π (le n x)
-      { refine not_lt_imp_le x n (nat_into_Ord x hx) (nat_into_Ord n hn) hnlt };
+      { refine not_lt_imp_le_ord x n (nat_into_Ord x hx) (nat_into_Ord n hn) hnlt };
     have hmem : π (diff x n ∈ x)
       { refine ltD (diff x n) x (div_termination n x h0n hnx hx) };
     rewrite (beta x (λ z, raw_div z n) (diff x n) hmem);
@@ -425,7 +425,7 @@ begin
       refine add_0 x hx }
     { assume hnlt;
       have hnx : π (le n x)
-        { refine not_lt_imp_le x n (nat_into_Ord x hx) (nat_into_Ord n hn) hnlt };
+        { refine not_lt_imp_le_ord x n (nat_into_Ord x hx) (nat_into_Ord n hn) hnlt };
       have hmem : π (diff x n ∈ x)
         { refine ltD (diff x n) x (div_termination n x h0n hnx hx) };
       have hIHy : π (add (mult (div (diff x n) n) n) (mod (diff x n) n) = diff x n)
@@ -484,8 +484,8 @@ begin
     reflexivity }
   { assume hnlt;
     have hB : π (le n (succ x))
-      { refine not_lt_imp_le (succ x) n (nat_into_Ord (succ x) hsx) (nat_into_Ord n hn) hnlt };
-    refine ∨ₑ (leE n (succ x) hB) _ _
+      { refine not_lt_imp_le_ord (succ x) n (nat_into_Ord (succ x) hsx) (nat_into_Ord n hn) hnlt };
+    refine ∨ₑ (leD_or n (succ x) hB) _ _
     { assume hmem;
       have hle_nx : π (le n x) { refine ltI n (succ x) hmem (Ord_succ x hOx) };
       have hd : π (diff x n ∈ x)
@@ -539,7 +539,7 @@ begin
     { assume hxn; rewrite (mod_less x n hxn hn); refine hxn }
     { assume hnlt;
       have hnx : π (le n x)
-        { refine not_lt_imp_le x n (nat_into_Ord x hx) (nat_into_Ord n hn) hnlt };
+        { refine not_lt_imp_le_ord x n (nat_into_Ord x hx) (nat_into_Ord n hn) hnlt };
       have hmem : π (diff x n ∈ x)
         { refine ltD (diff x n) x (div_termination n x h0n hnx hx) };
       rewrite (mod_geq n x hnx hx);
@@ -554,7 +554,7 @@ begin
   assume m;
   have h : π (lt (mod m (succ empty)) (succ empty))
     { refine mod_less_divisor (succ empty) m (lt_succ empty Ord_0) nat_1I };
-  refine ∨ₑ (leE (mod m (succ empty)) empty h) _ _
+  refine ∨ₑ (leD_or (mod m (succ empty)) empty h) _ _
   { assume hmem; refine ⊥ₑ (not_mem_empty (mod m (succ empty)) hmem) }
   { assume heq; refine heq }
 end;
@@ -646,7 +646,7 @@ begin
   assume m n;
   have hkey : π (Ball omega
       (λ c, mod (add (add c c) n) (succ (succ empty)) = mod n (succ (succ empty)))) {
-    refine nat_induct
+    refine nat_induct_ball
       (λ c, mod (add (add c c) n) (succ (succ empty)) = mod n (succ (succ empty))) _ _
     { simplify rule off;
       rewrite (add_0_natify empty); rewrite natify_0;
@@ -711,7 +711,7 @@ opaque symbol mult_le_mono1 (i j k : τ ι) :
 begin
   assume i j k hij hj;
   have hkey : π (Ball omega (λ c, le (mult i c) (mult j c))) {
-    refine nat_induct (λ c, le (mult i c) (mult j c)) _ _
+    refine nat_induct_ball (λ c, le (mult i c) (mult j c)) _ _
     { simplify rule off;
       rewrite (mult_0_right i); rewrite (mult_0_right j);
       refine le_refl empty Ord_0 }
@@ -744,7 +744,7 @@ begin
   assume i j k hij h0k hj hk;
   have hi : π (i ∈ omega) { refine lt_nat_in_nat i j hij hj };
   have hkey : π (Ball omega (λ c, lt (mult (succ c) i) (mult (succ c) j))) {
-    refine nat_induct (λ c, lt (mult (succ c) i) (mult (succ c) j)) _ _
+    refine nat_induct_ball (λ c, lt (mult (succ c) i) (mult (succ c) j)) _ _
     { simplify rule off;
       rewrite (mult_1_natify i); rewrite (mult_1_natify j);
       rewrite (natify_ident i hi); rewrite (natify_ident j hj);
@@ -936,7 +936,7 @@ begin
           (ind_eq (eq_sym (feq (λ w, mult w k) heq)) (λ w, lt w (mult n k)) h)) }
       { assume hnm;
         have hle : π (le (mult n k) (mult m k))
-          { refine mult_le_mono1 n m k (leI n m hnm (nat_into_Ord m hm)) hm };
+          { refine mult_le_mono1 n m k (leI_mem n m hnm (nat_into_Ord m hm)) hm };
         refine ⊥ₑ (le_imp_not_lt (mult m k) (mult n k) hle h) } } }
   { assume h;
     refine mult_lt_mono1 m n k (∧ₑ₂ h) (∧ₑ₁ h) hn hk }
@@ -968,7 +968,7 @@ begin
   assume m k n;
   refine ∧ᵢ _ _
   { assume h h0k;
-    refine not_lt_imp_le (natify n) (natify m)
+    refine not_lt_imp_le_ord (natify n) (natify m)
       (nat_into_Ord (natify n) (natify_in_nat n))
       (nat_into_Ord (natify m) (natify_in_nat m)) _;
     assume hlt;
@@ -984,10 +984,10 @@ begin
       refine mult_le_mono1 (natify m) (natify n) k hmn (natify_in_nat n) }
     { assume hn0lt;
       have hle0 : π (le (natify k) empty)
-        { refine not_lt_imp_le empty (natify k) Ord_0
+        { refine not_lt_imp_le_ord empty (natify k) Ord_0
             (nat_into_Ord (natify k) (natify_in_nat k)) hn0lt };
       have hk0 : π (natify k = empty) {
-        refine ∨ₑ (leE (natify k) empty hle0) _ _
+        refine ∨ₑ (leD_or (natify k) empty hle0) _ _
         { assume hmem; refine ⊥ₑ (not_mem_empty (natify k) hmem) }
         { assume heq; refine heq } };
       rewrite left (mult_natify2 m k);
@@ -1108,7 +1108,7 @@ begin
       (mult_lt_mono2 x n k hxn h0k hn hk) hkn }
   { assume hnlt;
     have hnx : π (le n x)
-      { refine not_lt_imp_le x n (nat_into_Ord x hx) (nat_into_Ord n hn) hnlt };
+      { refine not_lt_imp_le_ord x n (nat_into_Ord x hx) (nat_into_Ord n hn) hnlt };
     have hmem : π (diff x n ∈ x)
       { refine ltD (diff x n) x (div_termination n x h0n hnx hx) };
     have hknx : π (le (mult k n) (mult k x))
@@ -1174,7 +1174,7 @@ begin
           (mult_lt_mono2 x n k hxn h0k hn hk) hkn }
       { assume hnlt;
         have hnx : π (le n x)
-          { refine not_lt_imp_le x n (nat_into_Ord x hx) (nat_into_Ord n hn) hnlt };
+          { refine not_lt_imp_le_ord x n (nat_into_Ord x hx) (nat_into_Ord n hn) hnlt };
         have hmem : π (diff x n ∈ x)
           { refine ltD (diff x n) x (div_termination n x h0n hnx hx) };
         have hknx : π (le (mult k n) (mult k x))
@@ -1242,7 +1242,7 @@ opaque symbol mod_mult_self1_raw (k m n : τ ι) :
 begin
   assume k m n hk;
   refine bspec omega (λ c, mod (add m (mult c n)) n = mod m n) k _ hk;
-  refine nat_induct (λ c, mod (add m (mult c n)) n = mod m n) _ _
+  refine nat_induct_ball (λ c, mod (add m (mult c n)) n = mod m n) _ _
   { simplify rule off;
     rewrite (mult_0 n);
     rewrite (add_0_right_natify m);
@@ -1316,10 +1316,10 @@ opaque symbol less_imp_succ_add (m n : τ ι) :
 begin
   assume m n hlt hn;
   have hall : π (Ball omega (λ b, lt m b ⇒ Bex omega (λ k, b = succ (add m k)))) {
-    refine nat_induct (λ b, lt m b ⇒ Bex omega (λ k, b = succ (add m k))) _ _
+    refine nat_induct_ball (λ b, lt m b ⇒ Bex omega (λ k, b = succ (add m k))) _ _
     { simplify rule off; assume h; refine ⊥ₑ (not_lt0 m h) }
     { assume b hb hIH hlt2;
-      refine ∨ₑ (leE m b hlt2) _ _
+      refine ∨ₑ (leD_or m b hlt2) _ _
       { assume hmem;
         refine bexE omega (λ k, b = succ (add m k)) _
           (hIH (ltI m b hmem (nat_into_Ord b hb))) _;
@@ -1382,11 +1382,11 @@ opaque symbol add_le_elim2 (a d b c : τ ι) :
   π (le c d) ≔
 begin
   assume a d b c heq hab hb hc hd;
-  refine ∨ₑ (leE a b hab) _ _
+  refine ∨ₑ (leD_or a b hab) _ _
   { assume hmem;
     have hcd : π (lt c d)
       { refine add_lt_elim2 a d b c heq (ltI a b hmem (nat_into_Ord b hb)) hb hc hd };
-    refine leI c d (ltD c d hcd) (nat_into_Ord d hd) }
+    refine leI_mem c d (ltD c d hcd) (nat_into_Ord d hd) }
   { assume heqab;
     have h2 : π (add a d = add a c)
       { refine eq_trans heq (feq (λ w, add w c) (eq_sym heqab)) };
@@ -1411,7 +1411,7 @@ begin
     refine ∧ᵢ _ _
     { assume h; refine le_eqI x empty h Ord_0 }
     { assume h;
-      refine ∨ₑ (leE x empty h) _ _
+      refine ∨ₑ (leD_or x empty h) _ _
       { assume hmem; refine ⊥ₑ (not_mem_empty x hmem) }
       { assume heq; refine heq } } }
   { assume y hy;
@@ -1423,7 +1423,7 @@ begin
     rewrite (diff_succ_succ x y);
     refine ∧ᵢ _ _
     { assume h;
-      refine succ_leI x (succ y) (Ord_succ y (nat_into_Ord y hy))
+      refine succ_leI_mem x (succ y) (Ord_succ y (nat_into_Ord y hy))
         (ltD x (succ y) (∧ₑ₁ hIH h)) }
     { assume h; refine ∧ₑ₂ hIH (succ_leE x (succ y) h) } }
 end;
@@ -1442,7 +1442,7 @@ opaque symbol nat_lt_imp_diff_eq_0 (a b : τ ι) :
 begin
   assume a b ha hb hab;
   refine ∧ₑ₂ (diff_is_0_lemma a b ha hb)
-    (leI a b (ltD a b hab) (nat_into_Ord b hb))
+    (leI_mem a b (ltD a b hab) (nat_into_Ord b hb))
 end;
 
 opaque symbol raw_nat_diff_split (a b : τ ι) (P : τ ι → Prop) :
@@ -1465,7 +1465,7 @@ begin
       refine ind_eq hd0 (λ w, P w) (∧ₑ₁ h hab) } }
   { assume hnab;
     have hba : π (le b a)
-      { refine not_lt_imp_le a b (nat_into_Ord a ha) (nat_into_Ord b hb) hnab };
+      { refine not_lt_imp_le_ord a b (nat_into_Ord a ha) (nat_into_Ord b hb) hnab };
     refine ∧ᵢ _ _
     { assume h;
       refine ∧ᵢ _ _
@@ -1520,17 +1520,17 @@ begin
       (ind_eq (eq_sym (nat_lt_imp_diff_eq_0 k j hk hj hkj)) (λ w, lt (diff k i) w) h)) }
   { assume hnkj;
     have hjk : π (le j k)
-      { refine not_lt_imp_le k j (nat_into_Ord k hk) (nat_into_Ord j hj) hnkj };
+      { refine not_lt_imp_le_ord k j (nat_into_Ord k hk) (nat_into_Ord j hj) hnkj };
     refine ∨ₑ (em (lt k i)) _ _
     { assume hki; refine lt_trans1 j k i hjk hki }
     { assume hnki;
       have hik : π (le i k)
-        { refine not_lt_imp_le k i (nat_into_Ord k hk) (nat_into_Ord i hi) hnki };
+        { refine not_lt_imp_le_ord k i (nat_into_Ord k hk) (nat_into_Ord i hi) hnki };
       refine ∨ₑ (em (lt j i)) _ _
       { assume hji; refine hji }
       { assume hnji;
         have hij : π (le i j)
-          { refine not_lt_imp_le j i (nat_into_Ord j hj) (nat_into_Ord i hi) hnji };
+          { refine not_lt_imp_le_ord j i (nat_into_Ord j hj) (nat_into_Ord i hi) hnji };
         have he : π (add i (diff k i) = add j (diff k j))
           { refine eq_trans (add_diff_inverse i k hik hk)
               (eq_sym (add_diff_inverse j k hjk hk)) };
@@ -1547,12 +1547,12 @@ begin
   have hi : π (i ∈ omega) { refine le_in_nat i k hik hk };
   have hj : π (j ∈ omega) { refine lt_nat_in_nat j i hji hi };
   have hjk : π (le j k)
-    { refine leI j k (ltD j k (lt_trans2 j i k hji hik)) (nat_into_Ord k hk) };
+    { refine leI_mem j k (ltD j k (lt_trans2 j i k hji hik)) (nat_into_Ord k hk) };
   refine ∨ₑ (em (lt (diff k i) (diff k j))) _ _
   { assume h; refine h }
   { assume hnot;
     have hle : π (le (diff k j) (diff k i))
-      { refine not_lt_imp_le (diff k i) (diff k j)
+      { refine not_lt_imp_le_ord (diff k i) (diff k j)
           (nat_into_Ord (diff k i) (diff_type k i))
           (nat_into_Ord (diff k j) (diff_type k j)) hnot };
     have he : π (add (diff k j) j = add (diff k i) i)

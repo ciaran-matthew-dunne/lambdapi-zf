@@ -91,10 +91,10 @@ opaque symbol eclose_least_lemma (X A n : τ ι) :
   π (nat_rec n A (λ m r, Union r) ⊆ X) ≔
 begin
   assume X A n0 hTX hAX hn0;
-  // nat_induct leaves each goal as a β-redex (λ n. …) k; `refine ind_eq …`
+  // nat_induct_ball leaves each goal as a β-redex (λ n. …) k; `refine ind_eq …`
   // matches up to conversion, so no `rewrite`/`change` on the redex is needed.
   have hall : π (Ball omega (λ n, nat_rec n A (λ m r, Union r) ⊆ X)) {
-  refine nat_induct (λ n, nat_rec n A (λ m r, Union r) ⊆ X) _ _
+  refine nat_induct_ball (λ n, nat_rec n A (λ m r, Union r) ⊆ X) _ _
   { // stage 0 = A ⊆ X
     refine ind_eq (nat_rec_0 A (λ m r, Union r)) (λ w, w ⊆ X) hAX }
   { // stage (n+1) = ⋃(stage n) ⊆ X
@@ -315,7 +315,7 @@ opaque symbol succ_subset_succ (i j : τ ι) :
   π (Ord j) → π (le i j) → π (succ i ⊆ succ j) ≔
 begin
   assume i j hOj hle;
-  refine ∨ₑ (leE i j hle) _ _
+  refine ∨ₑ (leD_or i j hle) _ _
   { assume hij;
     have hisj : π (i ∈ succ j) { refine ∧ₑ₂ (succ_iff i j) (∨ᵢ₂ hij) };
     refine Ord_succ_subsetI i (succ j) hisj (Ord_succ j hOj) }
@@ -341,7 +341,7 @@ begin
   refine subset_antisym (vimage_singleton (Memrel i) j) j _ _
   { assume x hx;
     have hpair : π (Pair x j ∈ Memrel i) { refine vimage_singletonD x j (Memrel i) hx };
-    have hmem : π (x ∈ i ∧ j ∈ i ∧ x ∈ j) { refine MemrelE x j i hpair };
+    have hmem : π (x ∈ i ∧ j ∈ i ∧ x ∈ j) { refine MemrelD_conj x j i hpair };
     refine ∧ₑ₂ (∧ₑ₂ hmem) }
   { assume x hxj;
     have hsub : π (j ⊆ i) { refine TranssetD i j hT hji };
@@ -655,7 +655,7 @@ opaque symbol rec_type (n a : τ ι) (b : τ ι → τ ι → τ ι) (C : τ ι 
 begin
   assume n a b C hn ha hstep;
   have hall : π (Ball omega (λ k, rec k a b ∈ C k)) {
-    refine nat_induct (λ k, rec k a b ∈ C k) _ _
+    refine nat_induct_ball (λ k, rec k a b ∈ C k) _ _
     { simplify rule off; rewrite (rec_0 a b); refine ha }
     { assume k hk hIH;
       rewrite (rec_succ k a b);
@@ -908,7 +908,7 @@ begin
           refine ind_eq hseq (λ w, w ⊆ succ (rank x)) (subset_refl (succ (rank x))) }
         { assume hyx;
           refine succ_subset_succ (rank y) (rank x) (Ord_rank x)
-            (leI (rank y) (rank x) (ltD (rank y) (rank x) (rank_lt y x hyx)) (Ord_rank x)) } }
+            (leI_mem (rank y) (rank x) (ltD (rank y) (rank x) (rank_lt y x hyx)) (Ord_rank x)) } }
       { refine UN_upper x (succ x) (λ y, succ (rank y)) (succI1 x) } };
   refine eq_trans (rank_eq (succ x)) hmain
 end;
@@ -949,7 +949,7 @@ begin
     assume x hxA hyx;
     refine subset_trans (succ (rank y)) (rank x) (Union (RepFun A (λ x, rank x)))
       (le_imp_subset (succ (rank y)) (rank x)
-        (succ_leI (rank y) (rank x) (Ord_rank x) (ltD (rank y) (rank x) (rank_lt y x hyx))))
+        (succ_leI_mem (rank y) (rank x) (Ord_rank x) (ltD (rank y) (rank x) (rank_lt y x hyx))))
       (UN_upper x A (λ x, rank x) hxA) }
   { refine UN_least A (rank (Union A)) (λ x, rank x) _;
     assume x hxA;
@@ -966,7 +966,7 @@ begin
   rewrite rank_eq;
   refine UN_least_le (rank a) (eclose a) (λ y, succ (rank y)) (Ord_rank a) _;
   assume y hy;
-  refine succ_leI (rank y) (rank a) (Ord_rank a) (ltD (rank y) (rank a) (eclose_rank_lt y a hy))
+  refine succ_leI_mem (rank y) (rank a) (Ord_rank a) (ltD (rank y) (rank a) (eclose_rank_lt y a hy))
 end;
 
 // Form-agnostic facts about the Kuratowski pair ⟨a,b⟩ = {{a,a},{a,b}}: each

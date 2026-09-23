@@ -3173,7 +3173,7 @@ begin
       { rewrite left hga; rewrite left hgb; refine hgab };
     have hME : π (f a ∈ Collect (RepFun A f) (λ x, Ord x)
                   ∧ f b ∈ Collect (RepFun A f) (λ x, Ord x) ∧ f a ∈ f b)
-      { refine MemrelE (f a) (f b) (Collect (RepFun A f) (λ x, Ord x)) hMem };
+      { refine MemrelD_conj (f a) (f b) (Collect (RepFun A f) (λ x, Ord x)) hMem };
     have hab_mem : π (f a ∈ f b) { refine ∧ₑ₂ (∧ₑ₂ hME) };
     have hOb : π (Ord (f b))
       { refine CollectD2 (f b) (RepFun A f) (λ x, Ord x) (∧ₑ₁ (∧ₑ₂ hME)) };

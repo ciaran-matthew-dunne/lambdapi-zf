@@ -824,7 +824,7 @@ private opaque symbol nat_into_Fin (n : τ ι) :
   π (n ∈ omega) → π (n ∈ Fin omega) ≔
 begin
   assume n hn;
-  refine nat_induct (λ m, m ∈ Fin omega) (Fin_0I omega) _ n hn;
+  refine nat_induct_ball (λ m, m ∈ Fin omega) (Fin_0I omega) _ n hn;
   assume m hm hmF;
   rewrite succ_def;
   refine Fin_consI omega m m hm hmF

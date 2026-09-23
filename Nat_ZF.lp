@@ -136,7 +136,7 @@ end;
 
 // Mathematical induction — by lfp induction (Fixedpt `induct`), exactly as
 // Isabelle's `def_induct [OF nat_def nat_bnd_mono]`.
-opaque symbol nat_induct (P : τ ι → Prop) :
+opaque symbol nat_induct_ball (P : τ ι → Prop) :
   π (P empty) →
   π (`∀ (n : τ ι), n ∈ omega ⇒ P n ⇒ P (succ n)) →
   π (Ball omega (λ n, P n)) ≔
@@ -166,6 +166,15 @@ begin
       (CollectD2 i (lfp Inf (λ X, Un (singleton empty) (RepFun X (λ j, succ j)))) P hiC) }
 end;
 
+// nat_induct: ⟦n ∈ nat; P(0); ⋀x. ⟦x ∈ nat; P(x)⟧ ⟹ P(succ(x))⟧ ⟹ P(n)
+opaque symbol nat_induct (n : τ ι) (P : τ ι → Prop) :
+  π (n ∈ omega) → π (P empty) →
+  (Π (x : τ ι), π (x ∈ omega) → π (P x) → π (P (succ x))) → π (P n) ≔
+begin
+  assume n P hn h0 hs; refine nat_induct_ball P h0 hs n hn
+end;
+
+
 // Port helper: n ∈ ω lies in every inductive subset of Inf, i.e. in
 // ⋂{X ∈ Pow(Inf) | inductive_set(X)} (spelt out as the Inter-style Collect).
 opaque symbol omegaD (n : τ ι) :
@@ -181,7 +190,7 @@ begin
   { assume Y hY;
     have hind : π (inductive_set Y)
       { refine CollectD2 Y (Pow Inf) (λ X, inductive_set X) hY };
-    refine nat_induct (λ z, z ∈ Y) (∧ₑ₁ hind) _ n hn;
+    refine nat_induct_ball (λ z, z ∈ Y) (∧ₑ₁ hind) _ n hn;
     assume m hm hmY;
     refine ∧ₑ₂ hind m hmY }
 end;
@@ -194,8 +203,8 @@ opaque symbol nat_into_Ord (n : τ ι) :
   π (n ∈ omega) → π (Ord n) ≔
 begin
   assume n hn;
-  // Use nat_induct with P(n) = Ord(n)
-  refine nat_induct (λ n, Ord n) Ord_0 _ n hn;
+  // Use nat_induct_ball with P(n) = Ord(n)
+  refine nat_induct_ball (λ n, Ord n) Ord_0 _ n hn;
   // Step: ∀n∈ω. Ord(n) → Ord(succ(n))
   assume m hm hOm;
   refine Ord_succ m hOm
@@ -223,10 +232,10 @@ end;
 opaque symbol Ord_nat : π (Ord omega) ≔
 begin
   refine OrdI omega _ _
-  { // Transset(nat): every natural number is a subset of nat (nat_induct)
+  { // Transset(nat): every natural number is a subset of nat (nat_induct_ball)
     refine TranssetI omega _;
     have hsub : π (Ball omega (λ x, x ⊆ omega)) {
-      refine nat_induct (λ x, x ⊆ omega) (empty_subset omega) _;
+      refine nat_induct_ball (λ x, x ⊆ omega) (empty_subset omega) _;
       assume m hm ihm x hxs;
       refine ∨ₑ (∧ₑ₁ (succ_iff x m) hxs) _ _
       { assume hxm; rewrite hxm; refine hm }
@@ -310,11 +319,11 @@ opaque symbol natE (n : τ ι) (P : Prop) :
   π P ≔
 begin
   assume n P hn h0 hsucc;
-  // Use nat_induct with Q(k) = (k = n ⇒ P)
+  // Use nat_induct_ball with Q(k) = (k = n ⇒ P)
   // Then Q(0): 0 = n → P, and Q(succ m): succ(m) = n → P
   // Since n ∈ omega, Q(n) gives n = n → P, i.e., P.
   have hind : π (Ball omega (λ k, k = n ⇒ P)) {
-    refine nat_induct (λ k, k = n ⇒ P) _ _
+    refine nat_induct_ball (λ k, k = n ⇒ P) _ _
     { // Base: 0 = n → P
       assume heq;
       refine h0 (eq_sym heq) }
@@ -509,7 +518,7 @@ end;
 opaque symbol le_in_nat (m n : τ ι) : π (le m n) → π (n ∈ omega) → π (m ∈ omega) ≔
 begin
   assume m n hle hn;
-  refine ∨ₑ (leE m n hle) _ _
+  refine ∨ₑ (leD_or m n hle) _ _
   { assume hmn; refine Ord_trans m n omega hmn hn Ord_omega }
   { assume heq; rewrite heq; refine hn }
 end;
@@ -668,9 +677,9 @@ opaque symbol nat_le_Limit (i : τ ι) : π (Limit i) → π (le omega i) ≔
 begin
   assume i hL;
   have hall : π (Ball omega (λ w, w ∈ i)) {
-    refine nat_induct (λ w, w ∈ i) _ _
+    refine nat_induct_ball (λ w, w ∈ i) _ _
     { simplify rule off; refine ltD empty i (Limit_has_0 i hL) }
-    { assume w hw hIH; refine Limit_has_succ i w hL hIH }
+    { assume w hw hIH; refine Limit_has_succ_mem i w hL hIH }
   };
   have hsub : π (omega ⊆ i) { assume x hx; refine bspec omega (λ w, w ∈ i) x hall hx };
   refine subset_imp_le i omega hsub (Limit_is_Ord i hL) Ord_omega
@@ -693,7 +702,7 @@ end;
 // diff_induct: the "difference" double-recursion induction scheme.
 // ⟦m∈nat; n∈nat; ⋀x. x∈nat⟹P(x,0); ⋀y. y∈nat⟹P(0,succ y);
 //   ⋀x y. ⟦x∈nat;y∈nat;P(x,y)⟧⟹P(succ x,succ y)⟧ ⟹ P(m,n).
-// (outer nat_induct on n, inner natE on m — the inner IH is not needed)
+// (outer nat_induct_ball on n, inner natE on m — the inner IH is not needed)
 opaque symbol diff_induct (m n : τ ι) (P : τ ι → τ ι → Prop)
   (hm : π (m ∈ omega)) (hn : π (n ∈ omega))
   (h0 : Π x, π (x ∈ omega) → π (P x empty))
@@ -703,7 +712,7 @@ opaque symbol diff_induct (m n : τ ι) (P : τ ι → τ ι → Prop)
 begin
   assume m n P hm hn h0 h0s hss;
   have hall : π (Ball omega (λ b, Ball omega (λ a, P a b))) {
-    refine nat_induct (λ b, Ball omega (λ a, P a b)) _ _
+    refine nat_induct_ball (λ b, Ball omega (λ a, P a b)) _ _
     { simplify rule off; assume a ha; refine h0 a ha }
     { assume b hb IHb; assume a ha;
       refine natE a (P a (succ b)) ha _ _
@@ -883,7 +892,7 @@ begin
 end;
 
 // succ_lt_induct: "start from m+1" induction.  First the rule_format lemma,
-// proved by a single nat_induct on n (le m n ≔ lt m (succ n), so leE splits
+// proved by a single nat_induct_ball on n (le m n ≔ lt m (succ n), so leD_or splits
 // m<succ n into m∈n ∨ m=n — no nested induction needed).
 opaque symbol succ_lt_induct_lemma (m : τ ι) (P : τ ι → τ ι → Prop) :
   π (m ∈ omega) →
@@ -892,10 +901,10 @@ opaque symbol succ_lt_induct_lemma (m : τ ι) (P : τ ι → τ ι → Prop) :
      Ball omega (λ n, lt m n ⇒ P m n)) ≔
 begin
   assume m P hm hbase hstep;
-  refine nat_induct (λ n, lt m n ⇒ P m n) _ _
+  refine nat_induct_ball (λ n, lt m n ⇒ P m n) _ _
   { simplify rule off; assume hlt0; refine ⊥ₑ (not_lt0 m hlt0) }
   { assume n hn hIH; assume hlt;
-    refine ∨ₑ (leE m n hlt) _ _
+    refine ∨ₑ (leD_or m n hlt) _ _
     { assume hmn;
       have hlmn : π (lt m n) { refine ltI m n hmn (nat_into_Ord n hn) };
       refine bspec omega (λ x, P m x ⇒ P m (succ x)) n hstep hn (hIH hlmn) }
@@ -925,15 +934,15 @@ opaque symbol nat_induct_from (m n : τ ι) (P : τ ι → Prop) :
 begin
   assume m n P hmn hm hn hbase hstep;
   have hQ : π (Ball omega (λ k, le m k ⇒ P k)) {
-    refine nat_induct (λ k, le m k ⇒ P k) _ _
+    refine nat_induct_ball (λ k, le m k ⇒ P k) _ _
     { simplify rule off; assume hle;
       have hmeq : π (m = empty) {
-        refine ∨ₑ (leE m empty hle) _ _
+        refine ∨ₑ (leD_or m empty hle) _ _
         { assume hmin; refine ⊥ₑ (not_mem_empty m hmin) }
         { assume he; refine he } };
       rewrite left hmeq; refine hbase }
     { assume k hk hIH; assume hle;
-      refine ∨ₑ (leE m (succ k) hle) _ _
+      refine ∨ₑ (leD_or m (succ k) hle) _ _
       { assume hmin;
         have hlemk : π (le m k)
           { refine ltI m (succ k) hmin (Ord_succ k (nat_into_Ord k hk)) };

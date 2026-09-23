@@ -550,7 +550,7 @@ opaque symbol QPair_Int_Vset_subset_UN (i a b : τ ι) :
      Union (RepFun i (λ j, QPair (Int a (Vset j)) (Int b (Vset j))))) ≔
 begin
   assume i a b hOi;
-  refine Ord_cases i (Int (QPair a b) (Vset i) ⊆
+  refine Ord_cases_bex i (Int (QPair a b) (Vset i) ⊆
       Union (RepFun i (λ j, QPair (Int a (Vset j)) (Int b (Vset j))))) hOi _ _ _
   { // i = 0: Vset 0 = 0, so the intersection is empty
     assume h0 z hz;

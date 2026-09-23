@@ -140,7 +140,7 @@ private opaque symbol priv_succ_lt_Limit (j i : τ ι) :
   π (Limit i) → π (lt j i) → π (lt (succ j) i) ≔
 begin
   assume j i hL hji;
-  refine ltI (succ j) i (Limit_has_succ i j hL (ltD j i hji)) (Limit_is_Ord i hL)
+  refine ltI (succ j) i (Limit_has_succ_mem i j hL (ltD j i hji)) (Limit_is_Ord i hL)
 end;
 
 // ---------------------------------------------------------------------------
@@ -556,7 +556,7 @@ begin
     refine UN_least (Vset i) i (λ y, succ (rank y)) _;
     assume y hy;
     refine le_imp_subset (succ (rank y)) i
-      (succ_leI (rank y) i hOi (ltD (rank y) i (VsetD i y hOi hy))) }
+      (succ_leI_mem (rank y) i hOi (ltD (rank y) i (VsetD i y hOi hy))) }
   { // ⊇ : for w ∈ i, w is an ordinal, rank w = w, so w ∈ Vset i and w ∈ succ(rank w)
     assume w hw;
     have hOw : π (Ord w) { refine Ord_in_Ord i w hOi hw };
@@ -1239,7 +1239,7 @@ opaque symbol Finite_Vset (i : τ ι) :
 begin
   assume i hi;
   have hall : π (Ball omega (λ n, Ca.Finite (Vset n))) {
-    refine nat_induct (λ n, Ca.Finite (Vset n)) _ _
+    refine nat_induct_ball (λ n, Ca.Finite (Vset n)) _ _
     { refine ind_eq Vset_0 (λ w, Ca.Finite w) Ca.Finite_0 }
     { assume n hn IH;
       refine ind_eq (Vset_succ n) (λ w, Ca.Finite w) (Ca.Finite_Pow (Vset n) IH) }

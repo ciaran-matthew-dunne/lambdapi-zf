@@ -122,7 +122,7 @@ opaque symbol iterates_triv (F : τ ι → τ ι) (n x : τ ι) :
   π (n ∈ omega) → π (F x = x) → π (iterates F n x = x) ≔
 begin
   assume F n x hn hFx;
-  refine nat_induct (λ m, iterates F m x = x) (iterates_0 F x) _ n hn;
+  refine nat_induct_ball (λ m, iterates F m x = x) (iterates_0 F x) _ n hn;
   assume m hm hIH;
   refine eq_trans (iterates_succ F m x) (eq_trans (feq F hIH) hFx)
 end;
@@ -133,7 +133,7 @@ opaque symbol iterates_type (F : τ ι → τ ι) (n a A : τ ι) :
   π (iterates F n a ∈ A) ≔
 begin
   assume F n a A hn ha hF;
-  refine nat_induct (λ m, iterates F m a ∈ A)
+  refine nat_induct_ball (λ m, iterates F m a ∈ A)
     (ind_eq (iterates_0 F a) (λ w, w ∈ A) ha) _ n hn;
   assume m hm hIH;
   refine ind_eq (iterates_succ F m a) (λ w, w ∈ A) (hF (iterates F m a) hIH)
@@ -168,7 +168,7 @@ opaque symbol Ord_iterates (F : τ ι → τ ι) (n x : τ ι) :
   π (Ord (iterates F n x)) ≔
 begin
   assume F n x hn hF hx;
-  refine nat_induct (λ m, Ord (iterates F m x))
+  refine nat_induct_ball (λ m, Ord (iterates F m x))
     (ind_eq (iterates_0 F x) (λ w, Ord w) hx) _ n hn;
   assume m hm hIH;
   refine ind_eq (iterates_succ F m x) (λ w, Ord w) (hF (iterates F m x) hIH)
@@ -179,7 +179,7 @@ opaque symbol iterates_commute (F : τ ι → τ ι) (n x : τ ι) :
   π (n ∈ omega) → π (F (iterates F n x) = iterates F n (F x)) ≔
 begin
   assume F n x hn;
-  refine nat_induct (λ m, F (iterates F m x) = iterates F m (F x)) _ _ n hn
+  refine nat_induct_ball (λ m, F (iterates F m x) = iterates F m (F x)) _ _ n hn
   { refine eq_trans (feq F (iterates_0 F x)) (eq_sym (iterates_0 F (F x))) }
   { assume m hm hIH;
     refine eq_trans (feq F (iterates_succ F m x)) _;
