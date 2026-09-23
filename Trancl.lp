@@ -1,14 +1,59 @@
 // Trancl: Transitive closure of relations
 //
-// Isabelle source: Trancl.thy
-// Defines: rtrancl (r^*), trancl (r^+), trans, sym, antisym
-// Uses lfp from Fixedpt
+// Isabelle source: Trancl.thy   (theory Trancl imports Fixedpt Perm)
+// Defines: refl, irrefl, sym, asym, antisym, trans, trans_on,
+//          rtrancl (r^*), trancl (r^+), equiv
+// Uses lfp from Fixedpt; converse/composition lemmas from Perm
 
-require open ZF.ZF_Base ZF.upair ZF.pair ZF.Fixedpt;
+require open ZF.ZF_Base ZF.upair ZF.pair ZF.Fixedpt ZF.equalities ZF.func
+             ZF.Perm;
+
+// ---------------------------------------------------------------------------
+// Private helpers standing in for pair.thy facts on ⟨a,b⟩ ∈ Sigma(A,B)
+// (Isabelle's SigmaD1/SigmaD2/SigmaE2 in pair-form; the port's SigmaD1/D2
+// are stated on fst/snd of an arbitrary p).
+// ---------------------------------------------------------------------------
+
+private opaque symbol SigmaD1_h (a b A : τ ι) (B : τ ι → τ ι) :
+  π (Pair a b ∈ Sigma A B) → π (a ∈ A) ≔
+begin
+  assume a b A B h;
+  have h1 : π (fst (Pair a b) ∈ A) { refine SigmaD1 (Pair a b) A B h };
+  refine ind_eq (eq_sym (fst_conv a b)) (λ z, z ∈ A) h1
+end;
+
+private opaque symbol SigmaD2_h (a b A : τ ι) (B : τ ι → τ ι) :
+  π (Pair a b ∈ Sigma A B) → π (b ∈ B a) ≔
+begin
+  assume a b A B h;
+  have h2 : π (snd (Pair a b) ∈ B (fst (Pair a b))) { refine SigmaD2 (Pair a b) A B h };
+  have h3 : π (snd (Pair a b) ∈ B a)
+    { refine ind_eq (eq_sym (fst_conv a b)) (λ z, snd (Pair a b) ∈ B z) h2 };
+  refine ind_eq (eq_sym (snd_conv a b)) (λ z, z ∈ B a) h3
+end;
+
+// Case analysis on a member of Sigma(A,B): it is some ⟨x,y⟩ with x∈A, y∈B(x).
+private opaque symbol Sigma_pairE_h (p A : τ ι) (B : τ ι → τ ι) (Q : τ ι → Prop) :
+  π (p ∈ Sigma A B) →
+  (Π (x y : τ ι), π (x ∈ A) → π (y ∈ B x) → π (Q (Pair x y))) → π (Q p) ≔
+begin
+  assume p A B Q hp h;
+  refine ∃ₑ (SigmaE p A B hp) _;
+  assume x hx;
+  refine ∃ₑ (∧ₑ₂ hx) _;
+  assume y hy;
+  rewrite (∧ₑ₂ hy);
+  refine h x y (∧ₑ₁ hx) (∧ₑ₁ hy)
+end;
 
 // ===========================================================================
 // Relation properties
 // ===========================================================================
+
+// refl(A,r) ≡ (∀x∈A. ⟨x,x⟩ ∈ r)
+constant symbol refl (A r : τ ι) : Prop;
+constant symbol refl_def (A r : τ ι) :
+  π (refl A r = Ball A (λ x, Pair x x ∈ r));
 
 // trans(r): r is transitive
 constant symbol trans (r : τ ι) : Prop;
@@ -64,6 +109,20 @@ begin
   refine h x y hxy
 end;
 
+// symE: ⟦sym(r); ⟨x,y⟩: r⟧ ⟹ ⟨y,x⟩: r
+opaque symbol symE (r x y : τ ι) :
+  π (sym r) → π (Pair x y ∈ r) → π (Pair y x ∈ r) ≔
+begin
+  assume r x y hs hxy;
+  refine symD r x y hs hxy
+end;
+
+// asym(r) ≡ ∀x y. ⟨x,y⟩:r ⟶ ¬ ⟨y,x⟩:r
+constant symbol asym (r : τ ι) : Prop;
+constant symbol asym_def (r : τ ι) :
+  π (asym r = (`∀ (x : τ ι), `∀ (y : τ ι),
+    Pair x y ∈ r ⇒ ¬ (Pair y x ∈ r)));
+
 // antisym(r): r is antisymmetric
 constant symbol antisym (r : τ ι) : Prop;
 constant symbol antisym_def (r : τ ι) :
@@ -78,6 +137,25 @@ begin
   have ha' : π (`∀ (x : τ ι), `∀ (y : τ ι), Pair x y ∈ r ⇒ Pair y x ∈ r ⇒ x = y)
     { refine ind_eq (eq_sym (antisym_def r)) (λ p, p) ha };
   refine ha' a b hab hba
+end;
+
+// antisymI: ⟦⋀x y.⟦⟨x,y⟩: r; ⟨y,x⟩: r⟧ ⟹ x=y⟧ ⟹ antisym(r)
+opaque symbol antisymI (r : τ ι) :
+  (Π (x y : τ ι), π (Pair x y ∈ r) → π (Pair y x ∈ r) → π (x = y)) →
+  π (antisym r) ≔
+begin
+  assume r h;
+  rewrite antisym_def;
+  assume x y hxy hyx;
+  refine h x y hxy hyx
+end;
+
+// antisymE: ⟦antisym(r); ⟨x,y⟩: r; ⟨y,x⟩: r⟧ ⟹ x=y
+opaque symbol antisymE (r x y : τ ι) :
+  π (antisym r) → π (Pair x y ∈ r) → π (Pair y x ∈ r) → π (x = y) ≔
+begin
+  assume r x y ha hxy hyx;
+  refine antisymD r x y ha hxy hyx
 end;
 
 // irrefl(A,r): r is irreflexive on A   (faithful to Isabelle irrefl(A,r) ≡ ∀x∈A. ⟨x,x⟩∉r)
@@ -105,6 +183,48 @@ begin
   refine h x hx
 end;
 
+// trans[A](r) ≡ ∀x∈A. ∀y∈A. ∀z∈A. ⟨x,y⟩: r ⟶ ⟨y,z⟩: r ⟶ ⟨x,z⟩: r
+constant symbol trans_on (A r : τ ι) : Prop;
+constant symbol trans_on_def (A r : τ ι) :
+  π (trans_on A r = Ball A (λ x, Ball A (λ y, Ball A (λ z,
+    Pair x y ∈ r ⇒ Pair y z ∈ r ⇒ Pair x z ∈ r))));
+
+// trans_onD: ⟦trans[A](r); ⟨a,b⟩:r; ⟨b,c⟩:r; a ∈ A; b ∈ A; c ∈ A⟧ ⟹ ⟨a,c⟩:r
+opaque symbol trans_onD (A r a b c : τ ι) :
+  π (trans_on A r) → π (Pair a b ∈ r) → π (Pair b c ∈ r) →
+  π (a ∈ A) → π (b ∈ A) → π (c ∈ A) → π (Pair a c ∈ r) ≔
+begin
+  assume A r a b c h hab hbc ha hb hc;
+  have h' : π (Ball A (λ x, Ball A (λ y, Ball A (λ z,
+      Pair x y ∈ r ⇒ Pair y z ∈ r ⇒ Pair x z ∈ r))))
+    { refine ind_eq (eq_sym (trans_on_def A r)) (λ p, p) h };
+  refine h' a ha b hb c hc hab hbc
+end;
+
+// trans_imp_trans_on: trans(r) ⟹ trans[A](r)
+opaque symbol trans_imp_trans_on (r A : τ ι) :
+  π (trans r) → π (trans_on A r) ≔
+begin
+  assume r A h;
+  rewrite trans_on_def;
+  assume x hx y hy z hz hxy hyz;
+  refine transD r x y z h hxy hyz
+end;
+
+// trans_on_imp_trans: ⟦trans[A](r); r ⊆ A*A⟧ ⟹ trans(r)
+opaque symbol trans_on_imp_trans (A r : τ ι) :
+  π (trans_on A r) → π (r ⊆ Sigma A (λ _, A)) → π (trans r) ≔
+begin
+  assume A r h hsub;
+  refine transI r _;
+  assume x y z hxy hyz;
+  have hxyS : π (Pair x y ∈ Sigma A (λ _, A)) { refine hsub (Pair x y) hxy };
+  have hyzS : π (Pair y z ∈ Sigma A (λ _, A)) { refine hsub (Pair y z) hyz };
+  refine trans_onD A r x y z h hxy hyz
+    (SigmaD1_h x y A (λ _, A) hxyS) (SigmaD1_h y z A (λ _, A) hyzS)
+    (SigmaD2_h y z A (λ _, A) hyzS)
+end;
+
 // ===========================================================================
 // Reflexive-transitive closure: r^* = lfp(field(r) × field(r), λs. id(field(r)) ∪ (r O s))
 // ===========================================================================
@@ -120,6 +240,14 @@ constant symbol rtrancl_def (r : τ ι) :
 
 constant symbol trancl (r : τ ι) : τ ι;
 constant symbol trancl_def (r : τ ι) : π (trancl r = rcomp r (rtrancl r));
+
+// ===========================================================================
+// equiv(A,r) ≡ r ⊆ A*A ∧ refl(A,r) ∧ sym(r) ∧ trans(r)
+// ===========================================================================
+
+constant symbol equiv (A r : τ ι) : Prop;
+constant symbol equiv_def (A r : τ ι) :
+  π (equiv A r = (r ⊆ Sigma A (λ _, A) ∧ refl A r ∧ sym r ∧ trans r));
 
 // ===========================================================================
 // Helper: bnd_mono for the rtrancl operator
@@ -145,6 +273,66 @@ begin
   assume a b r h;
   rewrite field_def;
   refine UnI2 b (domain r) (range r) (rangeI a b r h)
+end;
+
+// Private stand-in for Isabelle's fieldE (equalities.thy), missing upstream:
+//   ⟦a ∈ field(r); ⋀x. ⟨a,x⟩∈ r ⟹ P; ⋀x. ⟨x,a⟩∈ r ⟹ P⟧ ⟹ P
+private opaque symbol fieldE_h (a r : τ ι) (P : Prop) :
+  π (a ∈ field r) → (Π (x : τ ι), π (Pair a x ∈ r) → π P) →
+  (Π (x : τ ι), π (Pair x a ∈ r) → π P) → π P ≔
+begin
+  assume a r P h h1 h2;
+  have h' : π (a ∈ Un (domain r) (range r))
+    { refine ind_eq (eq_sym (field_def r)) (λ w, a ∈ w) h };
+  refine ∨ₑ (UnE a (domain r) (range r) h') _ _
+  { assume hd; refine ∃ₑ (domainE a r hd) _; assume x hx; refine h1 x hx }
+  { assume hr; refine ∃ₑ (rangeE a r hr) _; assume x hx; refine h2 x hx }
+end;
+
+// Private stand-in for Isabelle's field_converse (equalities.thy), missing upstream:
+//   field(converse(r)) = field(r)
+private opaque symbol field_converse_h (r : τ ι) :
+  π (field (converse r) = field r) ≔
+begin
+  assume r;
+  refine subset_antisym (field (converse r)) (field r) _ _
+  { assume a ha;
+    refine fieldE_h a (converse r) (a ∈ field r) ha _ _
+    { assume x hx; refine fieldI2 x a r (converseD a x r hx) }
+    { assume x hx; refine fieldI1 a x r (converseD x a r hx) } }
+  { assume a ha;
+    refine fieldE_h a r (a ∈ field (converse r)) ha _ _
+    { assume x hx; refine fieldI2 x a (converse r) (converseI a x r hx) }
+    { assume x hx; refine fieldI1 a x (converse r) (converseI x a r hx) } }
+end;
+
+// relation(r) plumbing (Isabelle unfolds relation_def inline; the unfolding is
+// isolated here so a change of relation_def's shape touches only these two).
+private opaque symbol relationI_h (r : τ ι) :
+  (Π (z : τ ι), π (z ∈ r) → π (`∃ (x : τ ι), `∃ (y : τ ι), z = Pair x y)) →
+  π (relation r) ≔
+begin
+  assume r h;
+  rewrite relation_def;
+  assume z hz;
+  refine h z hz
+end;
+
+// Case analysis on a member of a relation: it is some ⟨x,y⟩.
+private opaque symbol relation_pairE_h (p r : τ ι) (Q : τ ι → Prop) :
+  π (relation r) → π (p ∈ r) →
+  (Π (x y : τ ι), π (Pair x y ∈ r) → π (Q (Pair x y))) → π (Q p) ≔
+begin
+  assume p r Q hrel hp h;
+  have hrel' : π (`∀ (z : τ ι), z ∈ r ⇒ `∃ (x : τ ι), `∃ (y : τ ι), z = Pair x y)
+    { refine ind_eq (eq_sym (relation_def r)) (λ q, q) hrel };
+  refine ∃ₑ (hrel' p hp) _;
+  assume x hx;
+  refine ∃ₑ hx _;
+  assume y hy;
+  have hpr : π (Pair x y ∈ r) { refine ind_eq (eq_sym hy) (λ w, w ∈ r) hp };
+  rewrite hy;
+  refine h x y hpr
 end;
 
 // Helper: id_rel membership — p ∈ id_rel(A) ⟷ ∃x∈A. p = Pair(x,x)
@@ -490,6 +678,153 @@ begin
   refine ind_eq hunfold (λ z, Pair a b ∈ z) hun
 end;
 
+// rtrancl_into_rtrancl: ⟦⟨a,b⟩ ∈ r^*; ⟨b,c⟩ ∈ r⟧ ⟹ ⟨a,c⟩ ∈ r^*
+opaque symbol rtrancl_into_rtrancl (a b c r : τ ι) :
+  π (Pair a b ∈ rtrancl r) → π (Pair b c ∈ r) → π (Pair a c ∈ rtrancl r) ≔
+begin
+  assume a b c r hab hbc;
+  refine rtrancl_step a b c r hab hbc
+end;
+
+// r_subset_rtrancl: relation(r) ⟹ r ⊆ r^*
+opaque symbol r_subset_rtrancl (r : τ ι) :
+  π (relation r) → π (r ⊆ rtrancl r) ≔
+begin
+  assume r hrel p hp;
+  refine relation_pairE_h p r (λ q, q ∈ rtrancl r) hrel hp _;
+  assume x y hxy;
+  refine r_into_rtrancl x y r hxy
+end;
+
+// relation_rtrancl: relation(r^*)
+opaque symbol relation_rtrancl (r : τ ι) : π (relation (rtrancl r)) ≔
+begin
+  assume r;
+  refine relationI_h (rtrancl r) _;
+  assume z hz;
+  refine Sigma_pairE_h z (field r) (λ _, field r)
+    (λ q, `∃ (x : τ ι), `∃ (y : τ ι), q = Pair x y) (rtrancl_type r z hz) _;
+  assume x y hx hy;
+  refine ∃ᵢ x (∃ᵢ y (eq_refl (Pair x y)))
+end;
+
+// rtrancl_field: field(r^*) = field(r)
+opaque symbol rtrancl_field (r : τ ι) : π (field (rtrancl r) = field r) ≔
+begin
+  assume r;
+  refine subset_antisym (field (rtrancl r)) (field r) _ _
+  { assume a ha;
+    refine fieldE_h a (rtrancl r) (a ∈ field r) ha _ _
+    { assume x hx;
+      refine SigmaD1_h a x (field r) (λ _, field r) (rtrancl_type r (Pair a x) hx) }
+    { assume x hx;
+      refine SigmaD2_h x a (field r) (λ _, field r) (rtrancl_type r (Pair x a) hx) } }
+  { assume a ha;
+    refine fieldE_h a r (a ∈ field (rtrancl r)) ha _ _
+    { assume x hx; refine fieldI1 a x (rtrancl r) (r_into_rtrancl a x r hx) }
+    { assume x hx; refine fieldI2 x a (rtrancl r) (r_into_rtrancl x a r hx) } }
+end;
+
+// rtrancl_full_induct (standard induction rule):
+//   ⟦⟨a,b⟩ ∈ r^*; ⋀x. x ∈ field(r) ⟹ P(⟨x,x⟩);
+//    ⋀x y z.⟦P(⟨x,y⟩); ⟨x,y⟩: r^*; ⟨y,z⟩: r⟧ ⟹ P(⟨x,z⟩)⟧ ⟹ P(⟨a,b⟩)
+opaque symbol rtrancl_full_induct (a b r : τ ι) (P : τ ι → Prop) :
+  π (Pair a b ∈ rtrancl r) →
+  (Π (x : τ ι), π (x ∈ field r) → π (P (Pair x x))) →
+  (Π (x y z : τ ι), π (P (Pair x y)) → π (Pair x y ∈ rtrancl r) →
+     π (Pair y z ∈ r) → π (P (Pair x z))) →
+  π (P (Pair a b)) ≔
+begin
+  assume a b r P hab hbase hstep;
+  have hab' : π (Pair a b ∈ lfp (Sigma (field r) (λ _, field r))
+                                (λ s, Un (id_rel (field r)) (rcomp r s)))
+    { refine ind_eq (eq_sym (rtrancl_def r)) (λ w, Pair a b ∈ w) hab };
+  refine induct (Sigma (field r) (λ _, field r)) (Pair a b)
+    (λ s, Un (id_rel (field r)) (rcomp r s)) P hab' (rtrancl_bnd_mono r) _;
+  assume p hp;
+  have hp' : π (p ∈ Un (id_rel (field r))
+      (rcomp r (Collect (lfp (Sigma (field r) (λ _, field r))
+                             (λ s, Un (id_rel (field r)) (rcomp r s))) P)))
+    { refine hp };
+  refine ∨ₑ (UnE p (id_rel (field r)) (rcomp r (Collect (lfp (Sigma (field r) (λ _, field r))
+                             (λ s, Un (id_rel (field r)) (rcomp r s))) P)) hp') _ _
+  { // p = ⟨x,x⟩ with x ∈ field(r)
+    assume hid;
+    refine ∃ₑ (id_relE p (field r) hid) _;
+    assume x hx;
+    rewrite (∧ₑ₂ hx);
+    refine hbase x (∧ₑ₁ hx) }
+  { // p ∈ r O {q ∈ r^*. P(q)}
+    assume hrc;
+    have hpS : π (p ∈ Sigma (domain (Collect (lfp (Sigma (field r) (λ _, field r))
+                             (λ s, Un (id_rel (field r)) (rcomp r s))) P)) (λ _, range r))
+      { refine rcomp_subset r (Collect (lfp (Sigma (field r) (λ _, field r))
+                             (λ s, Un (id_rel (field r)) (rcomp r s))) P) p hrc };
+    refine Sigma_pairE_h p (domain (Collect (lfp (Sigma (field r) (λ _, field r))
+                             (λ s, Un (id_rel (field r)) (rcomp r s))) P)) (λ _, range r)
+      (λ q, q ∈ rcomp r (Collect (lfp (Sigma (field r) (λ _, field r))
+                             (λ s, Un (id_rel (field r)) (rcomp r s))) P) ⇒ P q) hpS _ hrc;
+    assume u v hu hv huv;
+    refine ∃ₑ (rcompE_pair u v r (Collect (lfp (Sigma (field r) (λ _, field r))
+                             (λ s, Un (id_rel (field r)) (rcomp r s))) P) huv) _;
+    assume y hy;
+    have huyL : π (Pair u y ∈ lfp (Sigma (field r) (λ _, field r))
+                             (λ s, Un (id_rel (field r)) (rcomp r s)))
+      { refine CollectD1 (Pair u y) (lfp (Sigma (field r) (λ _, field r))
+                             (λ s, Un (id_rel (field r)) (rcomp r s))) P (∧ₑ₁ hy) };
+    have hPuy : π (P (Pair u y))
+      { refine CollectD2 (Pair u y) (lfp (Sigma (field r) (λ _, field r))
+                             (λ s, Un (id_rel (field r)) (rcomp r s))) P (∧ₑ₁ hy) };
+    have huyR : π (Pair u y ∈ rtrancl r)
+      { refine ind_eq (rtrancl_def r) (λ w, Pair u y ∈ w) huyL };
+    refine hstep u y v hPuy huyR (∧ₑ₂ hy) }
+end;
+
+// rtrancl_induct (nice induction rule):
+//   ⟦⟨a,b⟩ ∈ r^*; P(a); ⋀y z.⟦⟨a,y⟩ ∈ r^*; ⟨y,z⟩ ∈ r; P(y)⟧ ⟹ P(z)⟧ ⟹ P(b)
+opaque symbol rtrancl_induct (a b r : τ ι) (P : τ ι → Prop) :
+  π (Pair a b ∈ rtrancl r) → π (P a) →
+  (Π (y z : τ ι), π (Pair a y ∈ rtrancl r) → π (Pair y z ∈ r) → π (P y) → π (P z)) →
+  π (P b) ≔
+begin
+  assume a b r P hab ha hstep;
+  have hQ : π (`∀ (v : τ ι), Pair a b = Pair a v ⇒ P v)
+    { refine rtrancl_full_induct a b r (λ p, `∀ (v : τ ι), p = Pair a v ⇒ P v) hab _ _
+      { assume x hx v hxv;
+        have hxa : π (x = a) { refine Pair_inject1 x x a v hxv };
+        have hxv' : π (x = v) { refine Pair_inject2 x x a v hxv };
+        rewrite left hxv';
+        rewrite hxa;
+        refine ha }
+      { assume x y z hQxy hxy hyz v hxzv;
+        have hxa : π (x = a) { refine Pair_inject1 x z a v hxzv };
+        have hzv : π (z = v) { refine Pair_inject2 x z a v hxzv };
+        have hPy : π (P y) { refine hQxy y _; rewrite hxa; reflexivity };
+        have hay : π (Pair a y ∈ rtrancl r)
+          { refine ind_eq (eq_sym hxa) (λ w, Pair w y ∈ rtrancl r) hxy };
+        rewrite left hzv;
+        refine hstep y z hay hyz hPy } };
+  refine hQ b (eq_refl (Pair a b))
+end;
+
+// rtrancl_mono: r<=s ⟹ r^* ⊆ s^*
+opaque symbol rtrancl_mono (r s : τ ι) :
+  π (r ⊆ s) → π (rtrancl r ⊆ rtrancl s) ≔
+begin
+  assume r s hrs p hp;
+  refine Sigma_pairE_h p (field r) (λ _, field r)
+    (λ q, q ∈ rtrancl r ⇒ q ∈ rtrancl s) (rtrancl_type r p hp) _ hp;
+  assume a b ha hb hab;
+  refine rtrancl_full_induct a b r (λ q, q ∈ rtrancl s) hab _ _
+  { assume x hx;
+    refine rtrancl_refl x s _;
+    refine fieldE_h x r (x ∈ field s) hx _ _
+    { assume w hw; refine fieldI1 x w s (hrs (Pair x w) hw) }
+    { assume w hw; refine fieldI2 w x s (hrs (Pair w x) hw) } }
+  { assume x y z hxy hxyr hyz;
+    refine rtrancl_into_rtrancl x y z s hxy (hrs (Pair y z) hyz) }
+end;
+
 // 4. Transitivity of r^*
 // Proof by lfp_lowerbound. Fix a. Define
 // T = Collect(D, λp. ∀x y. p = Pair(x,y) → Pair(a,x) ∈ r^* → Pair(a,y) ∈ r^*)
@@ -637,6 +972,35 @@ begin
   refine hpred b c (eq_refl (Pair b c)) hab
 end;
 
+// rtrancl_trans (lemmas = trans_rtrancl [THEN transD]):
+//   ⟦⟨a,b⟩ ∈ r^*; ⟨b,c⟩ ∈ r^*⟧ ⟹ ⟨a,c⟩ ∈ r^*
+opaque symbol rtrancl_trans (a b c r : τ ι) :
+  π (Pair a b ∈ rtrancl r) → π (Pair b c ∈ rtrancl r) → π (Pair a c ∈ rtrancl r) ≔
+begin
+  assume a b c r hab hbc;
+  refine transD (rtrancl r) a b c (trans_rtrancl r) hab hbc
+end;
+
+// rtranclE: ⟦⟨a,b⟩ ∈ r^*; (a=b) ⟹ P; ⋀y.⟦⟨a,y⟩ ∈ r^*; ⟨y,b⟩ ∈ r⟧ ⟹ P⟧ ⟹ P
+opaque symbol rtranclE (a b r : τ ι) (P : Prop) :
+  π (Pair a b ∈ rtrancl r) → (π (a = b) → π P) →
+  (Π (y : τ ι), π (Pair a y ∈ rtrancl r) → π (Pair y b ∈ r) → π P) → π P ≔
+begin
+  assume a b r P hab h1 h2;
+  have hd : π (a = b ∨ `∃ (y : τ ι), Pair a y ∈ rtrancl r ∧ Pair y b ∈ r)
+    { refine rtrancl_induct a b r
+        (λ z, a = z ∨ `∃ (y : τ ι), Pair a y ∈ rtrancl r ∧ Pair y z ∈ r) hab _ _
+      { refine ∨ᵢ₁ (eq_refl a) }
+      { assume y z hay hyz hPy;
+        refine ∨ᵢ₂ (∃ᵢ y (∧ᵢ hay hyz)) } };
+  refine ∨ₑ hd _ _
+  { assume he; refine h1 he }
+  { assume hex;
+    refine ∃ₑ hex _;
+    assume y hy;
+    refine h2 y (∧ₑ₁ hy) (∧ₑ₂ hy) }
+end;
+
 // 5. r ⊆ r^+
 // trancl(r) = rcomp(r, rtrancl(r)) = {Pair(x,z) | ∃y. Pair(x,y) ∈ rtrancl(r) ∧ Pair(y,z) ∈ r}
 // For Pair(a,b) ∈ r: take y=a, need Pair(a,a) ∈ rtrancl(r) and Pair(a,b) ∈ r
@@ -702,6 +1066,22 @@ begin
   refine rcompI x v z r (rtrancl r) hxv_rt hvz_r
 end;
 
+// trans_on_trancl (lemmas = trans_trancl [THEN trans_imp_trans_on]): trans[A](r^+)
+opaque symbol trans_on_trancl (A r : τ ι) : π (trans_on A (trancl r)) ≔
+begin
+  assume A r;
+  refine trans_imp_trans_on (trancl r) A (trans_trancl r)
+end;
+
+// trancl_trans (lemmas = trans_trancl [THEN transD]):
+//   ⟦⟨a,b⟩ ∈ r^+; ⟨b,c⟩ ∈ r^+⟧ ⟹ ⟨a,c⟩ ∈ r^+
+opaque symbol trancl_trans (a b c r : τ ι) :
+  π (Pair a b ∈ trancl r) → π (Pair b c ∈ trancl r) → π (Pair a c ∈ trancl r) ≔
+begin
+  assume a b c r hab hbc;
+  refine transD (trancl r) a b c (trans_trancl r) hab hbc
+end;
+
 // 7. r^+ ⊆ r^*
 // trancl(r) = rcomp(r, rtrancl(r))
 // Pair(a,b) ∈ rcomp(r, rtrancl(r)): ∃y. Pair(a,y) ∈ rtrancl(r) ∧ Pair(y,b) ∈ r
@@ -722,4 +1102,307 @@ begin
   have hyb : π (Pair y b ∈ r) { refine ∧ₑ₂ hy };
   // Pair(a,b) ∈ rtrancl(r) by rtrancl_step
   refine rtrancl_step a y b r hay hyb
+end;
+
+// r_subset_trancl: relation(r) ⟹ r ⊆ r^+
+opaque symbol r_subset_trancl (r : τ ι) :
+  π (relation r) → π (r ⊆ trancl r) ≔
+begin
+  assume r hrel p hp;
+  refine relation_pairE_h p r (λ q, q ∈ trancl r) hrel hp _;
+  assume x y hxy;
+  refine r_into_trancl x y r hxy
+end;
+
+// rtrancl_into_trancl1: ⟦⟨a,b⟩ ∈ r^*; ⟨b,c⟩ ∈ r⟧ ⟹ ⟨a,c⟩ ∈ r^+
+opaque symbol rtrancl_into_trancl1 (a b c r : τ ι) :
+  π (Pair a b ∈ rtrancl r) → π (Pair b c ∈ r) → π (Pair a c ∈ trancl r) ≔
+begin
+  assume a b c r hab hbc;
+  rewrite trancl_def;
+  refine rcompI a b c r (rtrancl r) hab hbc
+end;
+
+// rtrancl_into_trancl2: ⟦⟨a,b⟩ ∈ r; ⟨b,c⟩ ∈ r^*⟧ ⟹ ⟨a,c⟩ ∈ r^+
+opaque symbol rtrancl_into_trancl2 (a b c r : τ ι) :
+  π (Pair a b ∈ r) → π (Pair b c ∈ rtrancl r) → π (Pair a c ∈ trancl r) ≔
+begin
+  assume a b c r hab hbc;
+  refine rtrancl_induct b c r (λ z, Pair a z ∈ trancl r) hbc (r_into_trancl a b r hab) _;
+  assume y z hby hyz hay;
+  refine trancl_trans a y z r hay (r_into_trancl y z r hyz)
+end;
+
+// trancl_induct (nice induction rule for trancl):
+//   ⟦⟨a,b⟩ ∈ r^+; ⋀y. ⟦⟨a,y⟩ ∈ r⟧ ⟹ P(y);
+//    ⋀y z.⟦⟨a,y⟩ ∈ r^+; ⟨y,z⟩ ∈ r; P(y)⟧ ⟹ P(z)⟧ ⟹ P(b)
+opaque symbol trancl_induct (a b r : τ ι) (P : τ ι → Prop) :
+  π (Pair a b ∈ trancl r) →
+  (Π (y : τ ι), π (Pair a y ∈ r) → π (P y)) →
+  (Π (y z : τ ι), π (Pair a y ∈ trancl r) → π (Pair y z ∈ r) → π (P y) → π (P z)) →
+  π (P b) ≔
+begin
+  assume a b r P hab h1 h2;
+  have hab' : π (Pair a b ∈ rcomp r (rtrancl r))
+    { refine ind_eq (eq_sym (trancl_def r)) (λ w, Pair a b ∈ w) hab };
+  refine ∃ₑ (rcompE_pair a b r (rtrancl r) hab') _;
+  assume y hy;
+  have hQ : π (`∀ (z : τ ι), Pair y z ∈ r ⇒ P z)
+    { refine rtrancl_induct a y r (λ w, `∀ (z : τ ι), Pair w z ∈ r ⇒ P z) (∧ₑ₁ hy) _ _
+      { assume z haz; refine h1 z haz }
+      { assume u v hau huv hQu z hvz;
+        have hPv : π (P v) { refine hQu v huv };
+        have hav : π (Pair a v ∈ trancl r) { refine rtrancl_into_trancl1 a u v r hau huv };
+        refine h2 v z hav hvz hPv } };
+  refine hQ b (∧ₑ₂ hy)
+end;
+
+// tranclE: ⟦⟨a,b⟩ ∈ r^+; ⟨a,b⟩ ∈ r ⟹ P; ⋀y.⟦⟨a,y⟩ ∈ r^+; ⟨y,b⟩ ∈ r⟧ ⟹ P⟧ ⟹ P
+opaque symbol tranclE (a b r : τ ι) (P : Prop) :
+  π (Pair a b ∈ trancl r) → (π (Pair a b ∈ r) → π P) →
+  (Π (y : τ ι), π (Pair a y ∈ trancl r) → π (Pair y b ∈ r) → π P) → π P ≔
+begin
+  assume a b r P hab h1 h2;
+  have hab' : π (Pair a b ∈ rcomp r (rtrancl r))
+    { refine ind_eq (eq_sym (trancl_def r)) (λ w, Pair a b ∈ w) hab };
+  refine ∃ₑ (rcompE_pair a b r (rtrancl r) hab') _;
+  assume y hy;
+  refine rtranclE a y r P (∧ₑ₁ hy) _ _
+  { assume hay; refine h1 (ind_eq hay (λ w, Pair w b ∈ r) (∧ₑ₂ hy)) }
+  { assume w haw hwy; refine h2 y (rtrancl_into_trancl1 a w y r haw hwy) (∧ₑ₂ hy) }
+end;
+
+// trancl_type: r^+ ⊆ field(r)*field(r)
+opaque symbol trancl_type (r : τ ι) :
+  π (trancl r ⊆ Sigma (field r) (λ _, field r)) ≔
+begin
+  assume r;
+  rewrite trancl_def;
+  refine rcomp_field_sub r (rtrancl r) (rtrancl_type r)
+end;
+
+// relation_trancl: relation(r^+)
+opaque symbol relation_trancl (r : τ ι) : π (relation (trancl r)) ≔
+begin
+  assume r;
+  refine relationI_h (trancl r) _;
+  assume z hz;
+  refine Sigma_pairE_h z (field r) (λ _, field r)
+    (λ q, `∃ (x : τ ι), `∃ (y : τ ι), q = Pair x y) (trancl_type r z hz) _;
+  assume x y hx hy;
+  refine ∃ᵢ x (∃ᵢ y (eq_refl (Pair x y)))
+end;
+
+// trancl_subset_times: r ⊆ A * A ⟹ r^+ ⊆ A * A
+opaque symbol trancl_subset_times (r A : τ ι) :
+  π (r ⊆ Sigma A (λ _, A)) → π (trancl r ⊆ Sigma A (λ _, A)) ≔
+begin
+  assume r A h;
+  have hf : π (field r ⊆ A) { refine field_rel_subset r A h };
+  refine subset_trans (trancl r) (Sigma (field r) (λ _, field r)) (Sigma A (λ _, A))
+    (trancl_type r) _;
+  refine Sigma_mono (field r) A (λ _, field r) (λ _, A) hf (λ x hx, hf)
+end;
+
+// trancl_mono: r<=s ⟹ r^+ ⊆ s^+
+opaque symbol trancl_mono (r s : τ ι) :
+  π (r ⊆ s) → π (trancl r ⊆ trancl s) ≔
+begin
+  assume r s h;
+  rewrite (trancl_def r);
+  rewrite (trancl_def s);
+  refine comp_mono _ _ _ _ h (rtrancl_mono r s h)
+end;
+
+// trancl_eq_r: ⟦relation(r); trans(r)⟧ ⟹ r^+ = r
+opaque symbol trancl_eq_r (r : τ ι) :
+  π (relation r) → π (trans r) → π (trancl r = r) ≔
+begin
+  assume r hrel htr;
+  refine subset_antisym (trancl r) r _ (r_subset_trancl r hrel);
+  assume p hp;
+  refine Sigma_pairE_h p (field r) (λ _, field r)
+    (λ q, q ∈ trancl r ⇒ q ∈ r) (trancl_type r p hp) _ hp;
+  assume x y hx hy hxy;
+  refine trancl_induct x y r (λ z, Pair x z ∈ r) hxy _ _
+  { assume z hz; refine hz }
+  { assume u v hxu huv hxur; refine transD r x u v htr hxur huv }
+end;
+
+// ---------------------------------------------------------------------------
+// Suggested by Sidi Ould Ehmety
+// ---------------------------------------------------------------------------
+
+// rtrancl_idemp: (r^*)^* = r^*
+opaque symbol rtrancl_idemp (r : τ ι) : π (rtrancl (rtrancl r) = rtrancl r) ≔
+begin
+  assume r;
+  refine subset_antisym (rtrancl (rtrancl r)) (rtrancl r) _ _
+  { assume p hp;
+    refine Sigma_pairE_h p (field (rtrancl r)) (λ _, field (rtrancl r))
+      (λ q, q ∈ rtrancl (rtrancl r) ⇒ q ∈ rtrancl r)
+      (rtrancl_type (rtrancl r) p hp) _ hp;
+    assume a b ha hb hab;
+    refine rtrancl_induct a b (rtrancl r) (λ z, Pair a z ∈ rtrancl r) hab _ _
+    { refine rtrancl_refl a r (ind_eq (eq_sym (rtrancl_field r)) (λ w, a ∈ w) ha) }
+    { assume y z hay hyz hay'; refine rtrancl_trans a y z r hay' hyz } }
+  { assume p hp;
+    refine Sigma_pairE_h p (field r) (λ _, field r)
+      (λ q, q ∈ rtrancl r ⇒ q ∈ rtrancl (rtrancl r)) (rtrancl_type r p hp) _ hp;
+    assume a b ha hb hab;
+    refine r_into_rtrancl a b (rtrancl r) hab }
+end;
+
+// rtrancl_subset: ⟦R ⊆ S; S ⊆ R^*⟧ ⟹ S^* = R^*
+opaque symbol rtrancl_subset (R S : τ ι) :
+  π (R ⊆ S) → π (S ⊆ rtrancl R) → π (rtrancl S = rtrancl R) ≔
+begin
+  assume R S h1 h2;
+  refine subset_antisym (rtrancl S) (rtrancl R) _ (rtrancl_mono R S h1);
+  have hm : π (rtrancl S ⊆ rtrancl (rtrancl R)) { refine rtrancl_mono S (rtrancl R) h2 };
+  refine ind_eq (eq_sym (rtrancl_idemp R)) (λ w, rtrancl S ⊆ w) hm
+end;
+
+// rtrancl_Un_rtrancl: ⟦relation(r); relation(s)⟧ ⟹ (r^* ∪ s^*)^* = (r ∪ s)^*
+opaque symbol rtrancl_Un_rtrancl (r s : τ ι) :
+  π (relation r) → π (relation s) →
+  π (rtrancl (Un (rtrancl r) (rtrancl s)) = rtrancl (Un r s)) ≔
+begin
+  assume r s hr hs;
+  refine rtrancl_subset (Un r s) (Un (rtrancl r) (rtrancl s)) _ _
+  { refine Un_mono r s (rtrancl r) (rtrancl s)
+      (r_subset_rtrancl r hr) (r_subset_rtrancl s hs) }
+  { refine Un_least (rtrancl r) (rtrancl s) (rtrancl (Un r s))
+      (rtrancl_mono r (Un r s) (Un_upper1 r s))
+      (rtrancl_mono s (Un r s) (Un_upper2 r s)) }
+end;
+
+// ---------------------------------------------------------------------------
+// "converse" laws by Sidi Ould Ehmety — rtrancl
+// ---------------------------------------------------------------------------
+
+// rtrancl_converseD: ⟨x,y⟩:converse(r)^* ⟹ ⟨x,y⟩:converse(r^*)
+opaque symbol rtrancl_converseD (x y r : τ ι) :
+  π (Pair x y ∈ rtrancl (converse r)) → π (Pair x y ∈ converse (rtrancl r)) ≔
+begin
+  assume x y r h;
+  refine converseI y x (rtrancl r) _;
+  have hx0 : π (x ∈ field (converse r))
+    { refine SigmaD1_h x y (field (converse r)) (λ _, field (converse r))
+        (rtrancl_type (converse r) (Pair x y) h) };
+  have hx : π (x ∈ field r)
+    { refine ind_eq (eq_sym (field_converse_h r)) (λ w, x ∈ w) hx0 };
+  refine rtrancl_induct x y (converse r) (λ z, Pair z x ∈ rtrancl r) h
+    (rtrancl_refl x r hx) _;
+  assume u v hxu huv hux;
+  refine rtrancl_trans v u x r (r_into_rtrancl v u r (converseD u v r huv)) hux
+end;
+
+// rtrancl_converseI: ⟨x,y⟩:converse(r^*) ⟹ ⟨x,y⟩:converse(r)^*
+opaque symbol rtrancl_converseI (x y r : τ ι) :
+  π (Pair x y ∈ converse (rtrancl r)) → π (Pair x y ∈ rtrancl (converse r)) ≔
+begin
+  assume x y r h;
+  have hyx : π (Pair y x ∈ rtrancl r) { refine converseD x y (rtrancl r) h };
+  have hy : π (y ∈ field (converse r))
+    { refine ind_eq (field_converse_h r) (λ w, y ∈ w)
+        (SigmaD1_h y x (field r) (λ _, field r) (rtrancl_type r (Pair y x) hyx)) };
+  refine rtrancl_induct y x r (λ z, Pair z y ∈ rtrancl (converse r)) hyx
+    (rtrancl_refl y (converse r) hy) _;
+  assume u v hyu huv huy;
+  refine rtrancl_trans v u y (converse r)
+    (r_into_rtrancl v u (converse r) (converseI u v r huv)) huy
+end;
+
+// rtrancl_converse: converse(r)^* = converse(r^*)
+opaque symbol rtrancl_converse (r : τ ι) :
+  π (rtrancl (converse r) = converse (rtrancl r)) ≔
+begin
+  assume r;
+  refine subset_antisym (rtrancl (converse r)) (converse (rtrancl r)) _ _
+  { assume p hp;
+    refine Sigma_pairE_h p (field (converse r)) (λ _, field (converse r))
+      (λ q, q ∈ rtrancl (converse r) ⇒ q ∈ converse (rtrancl r))
+      (rtrancl_type (converse r) p hp) _ hp;
+    assume x y hx hy hxy;
+    refine rtrancl_converseD x y r hxy }
+  { assume p hp;
+    refine ∃ₑ (converseE p (rtrancl r) hp) _;
+    assume x hx;
+    refine ∃ₑ hx _;
+    assume y hy;
+    rewrite (∧ₑ₁ hy);
+    refine rtrancl_converseI x y r (converseI y x (rtrancl r) (∧ₑ₂ hy)) }
+end;
+
+// ---------------------------------------------------------------------------
+// "converse" laws by Sidi Ould Ehmety — trancl
+// ---------------------------------------------------------------------------
+
+// trancl_converseD: ⟨a, b⟩:converse(r)^+ ⟹ ⟨a, b⟩:converse(r^+)
+opaque symbol trancl_converseD (a b r : τ ι) :
+  π (Pair a b ∈ trancl (converse r)) → π (Pair a b ∈ converse (trancl r)) ≔
+begin
+  assume a b r h;
+  refine trancl_induct a b (converse r) (λ z, Pair a z ∈ converse (trancl r)) h _ _
+  { assume y hay;
+    refine converseI y a (trancl r) (r_into_trancl y a r (converseD a y r hay)) }
+  { assume y z hay hyz hay';
+    refine converseI z a (trancl r)
+      (trancl_trans z y a r (r_into_trancl z y r (converseD y z r hyz))
+        (converseD a y (trancl r) hay')) }
+end;
+
+// trancl_converseI: ⟨x,y⟩:converse(r^+) ⟹ ⟨x,y⟩:converse(r)^+
+opaque symbol trancl_converseI (x y r : τ ι) :
+  π (Pair x y ∈ converse (trancl r)) → π (Pair x y ∈ trancl (converse r)) ≔
+begin
+  assume x y r h;
+  refine trancl_induct y x r (λ z, Pair z y ∈ trancl (converse r))
+    (converseD x y (trancl r) h) _ _
+  { assume z hyz; refine r_into_trancl z y (converse r) (converseI y z r hyz) }
+  { assume u v hyu huv huy;
+    refine trancl_trans v u y (converse r)
+      (r_into_trancl v u (converse r) (converseI u v r huv)) huy }
+end;
+
+// trancl_converse: converse(r)^+ = converse(r^+)
+opaque symbol trancl_converse (r : τ ι) :
+  π (trancl (converse r) = converse (trancl r)) ≔
+begin
+  assume r;
+  refine subset_antisym (trancl (converse r)) (converse (trancl r)) _ _
+  { assume p hp;
+    refine Sigma_pairE_h p (field (converse r)) (λ _, field (converse r))
+      (λ q, q ∈ trancl (converse r) ⇒ q ∈ converse (trancl r))
+      (trancl_type (converse r) p hp) _ hp;
+    assume x y hx hy hxy;
+    refine trancl_converseD x y r hxy }
+  { assume p hp;
+    refine ∃ₑ (converseE p (trancl r) hp) _;
+    assume x hx;
+    refine ∃ₑ hx _;
+    assume y hy;
+    rewrite (∧ₑ₁ hy);
+    refine trancl_converseI x y r (converseI y x (trancl r) (∧ₑ₂ hy)) }
+end;
+
+// converse_trancl_induct:
+//   ⟦⟨a, b⟩:r^+; ⋀y. ⟨y, b⟩ :r ⟹ P(y);
+//    ⋀y z. ⟦⟨y, z⟩ ∈ r; ⟨z, b⟩ ∈ r^+; P(z)⟧ ⟹ P(y)⟧ ⟹ P(a)
+opaque symbol converse_trancl_induct (a b r : τ ι) (P : τ ι → Prop) :
+  π (Pair a b ∈ trancl r) →
+  (Π (y : τ ι), π (Pair y b ∈ r) → π (P y)) →
+  (Π (y z : τ ι), π (Pair y z ∈ r) → π (Pair z b ∈ trancl r) → π (P z) → π (P y)) →
+  π (P a) ≔
+begin
+  assume a b r P hab h1 h2;
+  have hba : π (Pair b a ∈ trancl (converse r))
+    { refine trancl_converseI b a r (converseI a b (trancl r) hab) };
+  refine trancl_induct b a (converse r) P hba _ _
+  { assume y hby; refine h1 y (converseD b y r hby) }
+  { assume y z hby hyz hPy;
+    have hyb : π (Pair y b ∈ trancl r)
+      { refine converseD b y (trancl r) (trancl_converseD b y r hby) };
+    refine h2 z y (converseD y z r hyz) hyb hPy }
 end;
