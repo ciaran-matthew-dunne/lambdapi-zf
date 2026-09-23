@@ -1661,13 +1661,13 @@ begin
     assume hab;
     refine ∧ₑ₂ (rmult_iff x a x b (singleton x) xr A r)
       (∨ᵢ₂ (∧ᵢ hab (∧ᵢ (eq_refl x) (∧ᵢ hxs (∧ᵢ haA hbA))))) }
-  { // membership → ⟨a,b⟩∈r; the first disjunct needs ⟨x,x⟩∈xr, impossible (wf_not_refl).
+  { // membership → ⟨a,b⟩∈r; the first disjunct needs ⟨x,x⟩∈xr, impossible (wf_on_not_refl).
     assume hm;
     have hdisj : π ((Pair x x ∈ xr ∧ x ∈ singleton x ∧ x ∈ singleton x ∧ a ∈ A ∧ b ∈ A)
                     ∨ (Pair a b ∈ r ∧ x = x ∧ x ∈ singleton x ∧ a ∈ A ∧ b ∈ A))
       { refine ∧ₑ₁ (rmult_iff x a x b (singleton x) xr A r) hm };
     refine ∨ₑ hdisj _ _
-    { assume h1; refine ⊥ₑ (wf_not_refl (singleton x) xr x hwf hxs (∧ₑ₁ h1)) }
+    { assume h1; refine ⊥ₑ (wf_on_not_refl (singleton x) xr x hwf hxs (∧ₑ₁ h1)) }
     { assume h2; refine ∧ₑ₁ h2 } }
 end;
 
@@ -1810,7 +1810,7 @@ begin
   have hwf : π (wf_on A r) { refine well_ord_is_wf A r hwo };
   have hnaP : π (a ∉ pred A a r)
     { assume hin;
-      refine wf_not_refl A r a hwf haA (∧ₑ₁ (∧ₑ₁ (pred_iff a A a r) hin)) };
+      refine wf_on_not_refl A r a hwf haA (∧ₑ₁ (∧ₑ₁ (pred_iff a A a r) hin)) };
   refine ord_isoI (Lambda (sum (Sigma (pred A a r) (λ _, B)) (pred B b s))
        (λ x, case_sum (λ x2, x2) (λ y, Pair a y) x))
     (sum (Sigma (pred A a r) (λ _, B)) (pred B b s))
@@ -1881,11 +1881,11 @@ begin
       { assume h;
         refine ∨ₑ (∧ₑ₁ (rmult_iff a w1 z2 y2 A r B s) h) _ _
         { assume h1;
-          refine ⊥ₑ (wf_asym A r z2 a hwf hz2A haA hz2r (∧ₑ₁ h1)) }
+          refine ⊥ₑ (wf_on_not_sym A r z2 hwf hz2A a haA hz2r (∧ₑ₁ h1)) }
         { assume h2;
           have haar : π (Pair a a ∈ r)
             { refine ind_eq (∧ₑ₁ (∧ₑ₂ h2)) (λ w, Pair w a ∈ r) hz2r };
-          refine ⊥ₑ (wf_not_refl A r a hwf haA haar) } } }
+          refine ⊥ₑ (wf_on_not_refl A r a hwf haA haar) } } }
     { // Inr / Inr
       assume w2 hw2 he2;
       rewrite he2;
@@ -1901,7 +1901,7 @@ begin
       { assume h;
         refine ∨ₑ (∧ₑ₁ (rmult_iff a w1 a w2 A r B s) h) _ _
         { assume h1;
-          refine ⊥ₑ (wf_not_refl A r a hwf haA (∧ₑ₁ h1)) }
+          refine ⊥ₑ (wf_on_not_refl A r a hwf haA (∧ₑ₁ h1)) }
         { assume h2;
           refine ∧ₑ₂ (radd_Inr_iff w1 w2 (Sigma A (λ _, B)) (rmult A r B s) B s)
             (∧ᵢ hw1B (∧ᵢ hw2B (∧ₑ₁ h2))) } } } }

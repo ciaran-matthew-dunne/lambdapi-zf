@@ -364,13 +364,13 @@ begin
 end;
 
 // ---------------------------------------------------------------------------
-// wf_induct: unrestricted well-founded induction
-// wf(r) → (∀x. (∀y. Pair(y,x) ∈ r → P(y)) → P(x)) → P(a)
+// wf_induct = wf_induct_raw [rule_format]:
+//   ⟦wf(r); ⋀x. (⋀y. ⟨y,x⟩ ∈ r ⟹ P(y)) ⟹ P(x)⟧ ⟹ P(a)
 // ---------------------------------------------------------------------------
 
 opaque symbol wf_induct (r : τ ι) (P : τ ι → Prop) (a : τ ι) :
   π (wf r) →
-  π (`∀ (x : τ ι), (`∀ (y : τ ι), Pair y x ∈ r ⇒ P y) ⇒ P x) →
+  (Π (x : τ ι), (Π (y : τ ι), π (Pair y x ∈ r) → π (P y)) → π (P x)) →
   π (P a) ≔
 begin
   assume r P a hwf hind;
@@ -416,6 +416,16 @@ begin
         refine hynotZ hyZ };
     have hPx0 : π (P x0) { refine hind x0 hpred };
     refine hnPx0 hPx0 }
+end;
+
+// wf_induct_raw: ⟦wf(r); ⋀x.⟦∀y. ⟨y,x⟩: r ⟶ P(y)⟧ ⟹ P(x)⟧ ⟹ P(a)
+opaque symbol wf_induct_raw (r : τ ι) (P : τ ι → Prop) (a : τ ι) :
+  π (wf r) →
+  (Π (x : τ ι), π (`∀ (y : τ ι), Pair y x ∈ r ⇒ P y) → π (P x)) →
+  π (P a) ≔
+begin
+  assume r P a hwf hind;
+  refine wf_induct r P a hwf hind
 end;
 
 // ---------------------------------------------------------------------------
@@ -591,6 +601,11 @@ constant symbol wfrec (r a : τ ι) (H : τ ι → τ ι → τ ι) : τ ι;
 constant symbol wfrec_def (r a : τ ι) (H : τ ι → τ ι → τ ι) :
   π (wfrec r a H = wftrec (trancl r) a (λ x f, H x (restrict f (vimage_singleton r x))));
 
+// wfrec_on(A,r,a,H) ≡ wfrec(r ∩ A*A, a, H)   (Isabelle notation wfrec[A](r,a,H))
+constant symbol wfrec_on (A r a : τ ι) (H : τ ι → τ ι → τ ι) : τ ι;
+constant symbol wfrec_on_def (A r a : τ ι) (H : τ ι → τ ι → τ ι) :
+  π (wfrec_on A r a H = wfrec (Int r (Sigma A (λ _, A))) a H);
+
 // ===========================================================================
 // is_recfun basic properties
 // ===========================================================================
@@ -619,6 +634,29 @@ begin
         (domain_Lambda_subset (vimage_singleton r a) (λ x, H x (restrict f (vimage_singleton r x))))
         (Lambda_domain_subset (vimage_singleton r a) (λ x, H x (restrict f (vimage_singleton r x)))) };
   refine ind_eq (is_recfunD r a H f hrf) (λ z, domain z = vimage_singleton r a) hlam_dom
+end;
+
+// is_recfun_type: is_recfun(r,a,H,f) ⟹ f ∈ r-``{a} -> range(f)
+opaque symbol is_recfun_type (r a : τ ι) (H : τ ι → τ ι → τ ι) (f : τ ι) :
+  π (is_recfun r a H f) → π (f ∈ Pi (vimage_singleton r a) (λ _, range f)) ≔
+begin
+  assume r a H f hrf;
+  have hf : π (f = Lambda (vimage_singleton r a)
+                     (λ x, H x (restrict f (vimage_singleton r x))))
+    { refine is_recfunD r a H f hrf };
+  have hmem : π (Lambda (vimage_singleton r a)
+                   (λ x, H x (restrict f (vimage_singleton r x)))
+                 ∈ Pi (vimage_singleton r a) (λ _, range f))
+    { refine lam_type (vimage_singleton r a)
+        (λ x, H x (restrict f (vimage_singleton r x))) (λ _, range f) _;
+      assume x hx;
+      have hp : π (Pair x (H x (restrict f (vimage_singleton r x))) ∈ f)
+        { refine ind_eq hf
+            (λ w, Pair x (H x (restrict f (vimage_singleton r x))) ∈ w)
+            (LambdaI x (vimage_singleton r a)
+              (λ y, H y (restrict f (vimage_singleton r y))) hx) };
+      refine rangeI x (H x (restrict f (vimage_singleton r x))) f hp };
+  refine ind_eq hf (λ w, w ∈ Pi (vimage_singleton r a) (λ _, range f)) hmem
 end;
 
 // apply_recfun: is_recfun(r,a,H,f) → Pair(x,a) ∈ r → fapply(f,x) = H(x, restrict(f, r⁻¹{x}))
@@ -652,26 +690,18 @@ end;
 // Helper: if f is a function and Pair(y,z) ∈ f, then z = fapply(f,y)
 // (This is just function_apply_equality rephrased)
 
-// is_recfun_equal: wf(r) → trans(r) → is_recfun(r,a,H,f) → is_recfun(r,b,H,g)
-//   → Pair(x,a) ∈ r → Pair(x,b) ∈ r → fapply(f,x) = fapply(g,x)
-opaque symbol is_recfun_equal (r : τ ι) (H : τ ι → τ ι → τ ι)
-  (a b : τ ι) (f g : τ ι) :
+// is_recfun_equal [rule_format]:
+//   ⟦wf(r); trans(r); is_recfun(r,a,H,f); is_recfun(r,b,H,g)⟧
+//   ⟹ ⟨x,a⟩:r ⟶ ⟨x,b⟩:r ⟶ f`x=g`x
+opaque symbol is_recfun_equal (r a : τ ι) (H : τ ι → τ ι → τ ι)
+  (f b g x : τ ι) :
   π (wf r) →
   π (trans r) →
   π (is_recfun r a H f) →
   π (is_recfun r b H g) →
-  π (Ball (vimage_singleton r a) (λ x, Pair x b ∈ r ⇒ fapply f x = fapply g x)) ≔
+  π (Pair x a ∈ r ⇒ Pair x b ∈ r ⇒ fapply f x = fapply g x) ≔
 begin
-  assume r H a b f g hwf htr hrf hrg;
-  // We prove this by wf_induct on x.
-  // P(x) = x ∈ r⁻¹{a} → Pair(x,b) ∈ r → fapply(f,x) = fapply(g,x)
-  // But wf_induct gives P for all x, so we apply it with the right predicate.
-
-  // For each x ∈ vimage_singleton r a with Pair(x,b) ∈ r,
-  // we use wf_induct to show fapply(f,x) = fapply(g,x).
-  assume x hxa hxb;
-  // hxa : x ∈ vimage_singleton r a, i.e., Pair(x,a) ∈ r
-  have hxar : π (Pair x a ∈ r) { refine vimage_singletonD x a r hxa };
+  assume r a H f b g x hwf htr hrf hrg hxar hxb;
   // Apply wf_induct on x with predicate:
   // P(y) = Pair(y,a) ∈ r → Pair(y,b) ∈ r → fapply(f,y) = fapply(g,y)
   refine wf_induct r
@@ -800,7 +830,7 @@ begin
     have hvfw : π (fapply f w = v) { refine function_apply_equality w v f hpwvf hfunc_f };
     // fapply(f,w) = fapply(g,w) by is_recfun_equal
     have hfgw : π (fapply f w = fapply g w)
-      { refine is_recfun_equal r H a b f g hwf htr hrf hrg w hwvsa hwb };
+      { refine is_recfun_equal r a H f b g w hwf htr hrf hrg hwa hwb };
     // fapply(g,w) = v
     have hvgw : π (fapply g w = v) { rewrite left hfgw; apply hvfw };
     // Pair(w, fapply(g,w)) ∈ g
@@ -839,7 +869,7 @@ begin
     have hwvsa : π (w ∈ vimage_singleton r a) { refine vimage_singletonI w a r hwa };
     // fapply(g,w) = H(w, restrict(g, r⁻¹{w})) = the body value at w
     have hfgw : π (fapply f w = fapply g w)
-      { refine is_recfun_equal r H a b f g hwf htr hrf hrg w hwvsa hwb };
+      { refine is_recfun_equal r a H f b g w hwf htr hrf hrg hwa hwb };
     // fapply(g,w) = H(w, restrict(g, r⁻¹{w}))
     have hgw : π (fapply g w = H w (restrict g (vimage_singleton r w)))
       { refine apply_recfun r b H g w hrg hwb };
@@ -893,7 +923,7 @@ begin
   have hfg : π (Ball (vimage_singleton r a) (λ x, fapply f x = fapply g x))
     { assume x hx;
       have hxa : π (Pair x a ∈ r) { refine vimage_singletonD x a r hx };
-      refine is_recfun_equal r H a a f g hwf htr hrf hrg x hx hxa };
+      refine is_recfun_equal r a H f a g x hwf htr hrf hrg hxa hxa };
   // H(x, restrict(f, r⁻¹{x})) = fapply(f,x) = fapply(g,x) = H(x, restrict(g, r⁻¹{x}))
   have hlam_eq : π (Lambda (vimage_singleton r a) (λ x, H x (restrict f (vimage_singleton r x))) =
     Lambda (vimage_singleton r a) (λ x, H x (restrict g (vimage_singleton r x))))
@@ -1069,16 +1099,17 @@ begin
 end;
 
 // ===========================================================================
-// the_recfun_cut2: restrict(the_recfun(r,a,H), r⁻¹{b}) = the_recfun(r,b,H)
+// the_recfun_cut: ⟦wf(r); trans(r); ⟨b,a⟩:r⟧
+//   ⟹ restrict(the_recfun(r,a,H), r-``{b}) = the_recfun(r,b,H)
 // ===========================================================================
 
-opaque symbol the_recfun_cut2 (r a b : τ ι) (H : τ ι → τ ι → τ ι) :
+opaque symbol the_recfun_cut (r b a : τ ι) (H : τ ι → τ ι → τ ι) :
   π (wf r) →
   π (trans r) →
   π (Pair b a ∈ r) →
   π (restrict (the_recfun r a H) (vimage_singleton r b) = the_recfun r b H) ≔
 begin
-  assume r a b H hwf htr hba;
+  assume r b a H hwf htr hba;
   refine is_recfun_cut r H a b (the_recfun r a H) (the_recfun r b H) hwf htr
     (unfold_the_recfun r a H hwf htr) (unfold_the_recfun r b H hwf htr) hba
 end;
@@ -1087,6 +1118,8 @@ end;
 // wftrec_eq: wftrec(r,a,H) = H(a, Lambda(r⁻¹{a}, λx. wftrec(r,x,H)))
 // ===========================================================================
 
+// Isabelle's lemma `wftrec` (renamed: the constant takes that name)
+// isa: wftrec
 opaque symbol wftrec_eq (r a : τ ι) (H : τ ι → τ ι → τ ι) :
   π (wf r) →
   π (trans r) →
@@ -1102,7 +1135,7 @@ begin
     (λ x, H x (restrict (the_recfun r a H) (vimage_singleton r x))))
     { refine is_recfunD r a H (the_recfun r a H) hunf };
   // For x ∈ r⁻¹{a}: H(x, restrict(the_recfun(r,a,H), r⁻¹{x})) = H(x, the_recfun(r,x,H)) = wftrec(r,x,H)
-  // by the_recfun_cut2
+  // by the_recfun_cut
   have hlam_eq : π (Lambda (vimage_singleton r a)
     (λ x, H x (restrict (the_recfun r a H) (vimage_singleton r x))) =
     Lambda (vimage_singleton r a) (λ x, wftrec r x H))
@@ -1113,7 +1146,7 @@ begin
       assume x hx;
       have hxa : π (Pair x a ∈ r) { refine vimage_singletonD x a r hx };
       have hcut : π (restrict (the_recfun r a H) (vimage_singleton r x) = the_recfun r x H)
-        { refine the_recfun_cut2 r a x H hwf htr hxa };
+        { refine the_recfun_cut r x a H hwf htr hxa };
       rewrite wftrec_def;
       refine feq (H x) hcut };
   // the_recfun(r,a,H) = Lambda(r⁻¹{a}, λx. wftrec(r,x,H))
@@ -1138,6 +1171,8 @@ begin
   refine vimage_singletonI x a (trancl r) hxatc
 end;
 
+// Isabelle's lemma `wfrec` (renamed: the constant takes that name)
+// isa: wfrec
 opaque symbol wfrec_eq (r a : τ ι) (H : τ ι → τ ι → τ ι) :
   π (wf r) →
   π (wfrec r a H = H a (Lambda (vimage_singleton r a) (λ x, wfrec r x H))) ≔
@@ -1354,4 +1389,375 @@ begin
         { refine ind_eq (eq_sym (fst_conv y x)) (λ w, w ∈ A)
             (SigmaD1 (Pair y x) A (λ _, A) hSig) };
       refine (∧ₑ₂ hx) y (IntI y Z A hyZ hyA) hyr } }
+end;
+
+// ===========================================================================
+// WF.thy: equivalences between wf and wf_on, introduction rules for wf_on
+// ===========================================================================
+
+// wf_on_imp_wf: ⟦wf[A](r); r ⊆ A*A⟧ ⟹ wf(r)
+opaque symbol wf_on_imp_wf (A r : τ ι) :
+  π (wf_on A r) → π (r ⊆ Sigma A (λ _, A)) → π (wf r) ≔
+begin
+  assume A r hwf hsub;
+  refine wf_subset (Int r (Sigma A (λ _, A))) r
+    (ind_eq (eq_sym (wf_on_def A r)) (λ p, p) hwf) _;
+  assume p hp;
+  refine IntI p r (Sigma A (λ _, A)) hp (hsub p hp)
+end;
+
+// wf_on_subset_A: ⟦wf[A](r); B<=A⟧ ⟹ wf[B](r)
+opaque symbol wf_on_subset_A (A B r : τ ι) :
+  π (wf_on A r) → π (B ⊆ A) → π (wf_on B r) ≔
+begin
+  assume A B r hwf hBA;
+  rewrite wf_on_unfold;
+  assume Z hZB hZne;
+  refine wf_onD A r hwf Z (subset_trans Z B A hZB hBA) hZne
+end;
+
+// wf_on_subset_r: ⟦wf[A](r); s<=r⟧ ⟹ wf[A](s)
+opaque symbol wf_on_subset_r (A r s : τ ι) :
+  π (wf_on A r) → π (s ⊆ r) → π (wf_on A s) ≔
+begin
+  assume A r s hwf hsr;
+  rewrite wf_on_def;
+  refine wf_subset (Int r (Sigma A (λ _, A))) (Int s (Sigma A (λ _, A)))
+    (ind_eq (eq_sym (wf_on_def A r)) (λ p, p) hwf) _;
+  assume p hp;
+  refine IntI p r (Sigma A (λ _, A))
+    (hsr p (IntD1 p s (Sigma A (λ _, A)) hp)) (IntD2 p s (Sigma A (λ _, A)) hp)
+end;
+
+// wf_onI: (⋀Z u. ⟦Z<=A; u ∈ Z; ∀x∈Z. ∃y∈Z. ⟨y,x⟩:r⟧ ⟹ False) ⟹ wf[A](r)
+opaque symbol wf_onI (A r : τ ι) :
+  (Π (Z u : τ ι), π (Z ⊆ A) → π (u ∈ Z) →
+     π (Ball Z (λ x, Bex Z (λ y, Pair y x ∈ r))) → π ⊥) →
+  π (wf_on A r) ≔
+begin
+  assume A r prem;
+  rewrite wf_on_unfold;
+  assume Z hZA hZne;
+  refine not_emptyE Z _ hZne _; assume u hu;
+  refine ¬¬ₑ _ _; assume hno;
+  refine prem Z u hZA hu _;
+  assume x hx;
+  refine ¬¬ₑ _ _; assume hnb;
+  refine hno (∃ᵢ x (∧ᵢ hx _));
+  assume y hy hyx;
+  refine hnb (∃ᵢ y (∧ᵢ hy hyx))
+end;
+
+// wf_onI2: (⋀y B. ⟦∀x∈A. (∀y∈A. ⟨y,x⟩:r ⟶ y ∈ B) ⟶ x ∈ B; y ∈ A⟧ ⟹ y ∈ B)
+//          ⟹ wf[A](r)
+opaque symbol wf_onI2 (A r : τ ι) :
+  (Π (y B : τ ι),
+     π (Ball A (λ x, Ball A (λ y, Pair y x ∈ r ⇒ y ∈ B) ⇒ x ∈ B)) →
+     π (y ∈ A) → π (y ∈ B)) →
+  π (wf_on A r) ≔
+begin
+  assume A r prem;
+  refine wf_onI A r _;
+  assume Z u hZA hu hno;
+  have hstep : π (Ball A (λ x, Ball A (λ y, Pair y x ∈ r ⇒ y ∈ Diff A Z)
+                                ⇒ x ∈ Diff A Z))
+    { assume x hxA ih;
+      refine DiffI x A Z hxA _;
+      assume hxZ;
+      refine ∃ₑ (hno x hxZ) _; assume y hy;
+      refine DiffD2 y A Z (ih y (hZA y (∧ₑ₁ hy)) (∧ₑ₂ hy)) (∧ₑ₁ hy) };
+  refine DiffD2 u A Z (prem u (Diff A Z) hstep (hZA u hu)) hu
+end;
+
+// ===========================================================================
+// WF.thy: well-founded induction
+// ===========================================================================
+
+// wf_induct2: ⟦wf(r); a ∈ A; field(r)<=A;
+//              ⋀x.⟦x ∈ A; ∀y. ⟨y,x⟩: r ⟶ P(y)⟧ ⟹ P(x)⟧ ⟹ P(a)
+opaque symbol wf_induct2 (r a A : τ ι) (P : τ ι → Prop) :
+  π (wf r) → π (a ∈ A) → π (field r ⊆ A) →
+  (Π (x : τ ι), π (x ∈ A) → π (`∀ (y : τ ι), Pair y x ∈ r ⇒ P y) → π (P x)) →
+  π (P a) ≔
+begin
+  assume r a A P hwf haA hfA hind;
+  refine wf_induct r (λ z, z ∈ A ⇒ P z) a hwf _ haA;
+  assume x ih hxA;
+  refine hind x hxA _;
+  assume y hyx;
+  refine ih y hyx (hfA y (fieldI1 y x r hyx))
+end;
+
+// field_Int_square: field(r ∩ A*A) ⊆ A
+opaque symbol field_Int_square (r A : τ ι) :
+  π (field (Int r (Sigma A (λ _, A))) ⊆ A) ≔
+begin
+  assume r A;
+  refine field_rel_subset (Int r (Sigma A (λ _, A))) A _;
+  assume p hp;
+  refine IntD2 p r (Sigma A (λ _, A)) hp
+end;
+
+// wf_on_induct_raw: ⟦wf[A](r); a ∈ A;
+//                    ⋀x.⟦x ∈ A; ∀y∈A. ⟨y,x⟩: r ⟶ P(y)⟧ ⟹ P(x)⟧ ⟹ P(a)
+opaque symbol wf_on_induct_raw (A r a : τ ι) (P : τ ι → Prop) :
+  π (wf_on A r) → π (a ∈ A) →
+  (Π (x : τ ι), π (x ∈ A) → π (Ball A (λ y, Pair y x ∈ r ⇒ P y)) → π (P x)) →
+  π (P a) ≔
+begin
+  assume A r a P hwf haA hind;
+  refine wf_induct2 (Int r (Sigma A (λ _, A))) a A P
+    (ind_eq (eq_sym (wf_on_def A r)) (λ p, p) hwf) haA
+    (field_Int_square r A) _;
+  assume x hxA ih;
+  refine hind x hxA _;
+  assume y hyA hyx;
+  refine ih y (IntI (Pair y x) r (Sigma A (λ _, A)) hyx
+                (SigmaI y x A (λ _, A) hyA hxA))
+end;
+
+// wf_on_induct: wf[A](r) ⟹ a ∈ A ⟹
+//   (⋀x. x ∈ A ⟹ (⋀y. y ∈ A ⟹ ⟨y, x⟩ ∈ r ⟹ P(y)) ⟹ P(x)) ⟹ P(a)
+opaque symbol wf_on_induct (A r a : τ ι) (P : τ ι → Prop) :
+  π (wf_on A r) → π (a ∈ A) →
+  (Π (x : τ ι), π (x ∈ A) →
+     (Π (y : τ ι), π (y ∈ A) → π (Pair y x ∈ r) → π (P y)) → π (P x)) →
+  π (P a) ≔
+begin
+  assume A r a P hwf haA hind;
+  refine wf_on_induct_raw A r a P hwf haA hind
+end;
+
+// wfI: ⟦field(r)<=A;
+//       ⋀y B. ⟦∀x∈A. (∀y∈A. ⟨y,x⟩:r ⟶ y ∈ B) ⟶ x ∈ B; y ∈ A⟧ ⟹ y ∈ B⟧
+//      ⟹ wf(r)
+opaque symbol wfI (r A : τ ι) :
+  π (field r ⊆ A) →
+  (Π (y B : τ ι),
+     π (Ball A (λ x, Ball A (λ y, Pair y x ∈ r ⇒ y ∈ B) ⇒ x ∈ B)) →
+     π (y ∈ A) → π (y ∈ B)) →
+  π (wf r) ≔
+begin
+  assume r A hfA prem;
+  refine wf_on_field_imp_wf r
+    (wf_on_subset_A A (field r) r (wf_onI2 A r prem) hfA)
+end;
+
+// ===========================================================================
+// WF.thy: basic properties of well-founded relations
+// ===========================================================================
+
+// wf_not_refl: wf(r) ⟹ ⟨a,a⟩ ∉ r
+opaque symbol wf_not_refl (r a : τ ι) :
+  π (wf r) → π (Pair a a ∉ r) ≔
+begin
+  assume r a hwf;
+  refine wf_induct r (λ z, Pair z z ∉ r) a hwf _;
+  assume x ih hxx;
+  refine ih x hxx hxx
+end;
+
+// wf_not_sym [rule_format]: wf(r) ⟹ ∀x. ⟨a,x⟩:r ⟶ ⟨x,a⟩ ∉ r
+opaque symbol wf_not_sym (r a : τ ι) :
+  π (wf r) → π (`∀ (x : τ ι), Pair a x ∈ r ⇒ Pair x a ∉ r) ≔
+begin
+  assume r a hwf;
+  refine wf_induct r (λ z, `∀ (x : τ ι), Pair z x ∈ r ⇒ Pair x z ∉ r) a hwf _;
+  assume z ih x hzx hxz;
+  refine ih x hxz z hxz hzx
+end;
+
+// wf_asym = wf_not_sym [THEN swap]: ⟦wf(r); ⟨a,x⟩ ∈ r; ¬P ⟹ ⟨x,a⟩ ∈ r⟧ ⟹ P
+opaque symbol wf_asym (r a x : τ ι) (P : Prop) :
+  π (wf r) → π (Pair a x ∈ r) → (π (¬ P) → π (Pair x a ∈ r)) → π P ≔
+begin
+  assume r a x P hwf hax h;
+  refine ¬¬ₑ _ _; assume hnP;
+  refine wf_not_sym r a hwf x hax (h hnP)
+end;
+
+// wf_on_not_refl: ⟦wf[A](r); a ∈ A⟧ ⟹ ⟨a,a⟩ ∉ r
+opaque symbol wf_on_not_refl (A r a : τ ι) :
+  π (wf_on A r) → π (a ∈ A) → π (Pair a a ∉ r) ≔
+begin
+  assume A r a hwf haA;
+  refine wf_on_induct A r a (λ z, Pair z z ∉ r) hwf haA _;
+  assume x hxA ih hxx;
+  refine ih x hxA hxx hxx
+end;
+
+// wf_on_not_sym: ⟦wf[A](r); a ∈ A⟧ ⟹ (⋀b. b∈A ⟹ ⟨a,b⟩:r ⟹ ⟨b,a⟩∉r)
+opaque symbol wf_on_not_sym (A r a : τ ι) :
+  π (wf_on A r) → π (a ∈ A) →
+  Π (b : τ ι), π (b ∈ A) → π (Pair a b ∈ r) → π (Pair b a ∉ r) ≔
+begin
+  assume A r a hwf haA;
+  refine wf_on_induct A r a
+    (λ z, `∀ (b : τ ι), b ∈ A ⇒ Pair z b ∈ r ⇒ Pair b z ∉ r) hwf haA _;
+  assume z hzA ih b hbA hzb hbz;
+  refine ih b hbA hbz z hzA hbz hzb
+end;
+
+// wf_on_asym: ⟦wf[A](r); ¬Z ⟹ ⟨a,b⟩ ∈ r; ⟨b,a⟩ ∉ r ⟹ Z;
+//              ¬Z ⟹ a ∈ A; ¬Z ⟹ b ∈ A⟧ ⟹ Z
+opaque symbol wf_on_asym (A r : τ ι) (Z : Prop) (a b : τ ι) :
+  π (wf_on A r) → (π (¬ Z) → π (Pair a b ∈ r)) →
+  (π (Pair b a ∉ r) → π Z) → (π (¬ Z) → π (a ∈ A)) →
+  (π (¬ Z) → π (b ∈ A)) → π Z ≔
+begin
+  assume A r Z a b hwf h1 h2 h3 h4;
+  refine ¬¬ₑ _ _; assume hnZ;
+  refine hnZ (h2 (wf_on_not_sym A r a hwf (h3 hnZ) b (h4 hnZ) (h1 hnZ)))
+end;
+
+// wf_on_chain3: ⟦wf[A](r); ⟨a,b⟩:r; ⟨b,c⟩:r; ⟨c,a⟩:r; a ∈ A; b ∈ A; c ∈ A⟧ ⟹ P
+opaque symbol wf_on_chain3 (A r a b c : τ ι) (P : Prop) :
+  π (wf_on A r) → π (Pair a b ∈ r) → π (Pair b c ∈ r) → π (Pair c a ∈ r) →
+  π (a ∈ A) → π (b ∈ A) → π (c ∈ A) → π P ≔
+begin
+  assume A r a b c P hwf hab hbc hca haA hbA hcA;
+  refine wf_on_induct A r a
+    (λ x, Ball A (λ y, Ball A (λ z,
+       Pair x y ∈ r ⇒ Pair y z ∈ r ⇒ Pair z x ∈ r ⇒ P)))
+    hwf haA _ b hbA c hcA hab hbc hca;
+  assume x hxA ih y hyA z hzA hxy hyz hzx;
+  refine ih z hzA hzx x hxA y hyA hzx hxy hyz
+end;
+
+// wf_on_trancl: ⟦wf[A](r); r-``A ⊆ A⟧ ⟹ wf[A](r^+)
+opaque symbol wf_on_trancl (A r : τ ι) :
+  π (wf_on A r) → π (vimage r A ⊆ A) → π (wf_on A (trancl r)) ≔
+begin
+  assume A r hwf hsub;
+  refine wf_on_trancl_dc A r hwf _;
+  assume y x hxA hyx;
+  refine hsub y (vimageI y x r A hyx hxA)
+end;
+
+// underI = vimage_singleton_iff [THEN iffD2]: ⟨a,b⟩ ∈ r ⟹ a ∈ r-``{b}
+opaque symbol underI (a b r : τ ι) :
+  π (Pair a b ∈ r) → π (a ∈ vimage_singleton r b) ≔
+begin
+  assume a b r h;
+  refine ∧ₑ₂ (vimage_singleton_iff a b r) h
+end;
+
+// underD = vimage_singleton_iff [THEN iffD1]: a ∈ r-``{b} ⟹ ⟨a,b⟩ ∈ r
+opaque symbol underD (a b r : τ ι) :
+  π (a ∈ vimage_singleton r b) → π (Pair a b ∈ r) ≔
+begin
+  assume a b r h;
+  refine ∧ₑ₁ (vimage_singleton_iff a b r) h
+end;
+
+// ===========================================================================
+// WF.thy: recursion lemmas
+// ===========================================================================
+
+// def_wfrec: ⟦⋀x. h(x)≡wfrec(r,x,H); wf(r)⟧ ⟹ h(a) = H(a, λx∈r-``{a}. h(x))
+opaque symbol def_wfrec (h : τ ι → τ ι) (r : τ ι) (H : τ ι → τ ι → τ ι) (a : τ ι) :
+  (Π (x : τ ι), π (h x = wfrec r x H)) → π (wf r) →
+  π (h a = H a (Lambda (vimage_singleton r a) (λ x, h x))) ≔
+begin
+  assume h r H a hdef hwf;
+  have hl : π (Lambda (vimage_singleton r a) (λ x, h x)
+               = Lambda (vimage_singleton r a) (λ x, wfrec r x H))
+    { refine lam_cong (vimage_singleton r a) (vimage_singleton r a)
+        (λ x, h x) (λ x, wfrec r x H) (eq_refl (vimage_singleton r a)) _;
+      assume x hx; refine hdef x };
+  refine eq_trans (hdef a) _;
+  refine eq_trans (wfrec_eq r a H hwf) _;
+  refine feq (H a) (eq_sym hl)
+end;
+
+// wfrec_type: ⟦wf(r); a ∈ A; field(r)<=A;
+//   ⋀x u. ⟦x ∈ A; u ∈ Pi(r-``{x}, B)⟧ ⟹ H(x,u) ∈ B(x)⟧ ⟹ wfrec(r,a,H) ∈ B(a)
+opaque symbol wfrec_type (r a A : τ ι) (B : τ ι → τ ι) (H : τ ι → τ ι → τ ι) :
+  π (wf r) → π (a ∈ A) → π (field r ⊆ A) →
+  (Π (x u : τ ι), π (x ∈ A) → π (u ∈ Pi (vimage_singleton r x) B) →
+     π (H x u ∈ B x)) →
+  π (wfrec r a H ∈ B a) ≔
+begin
+  assume r a A B H hwf haA hfA hH;
+  refine wf_induct2 r a A (λ z, wfrec r z H ∈ B z) hwf haA hfA _;
+  assume x hxA ih;
+  refine ind_eq (wfrec_eq r x H hwf) (λ w, w ∈ B x) _;
+  refine hH x (Lambda (vimage_singleton r x) (λ y, wfrec r y H)) hxA _;
+  refine lam_type (vimage_singleton r x) (λ y, wfrec r y H) B _;
+  assume y hy;
+  refine ih y (underD y x r hy)
+end;
+
+// Port helper standing in for equalities.thy's vimage_Int_square
+// (B⊆A ⟹ (r ∩ A*A)-``B = (r-``B) ∩ A), specialised to B = {a}.
+private opaque symbol vimage_Int_square_sing_h (A r a : τ ι) :
+  π (a ∈ A) →
+  π (vimage_singleton (Int r (Sigma A (λ _, A))) a
+     = Int (vimage_singleton r a) A) ≔
+begin
+  assume A r a haA;
+  refine equality_iffI (vimage_singleton (Int r (Sigma A (λ _, A))) a)
+    (Int (vimage_singleton r a) A) _;
+  assume y;
+  apply ∧ᵢ
+  { assume hy;
+    have hR : π (Pair y a ∈ Int r (Sigma A (λ _, A)))
+      { refine underD y a (Int r (Sigma A (λ _, A))) hy };
+    have hyA : π (y ∈ A)
+      { refine ∧ₑ₁ (Sigma_sq_pairD_h y a A
+          (IntD2 (Pair y a) r (Sigma A (λ _, A)) hR)) };
+    refine IntI y (vimage_singleton r a) A
+      (underI y a r (IntD1 (Pair y a) r (Sigma A (λ _, A)) hR)) hyA }
+  { assume hy;
+    have hyA : π (y ∈ A) { refine IntD2 y (vimage_singleton r a) A hy };
+    have hyr : π (Pair y a ∈ r)
+      { refine underD y a r (IntD1 y (vimage_singleton r a) A hy) };
+    refine underI y a (Int r (Sigma A (λ _, A)))
+      (IntI (Pair y a) r (Sigma A (λ _, A)) hyr
+        (SigmaI y a A (λ _, A) hyA haA)) }
+end;
+
+// Isabelle's lemma `wfrec_on` (renamed: the constant takes that name):
+//   ⟦wf[A](r); a ∈ A⟧ ⟹
+//     wfrec[A](r,a,H) = H(a, λx∈(r-``{a}) ∩ A. wfrec[A](r,x,H))
+// isa: wfrec_on
+opaque symbol wfrec_on_eq (A r a : τ ι) (H : τ ι → τ ι → τ ι) :
+  π (wf_on A r) → π (a ∈ A) →
+  π (wfrec_on A r a H
+     = H a (Lambda (Int (vimage_singleton r a) A) (λ x, wfrec_on A r x H))) ≔
+begin
+  assume A r a H hwf haA;
+  have hl : π (Lambda (vimage_singleton (Int r (Sigma A (λ _, A))) a)
+                 (λ x, wfrec (Int r (Sigma A (λ _, A))) x H)
+               = Lambda (Int (vimage_singleton r a) A) (λ x, wfrec_on A r x H))
+    { refine lam_cong (vimage_singleton (Int r (Sigma A (λ _, A))) a)
+        (Int (vimage_singleton r a) A)
+        (λ x, wfrec (Int r (Sigma A (λ _, A))) x H) (λ x, wfrec_on A r x H)
+        (vimage_Int_square_sing_h A r a haA) _;
+      assume x hx; refine eq_sym (wfrec_on_def A r x H) };
+  refine eq_trans (wfrec_on_def A r a H) _;
+  refine eq_trans (wfrec_eq (Int r (Sigma A (λ _, A))) a H
+    (ind_eq (eq_sym (wf_on_def A r)) (λ p, p) hwf)) _;
+  refine feq (H a) hl
+end;
+
+// wf_eq_minimal: wf(r) ⟷ (∀Q x. x ∈ Q ⟶ (∃z∈Q. ∀y. ⟨y,z⟩:r ⟶ y∉Q))
+opaque symbol wf_eq_minimal (r : τ ι) :
+  π (wf r ⇔ (`∀ (Q : τ ι), `∀ (x : τ ι), x ∈ Q ⇒
+       Bex Q (λ z, `∀ (y : τ ι), Pair y z ∈ r ⇒ y ∉ Q))) ≔
+begin
+  assume r;
+  apply ∧ᵢ
+  { assume hwf Q x hxQ;
+    refine ∨ₑ (wfD r hwf Q) _ _
+    { assume hQ; refine ⊥ₑ (emptyE x (ind_eq (eq_sym hQ) (λ s, x ∈ s) hxQ)) }
+    { assume h; refine h } }
+  { assume h;
+    rewrite wf_def;
+    assume Z;
+    refine ∨ₑ (em (Z = empty)) _ _
+    { assume hZ; refine ∨ᵢ₁ hZ }
+    { assume hZne;
+      refine not_emptyE Z _ hZne _; assume x hx;
+      refine ∨ᵢ₂ (h Z x hx) } }
 end;
