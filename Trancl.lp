@@ -488,40 +488,13 @@ begin
   refine SigmaI x y C D (hAC x hxA) (hBD x hxA y hyB)
 end;
 
-// Helper: rcomp monotonicity in second argument
+// Helper: rcomp monotonicity in second argument (via Perm's comp_mono)
 opaque symbol rcomp_mono_right (r s t : τ ι) :
   π (s ⊆ t) → π (rcomp r s ⊆ rcomp r t) ≔
 begin
-  assume r s t hst p hp;
-  rewrite rcomp_def;
-  have hp' : π (p ∈ Collect (Sigma (domain s) (λ _, range r))
-      (λ q, `∃ (y : τ ι), Pair (fst q) y ∈ s ∧ Pair y (snd q) ∈ r))
-    { refine ind_eq (eq_sym (rcomp_def r s)) (λ z, p ∈ z) hp };
-  have hpSig : π (p ∈ Sigma (domain s) (λ _, range r))
-    { refine CollectD1 p (Sigma (domain s) (λ _, range r))
-        (λ p, `∃ (y : τ ι), Pair (fst p) y ∈ s ∧ Pair y (snd p) ∈ r) hp' };
-  have hex : π (`∃ (y : τ ι), Pair (fst p) y ∈ s ∧ Pair y (snd p) ∈ r)
-    { refine CollectD2 p (Sigma (domain s) (λ _, range r))
-        (λ p, `∃ (y : τ ι), Pair (fst p) y ∈ s ∧ Pair y (snd p) ∈ r) hp' };
-  refine ∃ₑ hex _;
-  assume y hy;
-  have hys : π (Pair (fst p) y ∈ s) { refine ∧ₑ₁ hy };
-  have hyr : π (Pair y (snd p) ∈ r) { refine ∧ₑ₂ hy };
-  have hyt : π (Pair (fst p) y ∈ t) { refine hst (Pair (fst p) y) hys };
-  refine CollectI p (Sigma (domain t) (λ _, range r))
-    (λ p, `∃ (y : τ ι), Pair (fst p) y ∈ t ∧ Pair y (snd p) ∈ r) _ _
-  { // p ∈ Sigma(domain(t), λ_. range(r))
-    // p ∈ Sigma(domain(s), λ_. range(r)) and domain(s) ⊆ domain(t)
-    refine Sigma_mono (domain s) (domain t) (λ _, range r) (λ _, range r)
-      (domain_mono s t hst) (λ x hx, subset_refl (range r)) p hpSig }
-  { refine ∃ᵢ y (∧ᵢ hyt hyr) }
+  assume r s t hst;
+  refine comp_mono _ _ _ _ (subset_refl r) hst
 end;
-
-// Helper: if s ⊆ Sigma(A, λ_. A), then rcomp(r,s) ⊆ Sigma(A, λ_. A)
-// when r ⊆ Sigma(A, λ_. A) too.
-// Actually we need: h(s) ⊆ D when s ⊆ D
-// h(s) = Un(id_rel(field(r)), rcomp(r,s))
-// We need h(D) ⊆ D, i.e., Un(id_rel(field(r)), rcomp(r,D)) ⊆ Sigma(field(r), λ_. field(r))
 
 // Helper: rcomp(r,s) ⊆ Sigma(field(r), λ_. field(r)) when s ⊆ Sigma(field(r), λ_. field(r))
 opaque symbol rcomp_field_sub (r s : τ ι) :
@@ -529,59 +502,15 @@ opaque symbol rcomp_field_sub (r s : τ ι) :
   π (rcomp r s ⊆ Sigma (field r) (λ _, field r)) ≔
 begin
   assume r s hsub p hp;
-  have hex : π (`∃ (y : τ ι), Pair (fst p) y ∈ s ∧ Pair y (snd p) ∈ r)
-    { refine rcompE p r s hp };
-  refine ∃ₑ hex _;
+  refine Sigma_pairE_h p (domain s) (λ _, range r)
+    (λ q, q ∈ rcomp r s ⇒ q ∈ Sigma (field r) (λ _, field r))
+    (rcomp_subset r s p hp) _ hp;
+  assume a b ha hb hab;
+  refine ∃ₑ (rcompE_pair a b r s hab) _;
   assume y hy;
-  have hfs : π (Pair (fst p) y ∈ s) { refine ∧ₑ₁ hy };
-  have hyr : π (Pair y (snd p) ∈ r) { refine ∧ₑ₂ hy };
-  // fst(p) ∈ field(r): Pair(fst(p),y) ∈ s ⊆ Sigma(field(r),...), so fst(p) ∈ field(r)
-  // Actually fst(p) is in domain(s) which is ⊆ field(r) via hsub
-  // snd(p) ∈ field(r): Pair(y,snd(p)) ∈ r, so snd(p) ∈ field(r) by fieldI2
-  // But we need p = Pair(fst(p),snd(p)) and p ∈ Sigma(domain(s), λ_. range(r))
-  have hp' : π (p ∈ Collect (Sigma (domain s) (λ _, range r))
-      (λ q, `∃ (y : τ ι), Pair (fst q) y ∈ s ∧ Pair y (snd q) ∈ r))
-    { refine ind_eq (eq_sym (rcomp_def r s)) (λ z, p ∈ z) hp };
-  have hpSig : π (p ∈ Sigma (domain s) (λ _, range r))
-    { refine CollectD1 p (Sigma (domain s) (λ _, range r))
-        (λ p, `∃ (y : τ ι), Pair (fst p) y ∈ s ∧ Pair y (snd p) ∈ r) hp' };
-  // p ∈ Sigma(domain(s), λ_. range(r)), so ∃a∈domain(s). ∃b∈range(r). p = Pair(a,b)
-  have hbex : π (Bex (domain s) (λ a, Bex (range r) (λ b, p = Pair a b)))
-    { refine SigmaE p (domain s) (λ _, range r) hpSig };
-  refine ∃ₑ hbex _;
-  assume a ha;
-  have hadom : π (a ∈ domain s) { refine ∧ₑ₁ ha };
-  have hbex2 : π (Bex (range r) (λ b, p = Pair a b)) { refine ∧ₑ₂ ha };
-  refine ∃ₑ hbex2 _;
-  assume b hb;
-  have hbran : π (b ∈ range r) { refine ∧ₑ₁ hb };
-  have hpeq : π (p = Pair a b) { refine ∧ₑ₂ hb };
-  rewrite hpeq;
-  // a ∈ domain(s), so ∃w. Pair(a,w) ∈ s ⊆ Sigma(field(r),...), so a ∈ field(r)
-  have haex : π (`∃ (w : τ ι), Pair a w ∈ s) { refine domainE a s hadom };
-  refine ∃ₑ haex _;
-  assume w hw;
-  // Pair(a,w) ∈ s ⊆ Sigma(field(r),...), so via SigmaE we get a ∈ field(r)
-  have hawS : π (Pair a w ∈ Sigma (field r) (λ _, field r)) { refine hsub (Pair a w) hw };
-  have hbexS : π (Bex (field r) (λ x, Bex (field r) (λ y, Pair a w = Pair x y)))
-    { refine SigmaE (Pair a w) (field r) (λ _, field r) hawS };
-  refine ∃ₑ hbexS _;
-  assume x hx;
-  have hxf : π (x ∈ field r) { refine ∧ₑ₁ hx };
-  have hrest : π (Bex (field r) (λ y, Pair a w = Pair x y)) { refine ∧ₑ₂ hx };
-  refine ∃ₑ hrest _;
-  assume x2 hx2;
-  have hx2f : π (x2 ∈ field r) { refine ∧ₑ₁ hx2 };
-  have hpeq2 : π (Pair a w = Pair x x2) { refine ∧ₑ₂ hx2 };
-  have hax : π (a = x) { refine Pair_inject1 a w x x2 hpeq2 };
-  have hafield : π (a ∈ field r)
-    { refine ind_eq hax (λ z, z ∈ field r) hxf };
-  // b ∈ range(r), so ∃v. Pair(v,b) ∈ r, so b ∈ field(r) by fieldI2
-  have hbex3 : π (`∃ (v : τ ι), Pair v b ∈ r) { refine rangeE b r hbran };
-  refine ∃ₑ hbex3 _;
-  assume v hv;
-  have hbfield : π (b ∈ field r) { refine fieldI2 v b r hv };
-  refine SigmaI a b (field r) (λ _, field r) hafield hbfield
+  refine SigmaI a b (field r) (λ _, field r)
+    (SigmaD1_h a y (field r) (λ _, field r) (hsub (Pair a y) (∧ₑ₁ hy)))
+    (fieldI2 y b r (∧ₑ₂ hy))
 end;
 
 // The bnd_mono property for our operator
