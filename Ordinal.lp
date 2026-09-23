@@ -1563,18 +1563,15 @@ begin
   refine ltI (succ empty) i (Limit_has_succ i empty hL h0) hOi
 end;
 
-// succ_LimitE: Limit(succ(i)) → ⊥ (succ is never a limit)
-opaque symbol succ_LimitE (i : τ ι) :
-  π (Limit (succ i)) → π ⊥ ≔
+// succ_LimitE: Limit(succ(i)) ⟹ P   (succ is never a limit)
+opaque symbol succ_LimitE (i : τ ι) (P : Prop) :
+  π (Limit (succ i)) → π P ≔
 begin
-  assume i hL;
-  // Limit(succ(i)): succ(i) ∈ succ(i) eventually (since i ∈ succ(i), succ(i) ∈ succ(i) by Limit_has_succ)
-  // Actually: i < succ(i) (= i ∈ succ(i)), so succ(i) < succ(i) by Limit_has_succ
-  have hOsi : π (Ord (succ i)) { refine Limit_is_Ord (succ i) hL };
-  have hOi : π (Ord i) { refine Ord_succD2 i hOsi };
+  assume i P hL;
+  // i ∈ succ(i), so succ(i) ∈ succ(i) by Limit_has_succ: contradiction
   have hi_in_si : π (i ∈ succ i) { refine succI1 i };
   have hsi_in_si : π (succ i ∈ succ i) { refine Limit_has_succ (succ i) i hL hi_in_si };
-  refine mem_irrefl (succ i) hsi_in_si
+  refine ⊥ₑ (mem_irrefl (succ i) hsi_in_si)
 end;
 
 // not_succ_Limit: ¬ Limit(succ(i))
@@ -1582,7 +1579,7 @@ opaque symbol not_succ_Limit (i : τ ι) :
   π (¬ (Limit (succ i))) ≔
 begin
   assume i hL;
-  refine succ_LimitE i hL
+  refine succ_LimitE i ⊥ hL
 end;
 
 // Limit_le_succD: Limit(i) → le(i, succ(j)) → le(i, j)
@@ -1602,7 +1599,7 @@ begin
     // i = succ(j) → Limit(succ(j)) → ⊥
     // heq : π (i = succ j)
     have hLsj : π (Limit (succ j)) { refine ind_eq (eq_sym heq) (λ w, Limit w) hL };
-    refine ⊥ₑ (succ_LimitE j hLsj) }
+    refine succ_LimitE j (le i j) hLsj }
 end;
 
 // le0_iff: le(i, empty) ↔ i = empty
@@ -2772,7 +2769,7 @@ begin
     refine ∨ₑ h _ _
     { assume hUX; refine ind_eq (eq_sym hU) (λ w, w ∈ X) hUX }
     { assume h2;
-      refine ⊥ₑ (succ_LimitE j (ind_eq (eq_sym hU) (λ w, Limit w) (∧ₑ₂ h2))) } }
+      refine succ_LimitE j (succ j ∈ X) (ind_eq (eq_sym hU) (λ w, Limit w) (∧ₑ₂ h2)) } }
 end;
 
 // Limit_Union: ⟦I ≠ 0; ⋀i. i∈I ⟹ Limit(i)⟧ ⟹ Limit(⋃I)
