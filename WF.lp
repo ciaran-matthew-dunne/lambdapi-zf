@@ -799,8 +799,8 @@ end;
 // is_recfun_cut: restrict(f, r⁻¹{b}) = g
 // ===========================================================================
 
-opaque symbol is_recfun_cut (r : τ ι) (H : τ ι → τ ι → τ ι)
-  (a b : τ ι) (f g : τ ι) :
+opaque symbol is_recfun_cut (r a : τ ι) (H : τ ι → τ ι → τ ι)
+  (f b g : τ ι) :
   π (wf r) →
   π (trans r) →
   π (is_recfun r a H f) →
@@ -808,7 +808,7 @@ opaque symbol is_recfun_cut (r : τ ι) (H : τ ι → τ ι → τ ι)
   π (Pair b a ∈ r) →
   π (restrict f (vimage_singleton r b) = g) ≔
 begin
-  assume r H a b f g hwf htr hrf hrg hba;
+  assume r a H f b g hwf htr hrf hrg hba;
   refine subset_antisym (restrict f (vimage_singleton r b)) g _ _
   { // restrict(f, r⁻¹{b}) ⊆ g
     assume p hp;
@@ -895,15 +895,15 @@ end;
 // is_recfun_functional: uniqueness of is_recfun
 // ===========================================================================
 
-opaque symbol is_recfun_functional (r : τ ι) (H : τ ι → τ ι → τ ι)
-  (a : τ ι) (f g : τ ι) :
+opaque symbol is_recfun_functional (r a : τ ι) (H : τ ι → τ ι → τ ι)
+  (f g : τ ι) :
   π (wf r) →
   π (trans r) →
   π (is_recfun r a H f) →
   π (is_recfun r a H g) →
   π (f = g) ≔
 begin
-  assume r H a f g hwf htr hrf hrg;
+  assume r a H f g hwf htr hrf hrg;
   // Both f and g equal Lambda(r⁻¹{a}, ...)
   // f = Lambda(r⁻¹{a}, λ x. H(x, restrict(f, r⁻¹{x})))
   // g = Lambda(r⁻¹{a}, λ x. H(x, restrict(g, r⁻¹{x})))
@@ -960,7 +960,7 @@ begin
   rewrite the_recfun_def;
   refine the_equality (λ g, is_recfun r a H g) f hrf _;
   assume g hg;
-  refine is_recfun_functional r H a g f hwf htr hg hrf
+  refine is_recfun_functional r a H g f hwf htr hg hrf
 end;
 
 // ===========================================================================
@@ -1075,7 +1075,7 @@ begin
           have hrf_z : π (is_recfun r z H (the_recfun r z H)) { refine ih z hzx };
           // is_recfun_cut: restrict(the_recfun(r,y,H), r⁻¹{z}) = the_recfun(r,z,H)
           have hcut : π (restrict (the_recfun r y H) (vimage_singleton r z) = the_recfun r z H)
-            { refine is_recfun_cut r H y z (the_recfun r y H) (the_recfun r z H) hwf htr hrf_y hrf_z hzy };
+            { refine is_recfun_cut r y H (the_recfun r y H) z (the_recfun r z H) hwf htr hrf_y hrf_z hzy };
           // H(z, restrict(the_recfun(r,y,H), r⁻¹{z})) = H(z, the_recfun(r,z,H)) = wftrec(r,z,H)
           rewrite wftrec_def;
           refine feq (H z) hcut };
@@ -1110,7 +1110,7 @@ opaque symbol the_recfun_cut (r b a : τ ι) (H : τ ι → τ ι → τ ι) :
   π (restrict (the_recfun r a H) (vimage_singleton r b) = the_recfun r b H) ≔
 begin
   assume r b a H hwf htr hba;
-  refine is_recfun_cut r H a b (the_recfun r a H) (the_recfun r b H) hwf htr
+  refine is_recfun_cut r a H (the_recfun r a H) b (the_recfun r b H) hwf htr
     (unfold_the_recfun r a H hwf htr) (unfold_the_recfun r b H hwf htr) hba
 end;
 
