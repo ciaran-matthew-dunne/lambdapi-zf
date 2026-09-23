@@ -1399,8 +1399,199 @@ begin
     refine ∃ᵢ (b x) hpeq }
 end;
 
+// (func.thy §1 — placed here, after restrictE)
+opaque symbol relation_restrict (r A : τ ι) : π (relation (restrict r A)) ≔
+begin
+  assume r A;
+  rewrite relation_def;
+  assume z hz;
+  refine ∃ₑ (∧ₑ₂ (restrictE z r A hz)) _; assume x hx;
+  refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
+  refine ∃ᵢ x (∃ᵢ y hy)
+end;
+
+opaque symbol restrict_iff (z r A : τ ι) :
+  π ((z ∈ restrict r A) ⇔ (z ∈ r ∧ Bex A (λ x, `∃ (y : τ ι), z = Pair x y))) ≔
+begin
+  assume z r A;
+  apply ∧ᵢ
+  { assume h; refine restrictE z r A h }
+  { assume h;
+    rewrite restrict_def;
+    refine CollectI z r (λ p, Bex A (λ x, `∃ (y : τ ι), p = Pair x y)) (∧ₑ₁ h) (∧ₑ₂ h) }
+end;
+
+opaque symbol restrict_type2 (f C : τ ι) (B : τ ι → τ ι) (A : τ ι) :
+  π (f ∈ Pi C B) → π (A ⊆ C) → π (restrict f A ∈ Pi A B) ≔
+begin
+  assume f C B A hf hAC;
+  refine ∧ₑ₂ (Pi_iff (restrict f A) A B)
+    (∧ᵢ (function_restrictI f A (fun_is_function f C B hf)) (∧ᵢ _ _))
+  { assume z hz;
+    have hz' : π (z ∈ f ∧ Bex A (λ x, `∃ (y : τ ι), z = Pair x y))
+      { refine restrictE z f A hz };
+    refine ∃ₑ (∧ₑ₂ hz') _; assume x hx;
+    refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
+    have hxy : π (Pair x y ∈ f) { rewrite left hy; refine ∧ₑ₁ hz' };
+    rewrite hy;
+    refine SigmaI x y A B (∧ₑ₁ hx) (range_type x y f C B hxy hf) }
+  { assume x hx;
+    refine domainI x (fapply f x) (restrict f A)
+      (restrictI x (fapply f x) f A (apply_Pair f C B x hf (hAC x hx)) hx) }
+end;
+
+// Isabelle's lemma `restrict` (the name is taken by the constant restrict)
+// isa: restrict
+opaque symbol restrict_apply_if (f A a : τ ι) :
+  π (fapply (restrict f A) a = If (a ∈ A) (fapply f a) empty) ≔
+begin
+  assume f A a;
+  refine ∨ₑ (em (a ∈ A)) _ _
+  { assume ha;
+    rewrite (If_P (a ∈ A) (fapply f a) empty ha);
+    refine fapply_cong_h (restrict f A) f a _ _
+    { assume y hy; refine restrictD1 (Pair a y) f A hy }
+    { assume y hy; refine restrictI a y f A hy ha } }
+  { assume hna;
+    rewrite (If_not_P (a ∈ A) (fapply f a) empty hna);
+    refine apply_0 a (restrict f A) _;
+    assume hd;
+    refine domainE_h a (restrict f A) ⊥ hd _;
+    assume y hy;
+    refine ∃ₑ (∧ₑ₂ (restrictE (Pair a y) f A hy)) _; assume x hx;
+    refine ∃ₑ (∧ₑ₂ hx) _; assume y' hy';
+    refine hna _;
+    rewrite (Pair_inject1 a y x y' hy'); refine ∧ₑ₁ hx }
+end;
+
+opaque symbol restrict_empty (f : τ ι) : π (restrict f empty = empty) ≔
+begin
+  assume f;
+  refine equals0I (restrict f empty) _;
+  assume z hz;
+  refine ∃ₑ (∧ₑ₂ (restrictE z f empty hz)) _; assume x hx;
+  refine not_mem_empty x (∧ₑ₁ hx)
+end;
+
+opaque symbol restrict_restrict (r A B : τ ι) :
+  π (restrict (restrict r A) B = restrict r (Int A B)) ≔
+begin
+  assume r A B;
+  refine equality_iffI (restrict (restrict r A) B) (restrict r (Int A B)) _;
+  assume z; apply ∧ᵢ
+  { assume hz;
+    have h1 : π (z ∈ restrict r A ∧ Bex B (λ x, `∃ (y : τ ι), z = Pair x y))
+      { refine restrictE z (restrict r A) B hz };
+    have h2 : π (z ∈ r ∧ Bex A (λ x, `∃ (y : τ ι), z = Pair x y))
+      { refine restrictE z r A (∧ₑ₁ h1) };
+    refine ∧ₑ₂ (restrict_iff z r (Int A B)) (∧ᵢ (∧ₑ₁ h2) _);
+    refine ∃ₑ (∧ₑ₂ h1) _; assume x hx;
+    refine ∃ₑ (∧ₑ₂ h2) _; assume x' hx';
+    refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
+    refine ∃ₑ (∧ₑ₂ hx') _; assume y' hy';
+    have hxx : π (x' = x)
+      { refine Pair_inject1 x' y' x y _; rewrite left hy'; rewrite left hy; reflexivity };
+    refine ∃ᵢ x (∧ᵢ (IntI x A B _ (∧ₑ₁ hx)) (∃ᵢ y hy));
+    rewrite left hxx; refine ∧ₑ₁ hx' }
+  { assume hz;
+    have h1 : π (z ∈ r ∧ Bex (Int A B) (λ x, `∃ (y : τ ι), z = Pair x y))
+      { refine restrictE z r (Int A B) hz };
+    refine ∃ₑ (∧ₑ₂ h1) _; assume x hx;
+    refine ∃ₑ (∧ₑ₂ hx) _; assume y hy;
+    refine ∧ₑ₂ (restrict_iff z (restrict r A) B)
+      (∧ᵢ _ (∃ᵢ x (∧ᵢ (IntD2 x A B (∧ₑ₁ hx)) (∃ᵢ y hy))));
+    refine ∧ₑ₂ (restrict_iff z r A)
+      (∧ᵢ (∧ₑ₁ h1) (∃ᵢ x (∧ᵢ (IntD1 x A B (∧ₑ₁ hx)) (∃ᵢ y hy)))) }
+end;
+
+opaque symbol domain_restrict (f C : τ ι) :
+  π (domain (restrict f C) = Int (domain f) C) ≔
+begin
+  assume f C;
+  refine equality_iffI (domain (restrict f C)) (Int (domain f) C) _;
+  assume x; apply ∧ᵢ
+  { assume hx;
+    refine domainE_h x (restrict f C) (x ∈ Int (domain f) C) hx _;
+    assume y hy;
+    have h1 : π (Pair x y ∈ f ∧ Bex C (λ a, `∃ (b : τ ι), Pair x y = Pair a b))
+      { refine restrictE (Pair x y) f C hy };
+    refine ∃ₑ (∧ₑ₂ h1) _; assume a ha;
+    refine ∃ₑ (∧ₑ₂ ha) _; assume b hb;
+    refine IntI x (domain f) C (domainI x y f (∧ₑ₁ h1)) _;
+    rewrite (Pair_inject1 x y a b hb); refine ∧ₑ₁ ha }
+  { assume hx;
+    refine domainE_h x f (x ∈ domain (restrict f C)) (IntD1 x (domain f) C hx) _;
+    assume y hy;
+    refine domainI x y (restrict f C) (restrictI x y f C hy (IntD2 x (domain f) C hx)) }
+end;
+
+opaque symbol restrict_idem (f A : τ ι) (B : τ ι → τ ι) :
+  π (f ⊆ Sigma A B) → π (restrict f A = f) ≔
+begin
+  assume f A B hf;
+  refine subset_antisym (restrict f A) f (restrict_subset f A) _;
+  assume z hz;
+  refine SigmaE_h z A B (z ∈ restrict f A) (hf z hz) _;
+  assume x y hx hy heq;
+  refine ∧ₑ₂ (restrict_iff z f A) (∧ᵢ hz (∃ᵢ x (∧ᵢ hx (∃ᵢ y heq))))
+end;
+
+// converse probably holds too
+opaque symbol domain_restrict_idem (r A : τ ι) :
+  π (domain r ⊆ A) → π (relation r) → π (restrict r A = r) ≔
+begin
+  assume r A hd hr;
+  refine subset_antisym (restrict r A) r (restrict_subset r A) _;
+  assume z hz;
+  refine relationD_h r z (z ∈ restrict r A) hr hz _;
+  assume x y heq;
+  have hxy : π (Pair x y ∈ r) { rewrite left heq; refine hz };
+  refine ∧ₑ₂ (restrict_iff z r A)
+    (∧ᵢ hz (∃ᵢ x (∧ᵢ (hd x (domainI x y r hxy)) (∃ᵢ y heq))))
+end;
+
+opaque symbol domain_restrict_lam (A : τ ι) (f : τ ι → τ ι) (C : τ ι) :
+  π (domain (restrict (Lambda A f) C) = Int A C) ≔
+begin
+  assume A f C;
+  rewrite (domain_restrict (Lambda A f) C);
+  rewrite (domain_lam A f);
+  reflexivity
+end;
+
+opaque symbol restrict_if (f A a : τ ι) :
+  π (fapply (restrict f A) a = If (a ∈ A) (fapply f a) empty) ≔
+begin
+  assume f A a; refine restrict_apply_if f A a
+end;
+
+opaque symbol fun_cons_restrict_eq (f a b B : τ ι) :
+  π (f ∈ Pi (cons a b) (λ _, B)) → π (f = cons (Pair a (fapply f a)) (restrict f b)) ≔
+begin
+  assume f a b B hf;
+  refine equality_iffI f (cons (Pair a (fapply f a)) (restrict f b)) _;
+  assume z; apply ∧ᵢ
+  { assume hz;
+    refine ∃ₑ (Pi_memberD f (cons a b) (λ _, B) z hf hz) _; assume x hx;
+    refine ∨ₑ (∧ₑ₁ (cons_iff x a b) (∧ₑ₁ hx)) _ _
+    { assume hxa;
+      refine ∧ₑ₂ (cons_iff z (Pair a (fapply f a)) (restrict f b)) (∨ᵢ₁ _);
+      rewrite left hxa; refine ∧ₑ₂ hx }
+    { assume hxb;
+      refine consI2 z (Pair a (fapply f a)) (restrict f b) _;
+      rewrite (∧ₑ₂ hx);
+      refine restrictI x (fapply f x) f b _ hxb;
+      rewrite left (∧ₑ₂ hx); refine hz } }
+  { assume hz;
+    refine ∨ₑ (∧ₑ₁ (cons_iff z (Pair a (fapply f a)) (restrict f b)) hz) _ _
+    { assume hza; rewrite hza;
+      refine apply_Pair f (cons a b) (λ _, B) a hf (consI1 a b) }
+    { assume hzr; refine restrictD1 z f b hzr } }
+end;
+
 // ===========================================================================
-// lam_cong: A = B → Ball A (λ x, f x = g x) → Lambda(A,f) = Lambda(B,g)
+// lam_cong_Ball (port helper; Isabelle's lam_cong is above):
+//   A = B → Ball A (λ x, f x = g x) → Lambda(A,f) = Lambda(B,g)
 // ===========================================================================
 
 opaque symbol lam_cong_Ball (A B : τ ι) (f g : τ ι → τ ι) :
@@ -1444,7 +1635,8 @@ begin
 end;
 
 // ===========================================================================
-// apply_iff: function(f) → a ∈ domain(f) → (Pair(a,b) ∈ f ⇔ fapply(f,a) = b)
+// function_apply_iff (port helper; Isabelle's apply_iff is above):
+//   function(f) → a ∈ domain(f) → (Pair(a,b) ∈ f ⇔ fapply(f,a) = b)
 // ===========================================================================
 
 opaque symbol function_apply_iff (f a b : τ ι) :
@@ -1487,7 +1679,7 @@ begin
   refine ind_eq (eq_sym (snd_conv x z)) (λ w, w ∈ B) (SigmaD2 (Pair x z) A (λ _, B) hS)
 end;
 
-// Pi_type: weaken the codomain family pointwise (func.thy)
+// Pi_weaken_type: weaken the codomain family pointwise (func.thy)
 opaque symbol Pi_weaken_type (f A : τ ι) (B D : τ ι → τ ι) :
   π (f ∈ Pi A B) → (Π x : τ ι, π (x ∈ A) → π (B x ⊆ D x)) → π (f ∈ Pi A D) ≔
 begin
@@ -1515,4 +1707,587 @@ begin
   refine Pi_weaken_type f A (λ _, B) (λ _, D) hf _;
   assume x hx;
   refine hBD
+end;
+
+// ===========================================================================
+// Unions of Functions   (func.thy §7)
+// ===========================================================================
+
+// The Union of a set of COMPATIBLE functions is a function
+opaque symbol function_Union (S : τ ι) :
+  π (Ball S (λ x, function x)) →
+  π (Ball S (λ x, Ball S (λ y, x ⊆ y ∨ y ⊆ x))) →
+  π (function (Union S)) ≔
+begin
+  assume S hfun hcomp;
+  refine functionI (Union S) _;
+  assume x y y' h1 h2;
+  refine UnionE_h (Pair x y) S (y = y') h1 _; assume F hF1 hFS;
+  refine UnionE_h (Pair x y') S (y = y') h2 _; assume G hG1 hGS;
+  refine ∨ₑ (hcomp F hFS G hGS) _ _
+  { assume hFG; refine functionD G (hfun G hGS) x y y' (hFG (Pair x y) hF1) hG1 }
+  { assume hGF; refine functionD F (hfun F hFS) x y y' hF1 (hGF (Pair x y') hG1) }
+end;
+
+opaque symbol fun_Union (S : τ ι) :
+  π (Ball S (λ f, `∃ (C : τ ι), `∃ (D : τ ι), f ∈ Pi C (λ _, D))) →
+  π (Ball S (λ f, Ball S (λ y, f ⊆ y ∨ y ⊆ f))) →
+  π (Union S ∈ Pi (domain (Union S)) (λ _, range (Union S))) ≔
+begin
+  assume S hS hcomp;
+  refine function_imp_Pi (Union S) _ _
+  { refine function_Union S _ hcomp;
+    assume F hF;
+    refine ∃ₑ (hS F hF) _; assume C hC;
+    refine ∃ₑ hC _; assume D hD;
+    refine fun_is_function F C (λ _, D) hD }
+  { rewrite relation_def;
+    assume z hz;
+    refine UnionE_h z S (`∃ (x : τ ι), `∃ (y : τ ι), z = Pair x y) hz _;
+    assume F hzF hFS;
+    refine ∃ₑ (hS F hFS) _; assume C hC;
+    refine ∃ₑ hC _; assume D hD;
+    refine relationD_h F z (`∃ (x : τ ι), `∃ (y : τ ι), z = Pair x y)
+      (Pi_relation F C (λ _, D) hD) hzF _;
+    assume x y heq; refine ∃ᵢ x (∃ᵢ y heq) }
+end;
+
+opaque symbol gen_relation_Union (F : τ ι) :
+  (Π (f : τ ι), π (f ∈ F) → π (relation f)) → π (relation (Union F)) ≔
+begin
+  assume F h;
+  rewrite relation_def;
+  assume z hz;
+  refine UnionE_h z F (`∃ (x : τ ι), `∃ (y : τ ι), z = Pair x y) hz _;
+  assume f hzf hfF;
+  refine relationD_h f z (`∃ (x : τ ι), `∃ (y : τ ι), z = Pair x y) (h f hfF) hzf _;
+  assume x y heq; refine ∃ᵢ x (∃ᵢ y heq)
+end;
+
+// The Union of 2 disjoint functions is a function
+opaque symbol fun_disjoint_Un (f A B g C D : τ ι) :
+  π (f ∈ Pi A (λ _, B)) → π (g ∈ Pi C (λ _, D)) → π (Int A C = empty) →
+  π (Un f g ∈ Pi (Un A C) (λ _, Un B D)) ≔
+begin
+  assume f A B g C D hf hg hAC;
+  have hdisj : Π (x y y' : τ ι), π (Pair x y ∈ f) → π (Pair x y' ∈ g) → π ⊥
+    { assume x y y' h1 h2;
+      refine not_mem_empty x _;
+      rewrite left hAC;
+      refine IntI x A C (domain_type x y f A (λ _, B) h1 hf)
+        (domain_type x y' g C (λ _, D) h2 hg) };
+  refine ∧ₑ₂ (Pi_iff (Un f g) (Un A C) (λ _, Un B D)) (∧ᵢ _ (∧ᵢ _ _))
+  { refine functionI (Un f g) _;
+    assume x y y' h1 h2;
+    refine ∨ₑ (∧ₑ₁ (Un_iff (Pair x y) f g) h1) _ _
+    { assume h1f;
+      refine ∨ₑ (∧ₑ₁ (Un_iff (Pair x y') f g) h2) _ _
+      { assume h2f; refine apply_equality2 x y f y' A (λ _, B) h1f h2f hf }
+      { assume h2g; refine ⊥ₑ (hdisj x y y' h1f h2g) } }
+    { assume h1g;
+      refine ∨ₑ (∧ₑ₁ (Un_iff (Pair x y') f g) h2) _ _
+      { assume h2f; refine ⊥ₑ (hdisj x y' y h2f h1g) }
+      { assume h2g; refine apply_equality2 x y g y' C (λ _, D) h1g h2g hg } } }
+  { assume z hz;
+    refine ∨ₑ (∧ₑ₁ (Un_iff z f g) hz) _ _
+    { assume hzf;
+      refine SigmaE_h z A (λ _, B) (z ∈ Sigma (Un A C) (λ _, Un B D))
+        (fun_is_rel f A (λ _, B) hf z hzf) _;
+      assume x y hx hy heq; rewrite heq;
+      refine SigmaI x y (Un A C) (λ _, Un B D) (UnI1 x A C hx) (UnI1 y B D hy) }
+    { assume hzg;
+      refine SigmaE_h z C (λ _, D) (z ∈ Sigma (Un A C) (λ _, Un B D))
+        (fun_is_rel g C (λ _, D) hg z hzg) _;
+      assume x y hx hy heq; rewrite heq;
+      refine SigmaI x y (Un A C) (λ _, Un B D) (UnI2 x A C hx) (UnI2 y B D hy) } }
+  { assume x hx;
+    refine ∨ₑ (∧ₑ₁ (Un_iff x A C) hx) _ _
+    { assume hxA;
+      refine domainI x (fapply f x) (Un f g)
+        (UnI1 (Pair x (fapply f x)) f g (apply_Pair f A (λ _, B) x hf hxA)) }
+    { assume hxC;
+      refine domainI x (fapply g x) (Un f g)
+        (UnI2 (Pair x (fapply g x)) f g (apply_Pair g C (λ _, D) x hg hxC)) } }
+end;
+
+opaque symbol fun_disjoint_apply1 (a g f : τ ι) :
+  π (a ∉ domain g) → π (fapply (Un f g) a = fapply f a) ≔
+begin
+  assume a g f ha;
+  refine fapply_cong_h (Un f g) f a _ _
+  { assume y hy;
+    refine ∨ₑ (∧ₑ₁ (Un_iff (Pair a y) f g) hy) (λ h, h) _;
+    assume hg; refine ⊥ₑ (ha (domainI a y g hg)) }
+  { assume y hy; refine UnI1 (Pair a y) f g hy }
+end;
+
+opaque symbol fun_disjoint_apply2 (c f g : τ ι) :
+  π (c ∉ domain f) → π (fapply (Un f g) c = fapply g c) ≔
+begin
+  assume c f g hc;
+  refine fapply_cong_h (Un f g) g c _ _
+  { assume y hy;
+    refine ∨ₑ (∧ₑ₁ (Un_iff (Pair c y) f g) hy) _ (λ h, h);
+    assume hf; refine ⊥ₑ (hc (domainI c y f hf)) }
+  { assume y hy; refine UnI2 (Pair c y) f g hy }
+end;
+
+// ===========================================================================
+// Domain and Range of a Function or Relation   (func.thy §8; domain_of_fun
+// is above)
+// ===========================================================================
+
+opaque symbol apply_rangeI (f A : τ ι) (B : τ ι → τ ι) (a : τ ι) :
+  π (f ∈ Pi A B) → π (a ∈ A) → π (fapply f a ∈ range f) ≔
+begin
+  assume f A B a hf ha; refine rangeI a (fapply f a) f (apply_Pair f A B a hf ha)
+end;
+
+opaque symbol range_of_fun (f A : τ ι) (B : τ ι → τ ι) :
+  π (f ∈ Pi A B) → π (f ∈ Pi A (λ _, range f)) ≔
+begin
+  assume f A B hf;
+  refine Pi_type f A B (λ _, range f) hf _;
+  assume x hx; refine apply_rangeI f A B x hf hx
+end;
+
+// ===========================================================================
+// Extensions of Functions   (func.thy §9)
+// ===========================================================================
+
+opaque symbol fun_extend (f A B c b : τ ι) :
+  π (f ∈ Pi A (λ _, B)) → π (c ∉ A) →
+  π (cons (Pair c b) f ∈ Pi (cons c A) (λ _, cons b B)) ≔
+begin
+  assume f A B c b hf hc;
+  have hdisj : π (Int (singleton c) A = empty)
+    { refine equals0I (Int (singleton c) A) _;
+      assume x hx;
+      refine hc _;
+      rewrite left (∧ₑ₁ (singleton_iff x c) (IntD1 x (singleton c) A hx));
+      refine IntD2 x (singleton c) A hx };
+  have h : π (Un (singleton (Pair c b)) f ∈
+              Pi (Un (singleton c) A) (λ _, Un (singleton b) B))
+    { refine fun_disjoint_Un (singleton (Pair c b)) (singleton c) (singleton b) f A B
+        (singleton_fun c b) hf hdisj };
+  rewrite left (cons_eq_h (Pair c b) f);
+  rewrite left (cons_eq_h c A);
+  rewrite left (cons_eq_h b B);
+  refine h
+end;
+
+opaque symbol fun_extend3 (f A B c b : τ ι) :
+  π (f ∈ Pi A (λ _, B)) → π (c ∉ A) → π (b ∈ B) →
+  π (cons (Pair c b) f ∈ Pi (cons c A) (λ _, B)) ≔
+begin
+  assume f A B c b hf hc hb;
+  refine fun_weaken_type (cons (Pair c b) f) (cons c A) (cons b B) B
+    (fun_extend f A B c b hf hc) _;
+  assume x hx;
+  refine ∨ₑ (∧ₑ₁ (cons_iff x b B) hx) _ (λ h, h);
+  assume hxb; rewrite hxb; refine hb
+end;
+
+opaque symbol extend_apply (c f b a : τ ι) :
+  π (c ∉ domain f) → π (fapply (cons (Pair c b) f) a = If (a = c) b (fapply f a)) ≔
+begin
+  assume c f b a hc;
+  refine ∨ₑ (em (a = c)) _ _
+  { assume hac;
+    rewrite (If_P (a = c) b (fapply f a) hac);
+    rewrite hac;
+    have e : π (fapply (cons (Pair c b) f) c = fapply (singleton (Pair c b)) c)
+      { refine fapply_cong_h (cons (Pair c b) f) (singleton (Pair c b)) c _ _
+        { assume y hy;
+          refine ∨ₑ (∧ₑ₁ (cons_iff (Pair c y) (Pair c b) f) hy) _ _
+          { assume h; refine ∧ₑ₂ (singleton_iff (Pair c y) (Pair c b)) h }
+          { assume h; refine ⊥ₑ (hc (domainI c y f h)) } }
+        { assume y hy;
+          refine ∧ₑ₂ (cons_iff (Pair c y) (Pair c b) f)
+            (∨ᵢ₁ (∧ₑ₁ (singleton_iff (Pair c y) (Pair c b)) hy)) } };
+    rewrite e;
+    refine function_apply_equality c b (singleton (Pair c b)) (singletonI (Pair c b))
+      (fun_is_function (singleton (Pair c b)) (singleton c) (λ _, singleton b)
+        (singleton_fun c b)) }
+  { assume hac;
+    rewrite (If_not_P (a = c) b (fapply f a) hac);
+    refine fapply_cong_h (cons (Pair c b) f) f a _ _
+    { assume y hy;
+      refine ∨ₑ (∧ₑ₁ (cons_iff (Pair a y) (Pair c b) f) hy) _ (λ h, h);
+      assume h; refine ⊥ₑ (hac (Pair_inject1 a y c b h)) }
+    { assume y hy; refine consI2 (Pair a y) (Pair c b) f hy } }
+end;
+
+opaque symbol fun_extend_apply (f A B c b a : τ ι) :
+  π (f ∈ Pi A (λ _, B)) → π (c ∉ A) →
+  π (fapply (cons (Pair c b) f) a = If (a = c) b (fapply f a)) ≔
+begin
+  assume f A B c b a hf hc;
+  refine extend_apply c f b a _;
+  rewrite (domain_of_fun f A (λ _, B) hf); refine hc
+end;
+
+// lemmas singleton_apply = apply_equality [OF singletonI singleton_fun, simp]
+opaque symbol singleton_apply (a b : τ ι) : π (fapply (singleton (Pair a b)) a = b) ≔
+begin
+  assume a b;
+  refine apply_equality a b (singleton (Pair a b)) (singleton a) (λ _, singleton b)
+    (singletonI (Pair a b)) (singleton_fun a b)
+end;
+
+// For Finite.ML.  Inclusion of right into left is easy
+opaque symbol cons_fun_eq (c A B : τ ι) :
+  π (c ∉ A) →
+  π (Pi (cons c A) (λ _, B) =
+     Union (RepFun (Pi A (λ _, B))
+       (λ f, Union (RepFun B (λ b, singleton (cons (Pair c b) f)))))) ≔
+begin
+  assume c A B hc;
+  refine equality_iffI (Pi (cons c A) (λ _, B))
+    (Union (RepFun (Pi A (λ _, B))
+       (λ f, Union (RepFun B (λ b, singleton (cons (Pair c b) f)))))) _;
+  assume g; apply ∧ᵢ
+  { assume hg;
+    have hsub : π (A ⊆ cons c A) { assume x hx; refine consI2 x c A hx };
+    refine UN_I (restrict g A) g (Pi A (λ _, B))
+      (λ f, Union (RepFun B (λ b, singleton (cons (Pair c b) f))))
+      (restrict_type2 g (cons c A) (λ _, B) A hg hsub) _;
+    refine UN_I (fapply g c) g B (λ b, singleton (cons (Pair c b) (restrict g A)))
+      (apply_funtype g (cons c A) B c hg (consI1 c A)) _;
+    refine ∧ₑ₂ (singleton_iff g (cons (Pair c (fapply g c)) (restrict g A))) _;
+    refine fun_cons_restrict_eq g c A B hg }
+  { assume hg;
+    refine UN_E g (Pi A (λ _, B))
+      (λ f, Union (RepFun B (λ b, singleton (cons (Pair c b) f))))
+      (g ∈ Pi (cons c A) (λ _, B)) hg _;
+    assume f hf hg1;
+    refine UN_E g B (λ b, singleton (cons (Pair c b) f))
+      (g ∈ Pi (cons c A) (λ _, B)) hg1 _;
+    assume b hb hg2;
+    rewrite (∧ₑ₁ (singleton_iff g (cons (Pair c b) f)) hg2);
+    refine fun_extend3 f A B c b hf hc hb }
+end;
+
+opaque symbol succ_fun_eq (n B : τ ι) :
+  π (Pi (succ n) (λ _, B) =
+     Union (RepFun (Pi n (λ _, B))
+       (λ f, Union (RepFun B (λ b, singleton (cons (Pair n b) f)))))) ≔
+begin
+  assume n B;
+  rewrite (succ_def n);
+  refine cons_fun_eq n n B (mem_irrefl n)
+end;
+
+// ===========================================================================
+// Function Updates   (func.thy §10)
+// ===========================================================================
+
+// update(f,a,b) ≡ λx∈cons(a, domain(f)). if(x=a, b, f`x)     (f(a:=b))
+constant symbol update (f a b : τ ι) : τ ι;
+constant symbol update_def (f a b : τ ι) :
+  π (update f a b = Lambda (cons a (domain f)) (λ x, If (x = a) b (fapply f x)));
+
+opaque symbol update_apply (f x y z : τ ι) :
+  π (fapply (update f x y) z = If (z = x) y (fapply f z)) ≔
+begin
+  assume f x y z;
+  rewrite (update_def f x y);
+  refine ∨ₑ (em (z ∈ cons x (domain f))) _ _
+  { assume hz;
+    rewrite (beta (cons x (domain f)) (λ w, If (w = x) y (fapply f w)) z hz);
+    reflexivity }
+  { assume hz;
+    have h0 : π (fapply (Lambda (cons x (domain f)) (λ w, If (w = x) y (fapply f w))) z
+                 = empty)
+      { refine apply_0 z (Lambda (cons x (domain f)) (λ w, If (w = x) y (fapply f w))) _;
+        rewrite (domain_lam (cons x (domain f)) (λ w, If (w = x) y (fapply f w)));
+        refine hz };
+    rewrite h0;
+    have hzx : π (¬ (z = x)) { assume e; refine hz _; rewrite e; refine consI1 x (domain f) };
+    rewrite (If_not_P (z = x) y (fapply f z) hzx);
+    symmetry; refine apply_0 z f _;
+    assume hd; refine hz (consI2 z x (domain f) hd) }
+end;
+
+opaque symbol update_idem (f x y A : τ ι) (B : τ ι → τ ι) :
+  π (fapply f x = y) → π (f ∈ Pi A B) → π (x ∈ A) → π (update f x y = f) ≔
+begin
+  assume f x y A B hfx hf hx;
+  have hdom : π (cons x (domain f) = A)
+    { rewrite (domain_of_fun f A B hf); refine cons_absorb_h x A hx };
+  rewrite (update_def f x y);
+  refine eq_trans _ (eta f A B hf);
+  refine lam_cong (cons x (domain f)) A (λ w, If (w = x) y (fapply f w))
+    (λ w, fapply f w) hdom _;
+  assume w hw;
+  refine ∨ₑ (em (w = x)) _ _
+  { assume hwx;
+    refine eq_trans (If_P (w = x) y (fapply f w) hwx) _;
+    rewrite hwx; symmetry; refine hfx }
+  { assume hwx; refine If_not_P (w = x) y (fapply f w) hwx }
+end;
+
+opaque symbol domain_update (f x y : τ ι) :
+  π (domain (update f x y) = cons x (domain f)) ≔
+begin
+  assume f x y;
+  rewrite (update_def f x y);
+  refine domain_lam (cons x (domain f)) (λ w, If (w = x) y (fapply f w))
+end;
+
+opaque symbol update_type (f A : τ ι) (B : τ ι → τ ι) (x y : τ ι) :
+  π (f ∈ Pi A B) → π (x ∈ A) → π (y ∈ B x) → π (update f x y ∈ Pi A B) ≔
+begin
+  assume f A B x y hf hx hy;
+  have hdom : π (cons x (domain f) = A)
+    { rewrite (domain_of_fun f A B hf); refine cons_absorb_h x A hx };
+  rewrite (update_def f x y);
+  rewrite hdom;
+  refine lam_type A (λ w, If (w = x) y (fapply f w)) B _;
+  assume w hw;
+  refine ∨ₑ (em (w = x)) _ _
+  { assume hwx;
+    refine ind_eq (If_P (w = x) y (fapply f w) hwx) (λ t, t ∈ B w)
+      (ind_eq hwx (λ t, y ∈ B t) hy) }
+  { assume hwx;
+    refine ind_eq (If_not_P (w = x) y (fapply f w) hwx) (λ t, t ∈ B w)
+      (apply_type f A B w hf hw) }
+end;
+
+// ===========================================================================
+// Monotonicity Theorems   (func.thy §11)
+// ===========================================================================
+
+// Replacement in its Various Forms
+
+// Not easy to express monotonicity in P, since any "bigger" predicate
+// would have to be single-valued
+opaque symbol Replace_mono (A B : τ ι) (P : τ ι → τ ι → Prop) :
+  π (A ⊆ B) → π (Replace A P ⊆ Replace B P) ≔
+begin
+  assume A B P hAB b hb;
+  refine ReplaceE b A P (b ∈ Replace B P) hb _;
+  assume x hx hP hu;
+  refine ReplaceI x b B P hP (hAB x hx) _;
+  assume y hy; refine hu y hy
+end;
+
+opaque symbol RepFun_mono (A B : τ ι) (f : τ ι → τ ι) :
+  π (A ⊆ B) → π (RepFun A f ⊆ RepFun B f) ≔
+begin
+  assume A B f hAB y hy;
+  refine RepFunE y A f (y ∈ RepFun B f) hy _;
+  assume x hx hyx; refine RepFun_eqI y x B f hyx (hAB x hx)
+end;
+
+opaque symbol Union_mono (A B : τ ι) : π (A ⊆ B) → π (Union A ⊆ Union B) ≔
+begin
+  assume A B hAB x hx;
+  refine UnionE_h x A (x ∈ Union B) hx _;
+  assume C hxC hCA; refine UnionI x C B hxC (hAB C hCA)
+end;
+
+opaque symbol UN_mono (A C : τ ι) (B D : τ ι → τ ι) :
+  π (A ⊆ C) → (Π (x : τ ι), π (x ∈ A) → π (B x ⊆ D x)) →
+  π (Union (RepFun A B) ⊆ Union (RepFun C D)) ≔
+begin
+  assume A C B D hAC hBD y hy;
+  refine UN_E y A B (y ∈ Union (RepFun C D)) hy _;
+  assume x hx hyx; refine UN_I x y C D (hAC x hx) (hBD x hx y hyx)
+end;
+
+// Intersection is ANTI-monotonic.  There are TWO premises!
+opaque symbol Inter_anti_mono (A B : τ ι) :
+  π (A ⊆ B) → π (A ≠ empty) → π (Inter B ⊆ Inter A) ≔
+begin
+  assume A B hAB hA x hx;
+  refine InterI x A _ hA;
+  assume y hy; refine InterD x y B hx (hAB y hy)
+end;
+
+opaque symbol cons_mono (C D a : τ ι) : π (C ⊆ D) → π (cons a C ⊆ cons a D) ≔
+begin
+  assume C D a hCD x hx;
+  refine ∨ₑ (∧ₑ₁ (cons_iff x a C) hx) _ _
+  { assume e; rewrite e; refine consI1 a D }
+  { assume h; refine consI2 x a D (hCD x h) }
+end;
+
+opaque symbol Un_mono (A C B D : τ ι) :
+  π (A ⊆ C) → π (B ⊆ D) → π (Un A B ⊆ Un C D) ≔
+begin
+  assume A C B D hAC hBD x hx;
+  refine ∨ₑ (∧ₑ₁ (Un_iff x A B) hx) _ _
+  { assume h; refine UnI1 x C D (hAC x h) }
+  { assume h; refine UnI2 x C D (hBD x h) }
+end;
+
+opaque symbol Int_mono (A C B D : τ ι) :
+  π (A ⊆ C) → π (B ⊆ D) → π (Int A B ⊆ Int C D) ≔
+begin
+  assume A C B D hAC hBD x hx;
+  refine IntI x C D (hAC x (IntD1 x A B hx)) (hBD x (IntD2 x A B hx))
+end;
+
+// Standard Products, Sums and Function Spaces
+
+opaque symbol Sigma_mono (A C : τ ι) (B D : τ ι → τ ι) :
+  π (A ⊆ C) → (Π (x : τ ι), π (x ∈ A ⇒ B x ⊆ D x)) →
+  π (Sigma A B ⊆ Sigma C D) ≔
+begin
+  assume A C B D hAC hBD z hz;
+  refine SigmaE_h z A B (z ∈ Sigma C D) hz _;
+  assume x y hx hy heq; rewrite heq;
+  refine SigmaI x y C D (hAC x hx) (hBD x hx y hy)
+end;
+
+opaque symbol sum_mono (A C B D : τ ι) :
+  π (A ⊆ C) → π (B ⊆ D) → π (sum A B ⊆ sum C D) ≔
+begin
+  assume A C B D hAC hBD u hu;
+  refine sumE u A B (u ∈ sum C D) hu _ _
+  { assume x hx e; rewrite e; refine InlI x C D (hAC x hx) }
+  { assume y hy e; rewrite e; refine InrI y C D (hBD y hy) }
+end;
+
+// Note that B->A and C->A are typically disjoint!
+opaque symbol Pi_mono (B C A : τ ι) :
+  π (B ⊆ C) → π (Pi A (λ _, B) ⊆ Pi A (λ _, C)) ≔
+begin
+  assume B C A hBC f hf; refine fun_weaken_type f A B C hf hBC
+end;
+
+opaque symbol lam_mono (A B : τ ι) (c : τ ι → τ ι) :
+  π (A ⊆ B) → π (Lambda A c ⊆ Lambda B c) ≔
+begin
+  assume A B c hAB p hp;
+  refine lamE p A c (p ∈ Lambda B c) hp _;
+  assume x hx e; rewrite e; refine lamI x B c (hAB x hx)
+end;
+
+// Converse, Domain, Range, Field
+
+opaque symbol converse_mono (r s : τ ι) : π (r ⊆ s) → π (converse r ⊆ converse s) ≔
+begin
+  assume r s hrs z hz;
+  refine converseE_h z r (z ∈ converse s) hz _;
+  assume x y e hxy; rewrite e; refine converseI x y s (hrs (Pair x y) hxy)
+end;
+
+opaque symbol domain_mono (r s : τ ι) : π (r ⊆ s) → π (domain r ⊆ domain s) ≔
+begin
+  assume r s hrs x hx;
+  refine domainE_h x r (x ∈ domain s) hx _;
+  assume y hy; refine domainI x y s (hrs (Pair x y) hy)
+end;
+
+// lemmas domain_rel_subset = subset_trans [OF domain_mono domain_subset]
+opaque symbol domain_rel_subset (r A : τ ι) (B : τ ι → τ ι) :
+  π (r ⊆ Sigma A B) → π (domain r ⊆ A) ≔
+begin
+  assume r A B hr x hx;
+  refine domainE_h x r (x ∈ A) hx _;
+  assume y hy; refine SigmaD1_h x y A B (hr (Pair x y) hy)
+end;
+
+opaque symbol range_mono (r s : τ ι) : π (r ⊆ s) → π (range r ⊆ range s) ≔
+begin
+  assume r s hrs y hy;
+  refine rangeE_h y r (y ∈ range s) hy _;
+  assume x hx; refine rangeI x y s (hrs (Pair x y) hx)
+end;
+
+// lemmas range_rel_subset = subset_trans [OF range_mono range_subset]
+opaque symbol range_rel_subset (r A B : τ ι) :
+  π (r ⊆ Sigma A (λ _, B)) → π (range r ⊆ B) ≔
+begin
+  assume r A B hr y hy;
+  refine rangeE_h y r (y ∈ B) hy _;
+  assume x hx; refine SigmaD2_h x y A (λ _, B) (hr (Pair x y) hx)
+end;
+
+opaque symbol field_mono (r s : τ ι) : π (r ⊆ s) → π (field r ⊆ field s) ≔
+begin
+  assume r s hrs;
+  rewrite (field_def r); rewrite (field_def s);
+  refine Un_mono (domain r) (domain s) (range r) (range s)
+    (domain_mono r s hrs) (range_mono r s hrs)
+end;
+
+// Images
+
+opaque symbol image_pair_mono (r s A B : τ ι) :
+  (Π (x y : τ ι), π (Pair x y ∈ r) → π (Pair x y ∈ s)) → π (A ⊆ B) →
+  π (Image r A ⊆ Image s B) ≔
+begin
+  assume r s A B hrs hAB y hy;
+  refine imageE y r A (y ∈ Image s B) hy _;
+  assume x hxy hx; refine imageI x y s B (hrs x y hxy) (hAB x hx)
+end;
+
+opaque symbol vimage_pair_mono (r s A B : τ ι) :
+  (Π (x y : τ ι), π (Pair x y ∈ r) → π (Pair x y ∈ s)) → π (A ⊆ B) →
+  π (vimage r A ⊆ vimage s B) ≔
+begin
+  assume r s A B hrs hAB x hx;
+  refine vimageE x r A (x ∈ vimage s B) hx _;
+  assume y hxy hy; refine vimageI x y s B (hrs x y hxy) (hAB y hy)
+end;
+
+opaque symbol image_mono (r s A B : τ ι) :
+  π (r ⊆ s) → π (A ⊆ B) → π (Image r A ⊆ Image s B) ≔
+begin
+  assume r s A B hrs hAB;
+  refine image_pair_mono r s A B _ hAB;
+  assume x y h; refine hrs (Pair x y) h
+end;
+
+opaque symbol vimage_mono (r s A B : τ ι) :
+  π (r ⊆ s) → π (A ⊆ B) → π (vimage r A ⊆ vimage s B) ≔
+begin
+  assume r s A B hrs hAB;
+  refine vimage_pair_mono r s A B _ hAB;
+  assume x y h; refine hrs (Pair x y) h
+end;
+
+opaque symbol Collect_mono (A B : τ ι) (P Q : τ ι → Prop) :
+  π (A ⊆ B) → (Π (x : τ ι), π (x ∈ A) → π (P x ⇒ Q x)) →
+  π (Collect A P ⊆ Collect B Q) ≔
+begin
+  assume A B P Q hAB hPQ x hx;
+  refine CollectE x A P (x ∈ Collect B Q) hx _;
+  assume hxA hPx; refine CollectI x B Q (hAB x hxA) (hPQ x hxA hPx)
+end;
+
+// Useful with simp; contributed by Clemens Ballarin.
+
+opaque symbol bex_image_simp (f X : τ ι) (Y : τ ι → τ ι) (A : τ ι) (P : τ ι → Prop) :
+  π (f ∈ Pi X Y) → π (A ⊆ X) →
+  π (Bex (Image f A) P ⇔ Bex A (λ x, P (fapply f x))) ≔
+begin
+  assume f X Y A P hf hA;
+  apply ∧ᵢ
+  { assume h; refine ∃ₑ h _; assume y hy;
+    refine imageE y f A (Bex A (λ x, P (fapply f x))) (∧ₑ₁ hy) _;
+    assume x hxy hx;
+    refine ∃ᵢ x (∧ᵢ hx _);
+    rewrite (apply_equality x y f X Y hxy hf); refine ∧ₑ₂ hy }
+  { assume h; refine ∃ₑ h _; assume x hx;
+    refine ∃ᵢ (fapply f x) (∧ᵢ _ (∧ₑ₂ hx));
+    refine imageI x (fapply f x) f A (apply_Pair f X Y x hf (hA x (∧ₑ₁ hx))) (∧ₑ₁ hx) }
+end;
+
+opaque symbol ball_image_simp (f X : τ ι) (Y : τ ι → τ ι) (A : τ ι) (P : τ ι → Prop) :
+  π (f ∈ Pi X Y) → π (A ⊆ X) →
+  π (Ball (Image f A) P ⇔ Ball A (λ x, P (fapply f x))) ≔
+begin
+  assume f X Y A P hf hA;
+  apply ∧ᵢ
+  { assume h x hx;
+    refine h (fapply f x)
+      (imageI x (fapply f x) f A (apply_Pair f X Y x hf (hA x hx)) hx) }
+  { assume h y hy;
+    refine imageE y f A (P y) hy _;
+    assume x hxy hx;
+    rewrite left (apply_equality x y f X Y hxy hf); refine h x hx }
 end;
