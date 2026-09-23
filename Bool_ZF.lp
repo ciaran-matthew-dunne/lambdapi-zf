@@ -46,17 +46,20 @@ constant symbol cond (b c d : τ ι) : τ ι;
 constant symbol cond_def (b c d : τ ι) : π (cond b c d = If (b = one) c d);
 
 // not(b) ≡ cond(b,0,1)
-symbol not (b : τ ι) : τ ι ≔ cond b empty one;
+constant symbol not (b : τ ι) : τ ι;
+constant symbol not_def (b : τ ι) : π (not b = cond b empty one);
 
 // a and b ≡ cond(a,b,0)
-symbol and (a b : τ ι) : τ ι ≔ cond a b empty;
+constant symbol and (a b : τ ι) : τ ι;
+constant symbol and_def (a b : τ ι) : π (and a b = cond a b empty);
 
 // a or b ≡ cond(a,1,b)
 constant symbol or (a b : τ ι) : τ ι;
 constant symbol or_def (a b : τ ι) : π (or a b = cond a one b);
 
 // a xor b ≡ cond(a,not(b),b)
-symbol xor (a b : τ ι) : τ ι ≔ cond a (not b) b;
+constant symbol xor (a b : τ ι) : τ ι;
+constant symbol xor_def (a b : τ ι) : π (xor a b = cond a (not b) b);
 
 // ---------------------------------------------------------------------------
 // Membership in bool
@@ -207,27 +210,27 @@ end;
 // not(1) = 0     (not_def [THEN def_cond_1])
 opaque symbol not_1 : π (not one = empty) ≔
 begin
-  refine def_cond_1 not empty one (λ b, eq_refl (not b))
+  refine def_cond_1 not empty one (λ b, not_def b)
 end;
 
 // not(0) = 1     (not_def [THEN def_cond_0])
 opaque symbol not_0 : π (not empty = one) ≔
 begin
-  refine def_cond_0 not empty one (λ b, eq_refl (not b))
+  refine def_cond_0 not empty one (λ b, not_def b)
 end;
 
 // 1 and b = b    (and_def [THEN def_cond_1])
 opaque symbol and_1 (b : τ ι) : π (and one b = b) ≔
 begin
   assume b;
-  refine def_cond_1 (λ a, and a b) b empty (λ a, eq_refl (and a b))
+  refine def_cond_1 (λ a, and a b) b empty (λ a, and_def a b)
 end;
 
 // 0 and b = 0    (and_def [THEN def_cond_0])
 opaque symbol and_0 (b : τ ι) : π (and empty b = empty) ≔
 begin
   assume b;
-  refine def_cond_0 (λ a, and a b) b empty (λ a, eq_refl (and a b))
+  refine def_cond_0 (λ a, and a b) b empty (λ a, and_def a b)
 end;
 
 // 1 or b = 1     (or_def [THEN def_cond_1])
@@ -248,20 +251,21 @@ end;
 opaque symbol xor_1 (b : τ ι) : π (xor one b = not b) ≔
 begin
   assume b;
-  refine def_cond_1 (λ a, xor a b) (not b) b (λ a, eq_refl (xor a b))
+  refine def_cond_1 (λ a, xor a b) (not b) b (λ a, xor_def a b)
 end;
 
 // 0 xor b = b        (xor_def [THEN def_cond_0])
 opaque symbol xor_0 (b : τ ι) : π (xor empty b = b) ≔
 begin
   assume b;
-  refine def_cond_0 (λ a, xor a b) (not b) b (λ a, eq_refl (xor a b))
+  refine def_cond_0 (λ a, xor a b) (not b) b (λ a, xor_def a b)
 end;
 
 // a ∈ bool ⟹ not(a) ∈ bool
 opaque symbol not_type (a : τ ι) : π (a ∈ bool) → π (not a ∈ bool) ≔
 begin
   assume a ha;
+  rewrite not_def;
   refine cond_simple_type a empty one bool ha bool_0I bool_1I
 end;
 
@@ -270,6 +274,7 @@ opaque symbol and_type (a b : τ ι) :
   π (a ∈ bool) → π (b ∈ bool) → π (and a b ∈ bool) ≔
 begin
   assume a b ha hb;
+  rewrite and_def;
   refine cond_simple_type a b empty bool ha hb bool_0I
 end;
 
@@ -287,6 +292,7 @@ opaque symbol xor_type (a b : τ ι) :
   π (a ∈ bool) → π (b ∈ bool) → π (xor a b ∈ bool) ≔
 begin
   assume a b ha hb;
+  rewrite xor_def;
   refine cond_simple_type a (not b) b bool ha (not_type b hb) hb
 end;
 
