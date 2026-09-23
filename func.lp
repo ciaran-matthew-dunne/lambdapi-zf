@@ -1,20 +1,10 @@
-// func: ZF functions as sets of ordered pairs
+// func: functions, function application, λ-abstraction, restriction, images
 //
-// Isabelle source: func.thy (subset)
-// Defines: function, fapply, Lambda, Pi, restrict, Image
-// Proves: beta, lam_type, fapply_type, fun_extension, eta
+// Isabelle source: func.thy. function, fapply (Isabelle's `apply`), Lambda,
+// Pi, restrict, Image and vimage are defined in ZF_Base.lp exactly as in
+// Isabelle's ZF_Base.thy.
 
-require open ZF.ZF_Base ZF.upair ZF.pair;
-
-// ===========================================================================
-// Function predicate
-// ===========================================================================
-
-// function(f) ≡ ∀x y y'. Pair(x,y) ∈ f → Pair(x,y') ∈ f → y = y'
-constant symbol function (f : τ ι) : Prop;
-constant symbol function_def (f : τ ι) :
-  π (function f = (`∀ (x : τ ι), `∀ (y : τ ι), `∀ (yp : τ ι),
-    Pair x y ∈ f ⇒ Pair x yp ∈ f ⇒ y = yp));
+require open ZF.ZF_Base ZF.upair ZF.pair ZF.equalities ZF.Sum;
 
 // functionD: unfold a function-hypothesis to its ∀-form (via function_def).
 opaque symbol functionD (f : τ ι) :
@@ -22,56 +12,12 @@ opaque symbol functionD (f : τ ι) :
   π (`∀ (x : τ ι), `∀ (y : τ ι), `∀ (yp : τ ι),
      Pair x y ∈ f ⇒ Pair x yp ∈ f ⇒ y = yp) ≔
 begin
-  assume f h;
-  refine ind_eq (eq_sym (function_def f)) (λ p, p) h
+  assume f h x y yp h1 h2;
+  have hf : π (`∀ (x : τ ι), `∀ (y : τ ι),
+       Pair x y ∈ f ⇒ (`∀ (y' : τ ι), Pair x y' ∈ f ⇒ y = y'))
+    { refine ind_eq (eq_sym (function_def f)) (λ p, p) h };
+  refine hf x y h1 yp h2
 end;
-
-// ===========================================================================
-// Function application — fapply(f, a) = The(λ y. Pair(a,y) ∈ f)
-// ===========================================================================
-
-constant symbol fapply (f a : τ ι) : τ ι;
-constant symbol fapply_def (f a : τ ι) :
-  π (fapply f a = The (λ y, Pair a y ∈ f));
-
-// ===========================================================================
-// Lambda — Lambda(A, b) = {Pair(x, b(x)) | x ∈ A}
-// ===========================================================================
-
-constant symbol Lambda (A : τ ι) (b : τ ι → τ ι) : τ ι;
-constant symbol Lambda_def (A : τ ι) (b : τ ι → τ ι) :
-  π (Lambda A b = RepFun A (λ x, Pair x (b x)));
-
-// ===========================================================================
-// Pi — dependent function space
-// Pi(A, B) = {f ∈ Pow(Sigma(A, ⋃B)) | A ⊆ domain(f)}
-// Actually: Pi(A, B) = {f ∈ Pow(Sigma(A,B)). A ⊆ domain(f)}
-// where B : τ ι → τ ι
-// ===========================================================================
-
-constant symbol Pi (A : τ ι) (B : τ ι → τ ι) : τ ι;
-constant symbol Pi_def (A : τ ι) (B : τ ι → τ ι) :
-  π (Pi A B = Collect (Pow (Sigma A B)) (λ f, A ⊆ domain f ∧ function f));
-
-// ===========================================================================
-// Restrict — restrict(f, A) = {p ∈ f | ∃x∈A. ∃y. p = Pair(x,y)}
-// ===========================================================================
-
-constant symbol restrict (f A : τ ι) : τ ι;
-constant symbol restrict_def (f A : τ ι) :
-  π (restrict f A = Collect f (λ p, Bex A (λ x, `∃ (y : τ ι), p = Pair x y)));
-
-// ===========================================================================
-// Image — Image(f, C) = {fapply(f,x) | x ∈ C ∩ domain(f)}
-// CAVEAT: this is the FUNCTION image. It agrees with Isabelle's relational
-// image f``C whenever `function f` holds, but diverges on non-functions
-// (fapply collapses multi-valued points). Statements about arbitrary
-// relations must use ZF.pair's rel_image_sing (Isabelle's r``{a}) instead.
-// ===========================================================================
-
-constant symbol Image (f C : τ ι) : τ ι;
-constant symbol Image_def (f C : τ ι) :
-  π (Image f C = RepFun (Int C (domain f)) (λ x, fapply f x));
 
 // ===========================================================================
 // Key Theorems
@@ -95,7 +41,7 @@ opaque symbol Lambda_function (A : τ ι) (b : τ ι → τ ι) :
 begin
   assume A b;
   rewrite function_def;
-  assume x y yp h1 h2;
+  assume x y h1 yp h2;
   // h1 : Pair(x,y) ∈ Lambda(A,b) — unfold to RepFun form via Lambda_def
   // h2 : Pair(x,yp) ∈ Lambda(A,b)
   have h1' : π (Pair x y ∈ RepFun A (λ z, Pair z (b z)))
@@ -125,6 +71,44 @@ begin
   rewrite hz12; reflexivity
 end;
 
+// function_apply_equality: ⟨a,b⟩ ∈ f → function(f) → f`a = b.
+// With Isabelle's f`a ≡ ⋃(f``{a}): f``{a} = {b} by functionality, ⋃{b} = b.
+opaque symbol function_apply_equality (a b f : τ ι) :
+  π (Pair a b ∈ f) → π (function f) → π (fapply f a = b) ≔
+begin
+  assume a b f hmem hfunc;
+  rewrite fapply_def;
+  have himg : π (Image f (singleton a) = singleton b)
+    { refine equality_iffI (Image f (singleton a)) (singleton b) _;
+      assume y;
+      apply ∧ᵢ
+      { assume hy;
+        refine ∧ₑ₂ (singleton_iff y b) _;
+        refine functionD f hfunc a y b (∧ₑ₁ (image_singleton_iff y a f) hy) hmem }
+      { assume hy;
+        refine ∧ₑ₂ (image_singleton_iff y a f) _;
+        rewrite (∧ₑ₁ (singleton_iff y b) hy); refine hmem } };
+  rewrite himg;
+  refine equality_iffI (Union (singleton b)) b _;
+  assume x;
+  apply ∧ᵢ
+  { assume hx;
+    refine ∃ₑ (UnionE x (singleton b) hx) _; assume B hB;
+    rewrite left (∧ₑ₁ (singleton_iff B b) (∧ₑ₁ hB)); refine ∧ₑ₂ hB }
+  { assume hx; refine UnionI x b (singleton b) hx (singletonI b) }
+end;
+
+opaque symbol apply_0 (a f : τ ι) :
+  π (a ∉ domain f) → π (fapply f a = empty) ≔
+begin
+  assume a f hna;
+  rewrite fapply_def;
+  refine equals0I (Union (Image f (singleton a))) _;
+  assume x hx;
+  refine ∃ₑ (UnionE x (Image f (singleton a)) hx) _; assume B hB;
+  refine hna (domainI a B f (∧ₑ₁ (image_singleton_iff B a f) (∧ₑ₁ hB)))
+end;
+
 // ---------------------------------------------------------------------------
 // Beta: a ∈ A → fapply(Lambda(A,b), a) = b(a)
 // ---------------------------------------------------------------------------
@@ -133,14 +117,8 @@ opaque symbol beta (A : τ ι) (b : τ ι → τ ι) (a : τ ι) :
   π (a ∈ A) → π (fapply (Lambda A b) a = b a) ≔
 begin
   assume A b a ha;
-  // fapply(Lambda(A,b), a) = The(λ y. Pair(a,y) ∈ Lambda(A,b)); the
-  // description is unique because Lambda is functional, so the_equality
-  // applies with witness b(a).
-  have hmem : π (Pair a (b a) ∈ Lambda A b) { refine LambdaI a A b ha };
-  rewrite fapply_def;
-  refine the_equality (λ y, Pair a y ∈ Lambda A b) (b a) hmem _;
-  assume y hy;
-  refine functionD (Lambda A b) (Lambda_function A b) a y (b a) hy hmem
+  refine function_apply_equality a (b a) (Lambda A b) (LambdaI a A b ha)
+    (Lambda_function A b)
 end;
 
 // ---------------------------------------------------------------------------
@@ -261,13 +239,39 @@ begin
   refine ∃ᵢ x (∃ᵢ y hpeq)
 end;
 
-// Image_iff: z ∈ Image(f,C) ⟷ ∃x ∈ C ∩ domain(f). z = f`x  (function image)
-opaque symbol Image_iff (z f C : τ ι) :
+// Image_fun_iff: for a FUNCTION f, z ∈ f``C ⟷ ∃x ∈ C ∩ domain(f). z = f`x
+// (port helper; Isabelle's relational image_iff lives in equalities.lp).
+opaque symbol Image_fun_iff (z f C : τ ι) :
+  π (function f) →
   π ((z ∈ Image f C) ⇔ Bex (Int C (domain f)) (λ x, z = fapply f x)) ≔
 begin
-  assume z f C;
-  rewrite Image_def;
-  refine RepFun_iff z (Int C (domain f)) (λ x, fapply f x)
+  assume z f C hf;
+  apply ∧ᵢ
+  { assume hz;
+    refine imageE z f C (Bex (Int C (domain f)) (λ x, z = fapply f x)) hz _;
+    assume x hxz hxC;
+    refine ∃ᵢ x (∧ᵢ (IntI x C (domain f) hxC (domainI x z f hxz)) _);
+    symmetry; refine function_apply_equality x z f hxz hf }
+  { assume h;
+    refine ∃ₑ h _; assume x hx;
+    have hxd : π (x ∈ domain f) { refine IntD2 x C (domain f) (∧ₑ₁ hx) };
+    refine ∃ₑ (domainE x f hxd) _; assume y hy;
+    refine imageI x z f C _ (IntD1 x C (domain f) (∧ₑ₁ hx));
+    rewrite (∧ₑ₂ hx); rewrite (function_apply_equality x y f hy hf); refine hy }
+end;
+
+// Image_fun_eq: for a FUNCTION f, f``C = {f`x. x ∈ C ∩ domain(f)} (port helper)
+opaque symbol Image_fun_eq (f C : τ ι) :
+  π (function f) → π (Image f C = RepFun (Int C (domain f)) (λ x, fapply f x)) ≔
+begin
+  assume f C hf;
+  refine equality_iffI (Image f C) (RepFun (Int C (domain f)) (λ x, fapply f x)) _;
+  assume z;
+  apply ∧ᵢ
+  { assume hz; refine ∧ₑ₂ (RepFun_iff z (Int C (domain f)) (λ x, fapply f x))
+      (∧ₑ₁ (Image_fun_iff z f C hf) hz) }
+  { assume hz; refine ∧ₑ₂ (Image_fun_iff z f C hf)
+      (∧ₑ₁ (RepFun_iff z (Int C (domain f)) (λ x, fapply f x)) hz) }
 end;
 
 // Pi_iff (Isabelle func.thy): membership in Pi unpacked to its three parts.
@@ -298,15 +302,10 @@ opaque symbol apply_Pair (f a : τ ι) :
   π (function f) → π (a ∈ domain f) → π (Pair a (fapply f a) ∈ f) ≔
 begin
   assume f a hfunc hdom;
-  // a ∈ domain(f) → ∃y. Pair(a,y) ∈ f; function(f) makes that y unique,
-  // so theI yields Pair(a, The(λy. Pair(a,y) ∈ f)) ∈ f.
-  rewrite fapply_def;
-  have hex : π (`∃ (y : τ ι), Pair a y ∈ f) { refine domainE a f hdom };
-  refine ∃ₑ hex _;
+  refine ∃ₑ (domainE a f hdom) _;
   assume y hy;
-  have huniq : π (`∀ (z : τ ι), Pair a z ∈ f ⇒ z = y)
-    { assume z hz; refine functionD f hfunc a z y hz hy };
-  refine theI (λ y, Pair a y ∈ f) (∃ᵢ y (∧ᵢ hy huniq))
+  rewrite (function_apply_equality a y f hy hfunc);
+  refine hy
 end;
 
 // Helper: f ∈ Pi(A,B) → a ∈ A → Pair(a, fapply(f,a)) ∈ f
@@ -364,19 +363,6 @@ end;
 // ---------------------------------------------------------------------------
 // fun_extension: f ∈ Pi(A,B) → g ∈ Pi(A,B) → Ball A (λ x, fapply(f,x) = fapply(g,x)) → f = g
 // ---------------------------------------------------------------------------
-
-// Helper: Pair(a,b) ∈ f → function(f) → fapply(f,a) = b
-opaque symbol function_apply_equality (a b f : τ ι) :
-  π (Pair a b ∈ f) → π (function f) → π (fapply f a = b) ≔
-begin
-  assume a b f hmem hfunc;
-  // fapply(f,a) = The(λ y. Pair(a,y) ∈ f); b is the unique such y because
-  // f is a function, so the_equality closes the goal directly.
-  rewrite fapply_def;
-  refine the_equality (λ y, Pair a y ∈ f) b hmem _;
-  assume z hz;
-  refine functionD f hfunc a z b hz hmem
-end;
 
 // Helper: f ∈ Pi(A,B) → domain(f) = A
 opaque symbol domain_of_fun (f A : τ ι) (B : τ ι → τ ι) :
@@ -545,7 +531,7 @@ opaque symbol function_restrictI (f A : τ ι) :
 begin
   assume f A hfunc;
   rewrite function_def;
-  assume x y yp h1 h2;
+  assume x y h1 yp h2;
   have h1f : π (Pair x y ∈ f) { refine restrictD1 (Pair x y) f A h1 };
   have h2f : π (Pair x yp ∈ f) { refine restrictD1 (Pair x yp) f A h2 };
   refine functionD f hfunc x y yp h1f h2f
@@ -712,30 +698,22 @@ opaque symbol Image_mono (f C D : τ ι) :
   π (C ⊆ D) → π (Image f C ⊆ Image f D) ≔
 begin
   assume f C D hCD z hz;
-  have hbex : π (Bex (Int C (domain f)) (λ x, z = fapply f x))
-    { refine ∧ₑ₁ (Image_iff z f C) hz };
-  refine ∃ₑ hbex _;
-  assume x hx;
-  refine ∧ₑ₂ (Image_iff z f D) _;
-  refine ∃ᵢ x (∧ᵢ (IntI x D (domain f)
-    (hCD x (IntD1 x C (domain f) (∧ₑ₁ hx)))
-    (IntD2 x C (domain f) (∧ₑ₁ hx))) (∧ₑ₂ hx))
+  refine imageE z f C (z ∈ Image f D) hz _;
+  assume x hxz hxC;
+  refine imageI x z f D hxz (hCD x hxC)
 end;
 
 // Image_fun_subset: f ∈ A→B → f``C ⊆ B   (the image of anything lands in the
-// codomain; C need not be inside A since Image cuts at domain f = A)
+// codomain)
 opaque symbol Image_fun_subset (f A B C : τ ι) :
   π (f ∈ Pi A (λ _, B)) → π (Image f C ⊆ B) ≔
 begin
   assume f A B C hf z hz;
-  have hdom : π (domain f = A) { refine domain_of_fun f A (λ _, B) hf };
-  have hbex : π (Bex (Int C (domain f)) (λ x, z = fapply f x))
-    { refine ∧ₑ₁ (Image_iff z f C) hz };
-  refine ∃ₑ hbex _;
-  assume x hx;
-  have hxdom : π (x ∈ domain f) { refine IntD2 x C (domain f) (∧ₑ₁ hx) };
-  have hxA : π (x ∈ A) { refine ind_eq (eq_sym hdom) (λ w, x ∈ w) hxdom };
-  refine ind_eq (∧ₑ₂ hx) (λ w, w ∈ B) (fapply_type f x A (λ _, B) hf hxA)
+  refine imageE z f C (z ∈ B) hz _;
+  assume x hxz hxC;
+  have hS : π (Pair x z ∈ Sigma A (λ _, B))
+    { refine Pi_subset_Sigma f A (λ _, B) hf (Pair x z) hxz };
+  refine ind_eq (eq_sym (snd_conv x z)) (λ w, w ∈ B) (SigmaD2 (Pair x z) A (λ _, B) hS)
 end;
 
 // Pi_type: weaken the codomain family pointwise (func.thy)

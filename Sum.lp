@@ -496,7 +496,7 @@ opaque symbol Part_Inl (A B : τ ι) :
   π (Part (sum A B) Inl = RepFun A Inl) ≔
 begin
   assume A B;
-  refine extension (Part (sum A B) Inl) (RepFun A Inl) _;
+  refine equality_iffI (Part (sum A B) Inl) (RepFun A Inl) _;
   assume x;
   apply ∧ᵢ
   { assume hx;
@@ -529,7 +529,7 @@ opaque symbol Part_Inr (A B : τ ι) :
   π (Part (sum A B) Inr = RepFun B Inr) ≔
 begin
   assume A B;
-  refine extension (Part (sum A B) Inr) (RepFun B Inr) _;
+  refine equality_iffI (Part (sum A B) Inr) (RepFun B Inr) _;
   assume x;
   apply ∧ᵢ
   { assume hx;
@@ -557,7 +557,7 @@ opaque symbol Part_id (A : τ ι) :
   π (Part A (λ x, x) = A) ≔
 begin
   assume A;
-  refine extension (Part A (λ x, x)) A _;
+  refine equality_iffI (Part A (λ x, x)) A _;
   assume x;
   apply ∧ᵢ
   { assume hx; refine PartD1 x A (λ y, y) hx }
@@ -570,7 +570,7 @@ opaque symbol Part_sum_equality (A B C : τ ι) :
   π (C ⊆ sum A B) → π (Un (Part C Inl) (Part C Inr) = C) ≔
 begin
   assume A B C hsub;
-  refine extension (Un (Part C Inl) (Part C Inr)) C _;
+  refine equality_iffI (Un (Part C Inl) (Part C Inr)) C _;
   assume x;
   apply ∧ᵢ
   { assume hx;
@@ -597,7 +597,7 @@ opaque symbol Part_Collect (A : τ ι) (P : τ ι → Prop) (h : τ ι → τ ι
   π (Part (Collect A P) h = Collect (Part A h) P) ≔
 begin
   assume A P h;
-  refine extension (Part (Collect A P) h) (Collect (Part A h) P) _;
+  refine equality_iffI (Part (Collect A P) h) (Collect (Part A h) P) _;
   assume x;
   apply ∧ᵢ
   { assume hx;
@@ -632,7 +632,7 @@ opaque symbol Part_Inr2 (A B : τ ι) (h : τ ι → τ ι) :
   π (Part (sum A B) (λ x, Inr (h x)) = RepFun (Part B h) Inr) ≔
 begin
   assume A B h;
-  refine extension (Part (sum A B) (λ x, Inr (h x))) (RepFun (Part B h) Inr) _;
+  refine equality_iffI (Part (sum A B) (λ x, Inr (h x))) (RepFun (Part B h) Inr) _;
   assume x;
   apply ∧ᵢ
   { assume hx;

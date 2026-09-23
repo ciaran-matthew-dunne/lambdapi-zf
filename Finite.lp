@@ -327,7 +327,7 @@ begin
   apply ∧ᵢ
   { refine empty_subset (domain empty) }
   { rewrite function_def;
-    assume x y yp h1 h2; refine ⊥ₑ (emptyE (Pair x y) h1) }
+    assume x y h1 yp h2; refine ⊥ₑ (emptyE (Pair x y) h1) }
 end;
 
 // fun_extend3 (func.thy): f ∈ A->B ⟹ c ∉ A ⟹ b ∈ B ⟹ cons(⟨c,b⟩,f) ∈ cons(c,A)->B
@@ -372,7 +372,7 @@ begin
         assume v hv;
         refine domainI u v (cons (Pair c b) f) (consI2 (Pair u v) (Pair c b) f hv) } }
     { rewrite function_def;
-      assume x y yp h1 h2;
+      assume x y h1 yp h2;
       refine ∨ₑ (∧ₑ₁ (cons_iff (Pair x y) (Pair c b) f) h1) _ _
       { assume he1;
         refine ∨ₑ (∧ₑ₁ (cons_iff (Pair x yp) (Pair c b) f) h2) _ _

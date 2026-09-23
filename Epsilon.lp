@@ -194,7 +194,7 @@ end;
 // Helper lemmas for transrec / rank
 // ===========================================================================
 
-// eq_trans and RepFun_cong now live in ZF.equalities (required above); they are
+// eq_trans lives in ZF.equalities and RepFun_cong in ZF.ZF_Base; they are
 // equalities-level helpers reused by OrderArith/wfrank as well as rank below.
 
 // UN_upper: a ∈ A → B(a) ⊆ ⋃_{x∈A} B(x)
@@ -653,7 +653,7 @@ begin
   have hcong : π (Union (RepFun a (λ y, succ (fapply (Lambda a (λ x, rank x)) y))) =
       Union (RepFun a (λ y, succ (rank y))))
     { refine feq Union _;
-      refine RepFun_cong a (λ y, succ (fapply (Lambda a (λ x, rank x)) y)) (λ y, succ (rank y)) _;
+      refine RepFun_cong a a (λ y, succ (fapply (Lambda a (λ x, rank x)) y)) (λ y, succ (rank y)) (eq_refl a) _;
       assume y hy;
       refine feq succ (beta a (λ x, rank x) y hy) };
   refine eq_trans hdt hcong
@@ -681,7 +681,7 @@ begin
   assume x hOx IH;
   have h2 : π (Union (RepFun x (λ y, succ (rank y))) = Union (RepFun x (λ y, succ y)))
     { refine feq Union _;
-      refine RepFun_cong x (λ y, succ (rank y)) (λ y, succ y) _;
+      refine RepFun_cong x x (λ y, succ (rank y)) (λ y, succ y) (eq_refl x) _;
       assume y hy; refine feq succ (IH y hy) };
   refine eq_trans (rank_eq x) (eq_trans h2 (Ord_equality x hOx))
 end;

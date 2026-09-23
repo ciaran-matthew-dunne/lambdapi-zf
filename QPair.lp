@@ -862,7 +862,7 @@ opaque symbol Part_QInl (A B : τ ι) :
   π (Part (qsum A B) QInl = RepFun A QInl) ≔
 begin
   assume A B;
-  refine extension (Part (qsum A B) QInl) (RepFun A QInl) _;
+  refine equality_iffI (Part (qsum A B) QInl) (RepFun A QInl) _;
   assume x;
   apply ∧ᵢ
   { assume hx;
@@ -889,7 +889,7 @@ opaque symbol Part_QInr (A B : τ ι) :
   π (Part (qsum A B) QInr = RepFun B QInr) ≔
 begin
   assume A B;
-  refine extension (Part (qsum A B) QInr) (RepFun B QInr) _;
+  refine equality_iffI (Part (qsum A B) QInr) (RepFun B QInr) _;
   assume x;
   apply ∧ᵢ
   { assume hx;
@@ -916,7 +916,7 @@ opaque symbol Part_QInr2 (A B : τ ι) (h : τ ι → τ ι) :
   π (Part (qsum A B) (λ x, QInr (h x)) = RepFun (Part B h) QInr) ≔
 begin
   assume A B h;
-  refine extension (Part (qsum A B) (λ x, QInr (h x))) (RepFun (Part B h) QInr) _;
+  refine equality_iffI (Part (qsum A B) (λ x, QInr (h x))) (RepFun (Part B h) QInr) _;
   assume x;
   apply ∧ᵢ
   { assume hx;
@@ -956,7 +956,7 @@ opaque symbol Part_qsum_equality (A B C : τ ι) :
   π (C ⊆ qsum A B) → π (Un (Part C QInl) (Part C QInr) = C) ≔
 begin
   assume A B C hsub;
-  refine extension (Un (Part C QInl) (Part C QInr)) C _;
+  refine equality_iffI (Un (Part C QInl) (Part C QInr)) C _;
   assume x;
   apply ∧ᵢ
   { assume hx;

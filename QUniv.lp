@@ -257,7 +257,7 @@ begin
             (UnI2 (Upair x y) A (Pow (Vfrom A (Un i j))) hup) };
       // Pair x y = {{x},{x,y}} ⊆ Vfrom A (succ (i∪j)), so it lands two up
       have hpair_sub : π (Pair x y ⊆ Vfrom A (succ (Un i j)))
-        { refine ind_eq (Pair_def x y) (λ w, w ⊆ Vfrom A (succ (Un i j))) _;
+        { refine ind_eq (Pair_eq_Upair x y) (λ w, w ⊆ Vfrom A (succ (Un i j))) _;
           assume z hz;
           refine ∨ₑ (UpairE z (singleton x) (Upair x y) hz) _ _
           { assume h1; refine ind_eq h1 (λ w, w ∈ Vfrom A (succ (Un i j))) hsing1 }
@@ -487,7 +487,7 @@ begin
               π (u ∈ Vfrom X i ∧ v ∈ Vfrom X i)
     { assume u v hsub;
       have hupair : π (Upair (singleton u) (Upair u v) ⊆ Vfrom X i)
-        { refine ind_eq (eq_sym (Pair_def u v)) (λ w, w ⊆ Vfrom X i) hsub };
+        { refine ind_eq (eq_sym (Pair_eq_Upair u v)) (λ w, w ⊆ Vfrom X i) hsub };
       have huv : π (Upair u v ∈ Vfrom X i)
         { refine hupair (Upair u v) (UpairI2 (singleton u) (Upair u v)) };
       have huvsub : π (Upair u v ⊆ Vfrom X i)

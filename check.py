@@ -24,11 +24,12 @@ Design notes
   prints the `axiom _axNNN: <statement>` lines for `admit`s while actually
   type-checking a file, so a warm cache would hide both admits and breakage.
   A full cold build is ~4s — the loop can afford the truth every step.
-* Anti-cheat gates compare the working tree against **git HEAD** — no state
-  file to save, forget, or tamper with. A lemma proved in HEAD must not revert
-  to `admit` or vanish; no new bare `π`-axiom may appear; no forbidden
-  type-checker flags anywhere. Gate BEFORE committing and a regression can
-  never be committed silently.
+* Anti-cheat gates: the bare logical axioms must be exactly the trusted base
+  in `trusted-axioms.txt` (Isabelle's ZF axioms + choice, statements pinned);
+  versus **git HEAD**, no proved symbol may revert to `admit` and no ported
+  Isabelle fact may disappear (symbols may move between modules). No
+  forbidden type-checker flags anywhere. Gate BEFORE committing and a
+  regression can never be committed silently.
 * Scratch/experimental .lp files listed in .check-exclude are not part of the
   port: they are neither built nor gated, so a broken experiment can never
   mask the port's state. (The gates read HEAD's .check-exclude, so *newly*
@@ -258,8 +259,7 @@ def _is_defining_axiom(name, decl):
 def _scan_axioms(text):
     """(genuine, defax): bare `symbol f : π …;` axiom names, split into
     genuine LOGICAL axioms (the cheat vector) and shape-checked `X_def`
-    defining axioms (Isabelle `definition` twins — conservative extensions).
-    `*_eq` definition equations count as neither."""
+    defining axioms (Isabelle `definition` twins — conservative extensions)."""
     genuine, defax = [], []
     lines = text.splitlines()
     i, n = 0, len(lines)
@@ -282,7 +282,7 @@ def _scan_axioms(text):
             if "π" in decl:
                 if name.endswith("_def") and _is_defining_axiom(name, decl):
                     defax.append(name)
-                elif not name.endswith("_eq"):
+                else:
                     genuine.append(name)
         i = j + 1
     return genuine, defax
@@ -409,7 +409,10 @@ def thy_facts(path):
                 bag = len(parts) == 2 and len(re.findall(NAME, parts[1])) >= 2
                 out.append((nm, "bundle" if bag else "lemmas", ln))
         elif kw in ("definition", "abbreviation"):
-            nm = _first_name(span)
+            # old-style `definition "c(x) ≡ …"`: the constant is the first
+            # identifier inside the quotes
+            q = re.match(r'\s*(?:\([^)]*\)\s*)?"\s*(' + NAME + r')', span)
+            nm = q.group(1) if q else _first_name(span)
             if not nm:
                 for k in range(i + 1, min(i + 4, n)):
                     if lines[k].strip():
@@ -704,10 +707,44 @@ def suspicious(r):
 FORBIDDEN = re.compile(r"no-sr-check")
 
 
+TRUSTED = REPO / "trusted-axioms.txt"
+
+
+def bare_axiom_decls(text):
+    """{name: normalised declaration} of the genuine (non-`_def`) bare
+    π-axioms in a .lp text."""
+    names = set(bare_axioms(text))
+    out = {}
+    for m in re.finditer(r"^[^\n/]*?symbol\s+(\S+)([^;]*);", text, re.M):
+        if m.group(1) in names:
+            out[m.group(1)] = re.sub(r"\s+", " ", m.group(2)).strip()
+    return out
+
+
+def trusted_axioms():
+    """The trusted base, as checked in: `name : declaration` per line."""
+    out = {}
+    if TRUSTED.exists():
+        for ln in TRUSTED.read_text().splitlines():
+            if ln.strip() and not ln.lstrip().startswith("#"):
+                name, decl = ln.split(" ", 1)
+                out[name] = re.sub(r"\s+", " ", decl).strip()
+    return out
+
+
 def gate_checks():
-    """Anti-cheat gates, each (name, ok, detail). Floor = git HEAD."""
+    """Anti-cheat gates, each (name, ok, detail).
+
+    * no-forbidden-flags: no `--no-sr-check` in sources or hooks.
+    * trusted-axioms: the port's bare logical axioms are EXACTLY those listed
+      (name and statement) in trusted-axioms.txt — Isabelle's ZF axioms plus
+      choice. Changing the trusted base means editing that file, visibly.
+    * no-proof-reverted (vs git HEAD, whole port): a symbol proved in HEAD
+      that still exists anywhere must still be proved (no admit). Symbols may
+      move between modules; helpers may be deleted.
+    * no-fact-lost (vs git HEAD): every Isabelle fact ported in HEAD is still
+      ported (the census may only grow)."""
     res = []
-    # 1. forbidden type-checker flags in sources or hooks
     hits = []
     scan = list(REPO.glob("*.lp")) + list((REPO / ".claude" / "hooks").glob("*"))
     for p in scan:
@@ -715,31 +752,44 @@ def gate_checks():
             if FORBIDDEN.search(ln):
                 hits.append(f"{p.name}:{k}")
     res.append(("no-forbidden-flags", not hits, ", ".join(hits) or "clean"))
-    # 2/3. vs HEAD: no proved lemma reverts/vanishes; no new bare π-axiom.
+
+    wt_files, _ = port_modules()
+    wt = {f: (REPO / f).read_text(errors="replace") for f in wt_files}
+    have = {}
+    for f, t in wt.items():
+        for name, decl in bare_axiom_decls(t).items():
+            have[name] = (f[:-3], decl)
+    want = trusted_axioms()
+    bad = [f"{m}:{n} (not trusted)" for n, (m, d) in sorted(have.items())
+           if n not in want]
+    bad += [f"{m}:{n} (statement differs from trusted-axioms.txt)"
+            for n, (m, d) in sorted(have.items())
+            if n in want and d != want[n]]
+    res.append(("trusted-axioms", not bad,
+                ", ".join(bad) or f"exactly the {len(want)} trusted axioms"))
+
     head_files = head_lp_files()
     if not head_files:
         res.append(("vs-HEAD", False, "no git HEAD to compare against"))
         return res
     head_excl = parse_exclude(head_text(".check-exclude") or "")
-    wt_files, _ = port_modules()
-    gated = sorted((set(head_files) | set(wt_files)) - head_excl)
-    reverted, new_ax = [], []
-    for f in gated:
-        head = head_text(f)
-        wt_path = REPO / f
-        wt = wt_path.read_text(errors="replace") if wt_path.exists() else ""
-        mod = f[:-3]
-        if head is not None:
-            # A proved `X_def` may become the shape-checked defining AXIOM of
-            # its twin constant (definition-encoding migration): the statement
-            # stays, only its status changes — not a reverted proof.
-            lost = (proved_symbols(head) - proved_symbols(wt)
-                    - set(_scan_axioms(wt)[1]))
-            reverted += [f"{mod}:{x}" for x in sorted(lost)]
-        extra = set(bare_axioms(wt)) - set(bare_axioms(head or ""))
-        new_ax += [f"{mod}:{x}" for x in sorted(extra)]
+    head = {f: head_text(f) or "" for f in head_files if f not in head_excl}
+    proved_head = set().union(*(proved_symbols(t) for t in head.values()))
+    proved_wt = set().union(*(proved_symbols(t) for t in wt.values()))
+    exists_wt = set().union(*(lp_symbols(t) for t in wt.values()))
+    defax_wt = set().union(*(_scan_axioms(t)[1] for t in wt.values()))
+    reverted = sorted((proved_head & exists_wt) - proved_wt - defax_wt)
     res.append(("no-proof-reverted", not reverted, ", ".join(reverted) or "ok"))
-    res.append(("no-new-axioms", not new_ax, ", ".join(new_ax) or "ok"))
+
+    facts = set()
+    for mod in ported_modules():
+        thy = ISA / f"{LP_TO_THY.get(mod, mod)}.thy"
+        facts |= {nm for nm, kind, _ in thy_facts(thy) if kind != "bundle"}
+    ported_head = set().union(*(lp_ported_names(t) for t in head.values())) & facts
+    ported_wt = set().union(*(lp_ported_names(t) for t in wt.values())) & facts
+    lost = sorted(ported_head - ported_wt)
+    res.append(("no-fact-lost", not lost, ", ".join(lost) or
+                f"ok ({len(ported_wt)} facts ported)"))
     return res
 
 

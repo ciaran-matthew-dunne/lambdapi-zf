@@ -23,6 +23,14 @@ constant symbol ordermap_def (A r : τ ι) :
   π (ordermap A r =
      Lambda A (λ x, wfrec (Int r (Sigma A (λ _, A))) x (λ x2 f, Image f (pred A x2 r))));
 
+// ordermap is a λ-abstraction, hence a function (port helper).
+opaque symbol ordermap_function (A r : τ ι) : π (function (ordermap A r)) ≔
+begin
+  assume A r;
+  rewrite ordermap_def;
+  refine Lambda_function A _
+end;
+
 constant symbol ordertype (A r : τ ι) : τ ι;
 constant symbol ordertype_def (A r : τ ι) :
   π (ordertype A r = Image (ordermap A r) A);
@@ -264,7 +272,7 @@ begin
     have hbex : π (Bex (Int (pred A x r)
                          (domain (Lambda (pred A x r) (ombody A r))))
                     (λ w, z = fapply (Lambda (pred A x r) (ombody A r)) w))
-      { refine ∧ₑ₁ (Image_iff z (Lambda (pred A x r) (ombody A r)) (pred A x r)) hz };
+      { refine ∧ₑ₁ (Image_fun_iff z (Lambda (pred A x r) (ombody A r)) (pred A x r) (Lambda_function (pred A x r) (ombody A r))) hz };
     refine ∃ₑ hbex _; assume w hw;
     have hwp : π (w ∈ pred A x r)
       { refine IntD1 w (pred A x r)
@@ -274,13 +282,13 @@ begin
       { refine eq_trans (∧ₑ₂ hw)
           (eq_trans (beta (pred A x r) (ombody A r) w hwp)
                     (eq_sym (beta A (ombody A r) w hwA))) };
-    refine ∧ₑ₂ (Image_iff z (Lambda A (ombody A r)) (pred A x r)) _;
+    refine ∧ₑ₂ (Image_fun_iff z (Lambda A (ombody A r)) (pred A x r) (Lambda_function A (ombody A r))) _;
     refine ∃ᵢ w (∧ᵢ (IntI w (pred A x r) (domain (Lambda A (ombody A r))) hwp
       (Lambda_domain_subset A (ombody A r) w hwA)) hzeq) }
   { assume hz;
     have hbex : π (Bex (Int (pred A x r) (domain (Lambda A (ombody A r))))
                     (λ w, z = fapply (Lambda A (ombody A r)) w))
-      { refine ∧ₑ₁ (Image_iff z (Lambda A (ombody A r)) (pred A x r)) hz };
+      { refine ∧ₑ₁ (Image_fun_iff z (Lambda A (ombody A r)) (pred A x r) (Lambda_function A (ombody A r))) hz };
     refine ∃ₑ hbex _; assume w hw;
     have hwp : π (w ∈ pred A x r)
       { refine IntD1 w (pred A x r) (domain (Lambda A (ombody A r))) (∧ₑ₁ hw) };
@@ -289,7 +297,7 @@ begin
       { refine eq_trans (∧ₑ₂ hw)
           (eq_trans (beta A (ombody A r) w hwA)
                     (eq_sym (beta (pred A x r) (ombody A r) w hwp))) };
-    refine ∧ₑ₂ (Image_iff z (Lambda (pred A x r) (ombody A r)) (pred A x r)) _;
+    refine ∧ₑ₂ (Image_fun_iff z (Lambda (pred A x r) (ombody A r)) (pred A x r) (Lambda_function (pred A x r) (ombody A r))) _;
     refine ∃ᵢ w (∧ᵢ (IntI w (pred A x r)
       (domain (Lambda (pred A x r) (ombody A r))) hwp
       (Lambda_domain_subset (pred A x r) (ombody A r) w hwp)) hzeq) }
@@ -302,7 +310,7 @@ opaque symbol ordermap_pred_unfold (A r x : τ ι) :
 begin
   assume A r x hwf hx;
   refine eq_trans (ordermap_eq_image A r x hwf hx) _;
-  rewrite Image_def;
+  rewrite (Image_fun_eq (ordermap A r) (pred A x r) (ordermap_function A r));
   rewrite ordermap_def;
   refine ind_eq (Int_pred_domain A r x)
     (λ S, RepFun S (λ w, fapply (Lambda A (ombody A r)) w)
@@ -344,7 +352,7 @@ begin
     { refine ind_eq (ordermap_def A r) (λ w, x ∈ domain w)
         (Lambda_domain_subset A (ombody A r) x hx) };
   have hmemI : π (fapply (ordermap A r) x ∈ Image (ordermap A r) A)
-    { refine ∧ₑ₂ (Image_iff (fapply (ordermap A r) x) (ordermap A r) A) _;
+    { refine ∧ₑ₂ (Image_fun_iff (fapply (ordermap A r) x) (ordermap A r) A (ordermap_function A r)) _;
       refine ∃ᵢ x (∧ᵢ (IntI x A (domain (ordermap A r)) hx hxdom)
         (eq_refl (fapply (ordermap A r) x))) };
   have hmem : π (fapply (ordermap A r) x ∈ ordertype A r)
@@ -429,7 +437,7 @@ begin
     { refine ind_eq (ordermap_def A r) (λ w, Int A (domain w) = A) (Int_A_domain A r) };
   // ordertype A r = RepFun A m  (up to the Int-domain collapse)
   have hunf0 : π (Image (ordermap A r) A = RepFun A (λ y, fapply (ordermap A r) y))
-    { rewrite Image_def;
+    { rewrite (Image_fun_eq (ordermap A r) A (ordermap_function A r));
       refine ind_eq hIA
         (λ S, RepFun S (λ w, fapply (ordermap A r) w)
               = RepFun A (λ y, fapply (ordermap A r) y))
@@ -528,7 +536,7 @@ begin
     { refine ind_eq (eq_sym (ordertype_def A r)) (λ w, y ∈ w) hy };
   have hbex : π (Bex (Int A (domain (ordermap A r)))
                   (λ x, y = fapply (ordermap A r) x))
-    { refine ∧ₑ₁ (Image_iff y (ordermap A r) A) hy' };
+    { refine ∧ₑ₁ (Image_fun_iff y (ordermap A r) A (ordermap_function A r)) hy' };
   refine ∃ₑ hbex _; assume x hx;
   refine ∃ᵢ x (∧ᵢ (IntD1 x A (domain (ordermap A r)) (∧ₑ₁ hx))
     (eq_sym (∧ₑ₂ hx)))
@@ -714,7 +722,7 @@ begin
     { refine ind_eq (eq_sym (ordertype_def empty r)) (λ w, z ∈ w) hz };
   have hbex : π (Bex (Int empty (domain (ordermap empty r)))
                   (λ x, z = fapply (ordermap empty r) x))
-    { refine ∧ₑ₁ (Image_iff z (ordermap empty r) empty) hz' };
+    { refine ∧ₑ₁ (Image_fun_iff z (ordermap empty r) empty (ordermap_function empty r)) hz' };
   refine ∃ₑ hbex _; assume w hw;
   refine emptyE w (IntD1 w empty (domain (ordermap empty r))
     (∧ₑ₁ hw))
@@ -772,9 +780,7 @@ begin
               = RepFun S (λ w, fapply (ordermap (pred A y r) r) w)) hu1 };
   have hcong : π (RepFun (pred A z2 r) (λ w, fapply (ordermap (pred A y r) r) w)
       = RepFun (pred A z2 r) (λ w, fapply (ordermap A r) w))
-    { refine RepFun_cong (pred A z2 r)
-        (λ w, fapply (ordermap (pred A y r) r) w)
-        (λ w, fapply (ordermap A r) w) _;
+    { refine RepFun_cong (pred A z2 r) (pred A z2 r) (λ w, fapply (ordermap (pred A y r) r) w) (λ w, fapply (ordermap A r) w) (eq_refl (pred A z2 r)) _;
       assume w hw;
       have hwA : π (w ∈ A) { refine pred_subset A z2 r w hw };
       have hwz2 : π (Pair w z2 ∈ r)
@@ -795,7 +801,7 @@ begin
   have hIA : π (Int A (domain (ordermap A r)) = A)
     { refine ind_eq (ordermap_def A r) (λ w, Int A (domain w) = A) (Int_A_domain A r) };
   have h0 : π (Image (ordermap A r) A = RepFun A (λ y, fapply (ordermap A r) y))
-    { rewrite Image_def;
+    { rewrite (Image_fun_eq (ordermap A r) A (ordermap_function A r));
       refine ind_eq hIA
         (λ S, RepFun S (λ w, fapply (ordermap A r) w)
               = RepFun A (λ y, fapply (ordermap A r) y))
@@ -816,9 +822,7 @@ begin
     { refine ordertype_unfold (pred A x r) r };
   have h2 : π (RepFun (pred A x r) (λ w, fapply (ordermap (pred A x r) r) w)
       = RepFun (pred A x r) (λ w, fapply (ordermap A r) w))
-    { refine RepFun_cong (pred A x r)
-        (λ w, fapply (ordermap (pred A x r) r) w)
-        (λ w, fapply (ordermap A r) w) _;
+    { refine RepFun_cong (pred A x r) (pred A x r) (λ w, fapply (ordermap (pred A x r) r) w) (λ w, fapply (ordermap A r) w) (eq_refl (pred A x r)) _;
       assume w hw;
       refine ordermap_pred_eq_ordermap A r x w hwo hx hw };
   refine eq_trans h1
@@ -863,8 +867,7 @@ opaque symbol ordertype_pred_unfold (A r : τ ι) :
 begin
   assume A r hwo;
   refine eq_trans (ordertype_unfold A r) _;
-  refine RepFun_cong A (λ y, fapply (ordermap A r) y)
-    (λ x, ordertype (pred A x r) r) _;
+  refine RepFun_cong A A (λ y, fapply (ordermap A r) y) (λ x, ordertype (pred A x r) r) (eq_refl A) _;
   assume x hx;
   refine eq_sym (ordertype_pred_eq A r x hwo hx)
 end;

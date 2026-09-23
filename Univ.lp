@@ -62,8 +62,7 @@ begin
   have hcong : π (Un A (Union (RepFun i (λ y, Pow (fapply (Lambda i (λ x, Vfrom A x)) y)))) =
       Un A (Union (RepFun i (λ j, Pow (Vfrom A j)))))
     { refine feq (Un A) _; refine feq Union _;
-      refine RepFun_cong i (λ y, Pow (fapply (Lambda i (λ x, Vfrom A x)) y))
-        (λ j, Pow (Vfrom A j)) _;
+      refine RepFun_cong i i (λ y, Pow (fapply (Lambda i (λ x, Vfrom A x)) y)) (λ j, Pow (Vfrom A j)) (eq_refl i) _;
       assume y hy; refine feq Pow (beta i (λ x, Vfrom A x) y hy) };
   refine eq_trans hdt hcong
 end;

@@ -1,150 +1,16 @@
-// upair: Unordered pairs, basic set operations, and membership lemmas
+// upair: rules for unordered pairs, binary union/intersection/difference,
+// cons, succ, descriptions and conditionals
 //
-// Isabelle source: upair.thy (+ some definitions from ZF_Base.thy)
-// Defines: Collect, RepFun, Upair, Un, Int, Inter, Diff, cons, succ,
-//          singleton, The, If
-// Proves: membership lemmas (iff, intro, elim rules)
+// Isabelle source: upair.thy. The constants (Upair, Un, Int, Diff, cons,
+// succ, The, If, …) are defined in ZF_Base.lp, as in Isabelle's ZF_Base.thy.
 
 require open ZF.ZF_Base;
-
-// Definition-encoding convention: each Isabelle `definition` is a declared
-// constant plus a `<name>_def` defining axiom (shape-checked by check.py's
-// no-new-axioms gate); only Isabelle `abbreviation`s and port-internal
-// helpers are transparent ≔-symbols. Prop-valued defining axioms use `=` at
-// code o (τ o ↪ Prop has no inverse, so guide the unifier):
-unif_rule Prop ≡ τ $x ↪ [ $x ≡ o ];
-
-// ===========================================================================
-// Separation (Collect) — {x ∈ A | P(x)}
-// ===========================================================================
-
-// Collect(A,P) = PrimReplace(A, λ x y. x = y ∧ P(x))
-constant symbol Collect (A : τ ι) (P : τ ι → Prop) : τ ι;
-constant symbol Collect_def (A : τ ι) (P : τ ι → Prop) :
-  π (Collect A P = PrimReplace A (λ x y, x = y ∧ P x));
-
-// Functionality of the Collect predicate
-opaque symbol Collect_func (A : τ ι) (P : τ ι → Prop) :
-  π (Ball A (λ x, `∀ (y : τ ι), `∀ (z : τ ι),
-     (x = y ∧ P x) ⇒ ((x = z ∧ P x) ⇒ y = z))) ≔
-begin
-  assume A P x hxA y z hyz hxz;
-  have hy : π (x = y) { refine ∧ₑ₁ hyz };
-  have hz : π (x = z) { refine ∧ₑ₁ hxz };
-  rewrite left hy; rewrite left hz; reflexivity
-end;
-
-// Collect membership: c ∈ Collect(A,P) ⟷ c ∈ A ∧ P(c)
-opaque symbol Collect_iff (c A : τ ι) (P : τ ι → Prop) :
-  π ((c ∈ Collect A P) ⇔ (c ∈ A ∧ P c)) ≔
-begin
-  assume c A P;
-  rewrite Collect_def;
-  have rep : π (`∀ (b : τ ι), (b ∈ PrimReplace A (λ x y, x = y ∧ P x))
-               ⇔ Bex A (λ x, x = b ∧ P x))
-    { refine replacement A (λ x y, x = y ∧ P x) (Collect_func A P) };
-  apply ∧ᵢ
-  { // forward: c ∈ Collect A P → c ∈ A ∧ P c
-    assume hc;
-    have hbex : π (Bex A (λ x, x = c ∧ P x)) { refine ∧ₑ₁ (rep c) hc };
-    // hbex: ∃ x ∈ A. x = c ∧ P x
-    refine ∃ₑ hbex _;
-    assume x hx;
-    have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
-    have hxc_Px : π (x = c ∧ P x) { refine ∧ₑ₂ hx };
-    have hxc : π (x = c) { refine ∧ₑ₁ hxc_Px };
-    have hPx : π (P x) { refine ∧ₑ₂ hxc_Px };
-    apply ∧ᵢ
-    { rewrite left hxc; apply hxA }
-    { rewrite left hxc; apply hPx } }
-  { // backward: c ∈ A ∧ P c → c ∈ Collect A P
-    assume hcA;
-    have hcInA : π (c ∈ A) { refine ∧ₑ₁ hcA };
-    have hPc : π (P c) { refine ∧ₑ₂ hcA };
-    refine ∧ₑ₂ (rep c) _;
-    refine ∃ᵢ c _;
-    apply ∧ᵢ hcInA (∧ᵢ (eq_refl c) hPc) }
-end;
-
-// Collect intro
-opaque symbol CollectI (c A : τ ι) (P : τ ι → Prop) :
-  π (c ∈ A) → π (P c) → π (c ∈ Collect A P) ≔
-begin
-  assume c A P hc hPc;
-  refine ∧ₑ₂ (Collect_iff c A P) _;
-  apply ∧ᵢ hc hPc
-end;
-
-// Collect elim: c ∈ A
-opaque symbol CollectD1 (c A : τ ι) (P : τ ι → Prop) :
-  π (c ∈ Collect A P) → π (c ∈ A) ≔
-begin
-  assume c A P h;
-  refine ∧ₑ₁ (∧ₑ₁ (Collect_iff c A P) h)
-end;
-
-// Collect elim: P(c)
-opaque symbol CollectD2 (c A : τ ι) (P : τ ι → Prop) :
-  π (c ∈ Collect A P) → π (P c) ≔
-begin
-  assume c A P h;
-  refine ∧ₑ₂ (∧ₑ₁ (Collect_iff c A P) h)
-end;
-
-// ===========================================================================
-// Functional image (RepFun) — {f(x) | x ∈ A}
-// ===========================================================================
-
-// RepFun(A,f) = PrimReplace(A, λ x y. y = f(x))
-constant symbol RepFun (A : τ ι) (f : τ ι → τ ι) : τ ι;
-constant symbol RepFun_def (A : τ ι) (f : τ ι → τ ι) :
-  π (RepFun A f = PrimReplace A (λ x y, y = f x));
-
-// Functionality of the RepFun predicate
-opaque symbol RepFun_func (A : τ ι) (f : τ ι → τ ι) :
-  π (Ball A (λ x, `∀ (y : τ ι), `∀ (z : τ ι),
-     y = f x ⇒ (z = f x ⇒ y = z))) ≔
-begin
-  assume A f x hxA y z hy hz;
-  rewrite hy; symmetry; apply hz
-end;
-
-// RepFun membership: c ∈ RepFun(A,f) ⟷ ∃x∈A. c = f(x)
-opaque symbol RepFun_iff (c A : τ ι) (f : τ ι → τ ι) :
-  π ((c ∈ RepFun A f) ⇔ Bex A (λ x, c = f x)) ≔
-begin
-  assume c A f;
-  rewrite RepFun_def;
-  have rep : π (`∀ (b : τ ι), (b ∈ PrimReplace A (λ x y, y = f x))
-               ⇔ Bex A (λ x, b = f x))
-    { refine replacement A (λ x y, y = f x) (RepFun_func A f) };
-  apply rep c
-end;
-
-// RepFun intro
-opaque symbol RepFunI (a A : τ ι) (f : τ ι → τ ι) :
-  π (a ∈ A) → π (f a ∈ RepFun A f) ≔
-begin
-  assume a A f ha;
-  refine ∧ₑ₂ (RepFun_iff (f a) A f) _;
-  refine ∃ᵢ a _;
-  apply ∧ᵢ ha (eq_refl (f a))
-end;
 
 // ===========================================================================
 // Upair — unordered pairs {a, b}
 // ===========================================================================
 
-// Upair(a,b) = RepFun(Pow(Pow(empty)), λ x. if x = empty then a else b)
-// We need a conditional on sets. Since we don't have if-then-else at the
-// set level yet, we use the Isabelle encoding directly:
-// Upair(a,b) = {y | x ∈ Pow(Pow(empty)), (x = empty ∧ y = a) ∨ (x = Pow(empty) ∧ y = b)}
-// This is PrimReplace(Pow(Pow(empty)), λ x y. (x = empty ∧ y = a) ∨ (x = Pow(empty) ∧ y = b))
-
-constant symbol Upair (a b : τ ι) : τ ι;
-constant symbol Upair_def (a b : τ ι) :
-  π (Upair a b = PrimReplace (Pow (Pow empty))
-    (λ x y, (x = empty ∧ y = a) ∨ (x = Pow empty ∧ y = b)));
+// Upair(a,b) ≡ {y. x∈Pow(Pow(0)), (x=0 ∧ y=a) | (x=Pow(0) ∧ y=b)}  (ZF_Base.lp)
 
 // Key facts about Pow(Pow(empty)):
 // - empty ∈ Pow(Pow(empty))         [since empty ⊆ Pow(empty)]
@@ -188,79 +54,38 @@ begin
   refine emptyE empty h
 end;
 
-// Functionality of the Upair predicate
-opaque symbol Upair_func (a b : τ ι) :
-  π (Ball (Pow (Pow empty)) (λ x,
-     `∀ (y : τ ι), `∀ (z : τ ι),
-     ((x = empty ∧ y = a) ∨ (x = Pow empty ∧ y = b))
-     ⇒ (((x = empty ∧ z = a) ∨ (x = Pow empty ∧ z = b))
-     ⇒ y = z))) ≔
-begin
-  assume a b x hx y z hy hz;
-  refine ∨ₑ hy _ _
-  { assume hya;
-    have hxe : π (x = empty) { refine ∧ₑ₁ hya };
-    have hya2 : π (y = a) { refine ∧ₑ₂ hya };
-    refine ∨ₑ hz _ _
-    { assume hza;
-      rewrite hya2; symmetry; refine ∧ₑ₂ hza }
-    { assume hzb;
-      // x = empty and x = Pow(empty) → contradiction
-      have hxp : π (x = Pow empty) { refine ∧ₑ₁ hzb };
-      have habs : π (empty = Pow empty)
-        { refine ind_eq (eq_sym hxe) (λ z, z = Pow empty) hxp };
-      refine ⊥ₑ (empty_ne_Pow_empty habs) } }
-  { assume hyb;
-    have hxp : π (x = Pow empty) { refine ∧ₑ₁ hyb };
-    have hyb2 : π (y = b) { refine ∧ₑ₂ hyb };
-    refine ∨ₑ hz _ _
-    { assume hza;
-      have hxe : π (x = empty) { refine ∧ₑ₁ hza };
-      have habs : π (empty = Pow empty)
-        { refine ind_eq (eq_sym hxp) (λ z, empty = z) (eq_sym hxe) };
-      refine ⊥ₑ (empty_ne_Pow_empty habs) }
-    { assume hzb;
-      rewrite hyb2; symmetry; refine ∧ₑ₂ hzb } }
-end;
-
 // Upair membership: c ∈ Upair(a,b) ⟷ (c = a ∨ c = b)
 opaque symbol Upair_iff (c a b : τ ι) :
   π ((c ∈ Upair a b) ⇔ (c = a ∨ c = b)) ≔
 begin
   assume c a b;
   rewrite Upair_def;
-  have rep : π (`∀ (d : τ ι),
-    (d ∈ PrimReplace (Pow (Pow empty))
-      (λ x y, (x = empty ∧ y = a) ∨ (x = Pow empty ∧ y = b)))
-    ⇔ Bex (Pow (Pow empty))
-      (λ x, (x = empty ∧ d = a) ∨ (x = Pow empty ∧ d = b)))
-    { refine replacement (Pow (Pow empty))
-        (λ x y, (x = empty ∧ y = a) ∨ (x = Pow empty ∧ y = b))
-        (Upair_func a b) };
   apply ∧ᵢ
-  { // forward: c ∈ Upair a b → c = a ∨ c = b
-    assume hc;
-    have hbex : π (Bex (Pow (Pow empty))
-        (λ x, (x = empty ∧ c = a) ∨ (x = Pow empty ∧ c = b)))
-      { refine ∧ₑ₁ (rep c) hc };
-    refine ∃ₑ hbex _;
-    assume x hx;
-    have hxin : π (x ∈ Pow (Pow empty)) { refine ∧ₑ₁ hx };
-    have hdisj : π ((x = empty ∧ c = a) ∨ (x = Pow empty ∧ c = b))
-      { refine ∧ₑ₂ hx };
+  { assume hc;
+    refine ReplaceE2 c (Pow (Pow empty))
+      (λ x y, (x = empty ∧ y = a) ∨ (x = Pow empty ∧ y = b)) (c = a ∨ c = b) hc _;
+    assume x hx hdisj;
     refine ∨ₑ hdisj _ _
     { assume h; refine ∨ᵢ₁ (∧ₑ₂ h) }
     { assume h; refine ∨ᵢ₂ (∧ₑ₂ h) } }
-  { // backward: c = a ∨ c = b → c ∈ Upair a b
-    assume hdisj;
-    refine ∧ₑ₂ (rep c) _;
+  { assume hdisj;
     refine ∨ₑ hdisj _ _
     { assume hca;
-      refine ∃ᵢ empty _;
-      apply ∧ᵢ empty_in_PowPow (∨ᵢ₁ (∧ᵢ (eq_refl empty) hca)) }
+      refine ReplaceI empty c (Pow (Pow empty))
+        (λ x y, (x = empty ∧ y = a) ∨ (x = Pow empty ∧ y = b))
+        (∨ᵢ₁ (∧ᵢ (eq_refl empty) hca)) empty_in_PowPow _;
+      assume y hy;
+      refine ∨ₑ hy _ _
+      { assume h; rewrite hca; refine ∧ₑ₂ h }
+      { assume h; refine ⊥ₑ (empty_ne_Pow_empty (∧ₑ₁ h)) } }
     { assume hcb;
-      refine ∃ᵢ (Pow empty) _;
-      apply ∧ᵢ Pow_empty_in_PowPow (∨ᵢ₂ (∧ᵢ (eq_refl (Pow empty)) hcb)) } }
+      refine ReplaceI (Pow empty) c (Pow (Pow empty))
+        (λ x y, (x = empty ∧ y = a) ∨ (x = Pow empty ∧ y = b))
+        (∨ᵢ₂ (∧ᵢ (eq_refl (Pow empty)) hcb)) Pow_empty_in_PowPow _;
+      assume y hy;
+      refine ∨ₑ hy _ _
+      { assume h; refine ⊥ₑ (empty_ne_Pow_empty (eq_sym (∧ₑ₁ h))) }
+      { assume h; rewrite hcb; refine ∧ₑ₂ h } } }
 end;
 
 // Upair intro/elim
@@ -288,10 +113,6 @@ end;
 // ===========================================================================
 // Binary union — A ∪ B = ⋃(Upair(A,B))
 // ===========================================================================
-
-constant symbol Un (A B : τ ι) : τ ι;
-constant symbol Un_def (A B : τ ι) : π (Un A B = Union (Upair A B));
-notation Un infix left 20;
 
 // Un membership: c ∈ A ∪ B ⟷ c ∈ A ∨ c ∈ B
 opaque symbol Un_iff (c A B : τ ι) :
@@ -343,17 +164,9 @@ end;
 // General intersection — ⋂(A) = {x ∈ ⋃A | ∀y∈A. x∈y}
 // ===========================================================================
 
-constant symbol Inter (A : τ ι) : τ ι;
-constant symbol Inter_def (A : τ ι) :
-  π (Inter A = Collect (Union A) (λ x, Ball A (λ y, x ∈ y)));
-
 // ===========================================================================
 // Binary intersection — A ∩ B
 // ===========================================================================
-
-constant symbol Int (A B : τ ι) : τ ι;
-constant symbol Int_def (A B : τ ι) : π (Int A B = Inter (Upair A B));
-notation Int infix left 20;
 
 // Int membership: c ∈ A ∩ B ⟷ c ∈ A ∧ c ∈ B
 opaque symbol Int_iff (c A B : τ ι) :
@@ -413,9 +226,6 @@ end;
 // Set difference — A \ B = {x ∈ A | x ∉ B}
 // ===========================================================================
 
-constant symbol Diff (A B : τ ι) : τ ι;
-constant symbol Diff_def (A B : τ ι) : π (Diff A B = Collect A (λ x, x ∉ B));
-
 // Diff membership: c ∈ Diff A B ⟷ c ∈ A ∧ c ∉ B
 opaque symbol Diff_iff (c A B : τ ι) :
   π ((c ∈ Diff A B) ⇔ (c ∈ A ∧ c ∉ B)) ≔
@@ -449,9 +259,6 @@ end;
 // ===========================================================================
 // cons — cons(a, A) = Upair(a,a) ∪ A  (adjoin element)
 // ===========================================================================
-
-constant symbol cons (a A : τ ι) : τ ι;
-constant symbol cons_def (a A : τ ι) : π (cons a A = Un (Upair a a) A);
 
 // cons membership: c ∈ cons(a, A) ⟷ c = a ∨ c ∈ A
 opaque symbol cons_iff (c a A : τ ι) :
@@ -493,8 +300,6 @@ end;
 // ===========================================================================
 // Singleton — {a} = cons(a, empty)
 // ===========================================================================
-
-symbol singleton (a : τ ι) : τ ι ≔ cons a empty;
 
 opaque symbol singleton_iff (c a : τ ι) :
   π ((c ∈ singleton a) ⇔ (c = a)) ≔
@@ -594,9 +399,6 @@ end;
 // Successor — succ(i) = cons(i, i)
 // ===========================================================================
 
-constant symbol succ (i : τ ι) : τ ι;
-constant symbol succ_def (i : τ ι) : π (succ i = cons i i);
-
 opaque symbol succ_iff (c i : τ ι) :
   π ((c ∈ succ i) ⇔ (c = i ∨ c ∈ i)) ≔
 begin
@@ -632,39 +434,13 @@ end;
 // Infinity axiom (now that succ is defined)
 // ===========================================================================
 
-constant symbol infinity :
-  π (empty ∈ Inf ∧ (`∀ (y : τ ι), y ∈ Inf ⇒ succ y ∈ Inf));
-
 // ===========================================================================
 // The (definite description) and If (conditional)
 // ===========================================================================
 
-// ε-free definite description, following Isabelle's the_def:
-//   The(P) == ⋃({y . x ∈ {0}, P(y)})
-// where {y . x ∈ A, Q} is Replace, i.e. replacement with a built-in uniqueness
-// guard. We inline the guard: the predicate λ _ y, P y ∧ (∀z. P z ⇒ z = y) is
-// functional outright, so the replacement axiom characterizes its image.
-// Unique witness a ⟹ image = {a} and ⋃{a} = a; no unique witness ⟹ image = 0
-// and The(P) = 0 (Isabelle's the_0) — no Hilbert choice anywhere.
-
-constant symbol The (P : τ ι → Prop) : τ ι;
-constant symbol The_def (P : τ ι → Prop) :
-  π (The P = Union (PrimReplace (singleton empty)
-    (λ _ y, P y ∧ (`∀ (z : τ ι), P z ⇒ z = y))));
-
-// The replacement instance behind The: membership characterization.
-private opaque symbol The_repl (P : τ ι → Prop) :
-  π (`∀ (b : τ ι),
-     (b ∈ PrimReplace (singleton empty)
-            (λ _ y, P y ∧ (`∀ (z : τ ι), P z ⇒ z = y)))
-     ⇔ Bex (singleton empty) (λ _, P b ∧ (`∀ (z : τ ι), P z ⇒ z = b))) ≔
-begin
-  assume P;
-  refine replacement (singleton empty)
-    (λ _ y, P y ∧ (`∀ (z : τ ι), P z ⇒ z = y)) _;
-  assume x hx y z hy hz;
-  refine eq_sym ((∧ₑ₂ hy) z (∧ₑ₁ hz))
-end;
+// The(P) ≡ ⋃({y . x ∈ {0}, P(y)}) (ZF_Base.lp): a unique witness a makes the
+// replacement {a} and ⋃{a} = a; without one it is 0 (the_0) — no Hilbert
+// choice anywhere.
 
 // the_equality: if P holds at a and only at a, then The(P) = a.  (upair.thy)
 opaque symbol the_equality (P : τ ι → Prop) (a : τ ι) :
@@ -676,15 +452,13 @@ begin
   assume x;
   apply ∧ᵢ
   { assume hx;
-    have hb : π (Bex (PrimReplace (singleton empty)
-                       (λ _ y, P y ∧ (`∀ (z : τ ι), P z ⇒ z = y)))
-                     (λ B, x ∈ B))
+    have hb : π (Bex (Replace (singleton empty) (λ _ y, P y)) (λ B, x ∈ B))
       { refine UnionE x _ hx };
     refine ∃ₑ hb _;
     assume B hB;
     have hguard : π (Bex (singleton empty)
                          (λ _, P B ∧ (`∀ (z : τ ι), P z ⇒ z = B)))
-      { refine ∧ₑ₁ (The_repl P B) (∧ₑ₁ hB) };
+      { refine ∧ₑ₁ (Replace_iff B (singleton empty) (λ _ y, P y)) (∧ₑ₁ hB) };
     refine ∃ₑ hguard _;
     assume w hw;
     have hBa : π (B = a) { refine huniq B (∧ₑ₁ (∧ₑ₂ hw)) };
@@ -692,9 +466,8 @@ begin
   { assume hxa;
     have huniv : π (`∀ (z : τ ι), P z ⇒ z = a)
       { assume z hz; refine huniq z hz };
-    have haPR : π (a ∈ PrimReplace (singleton empty)
-                        (λ _ y, P y ∧ (`∀ (z : τ ι), P z ⇒ z = y)))
-      { refine ∧ₑ₂ (The_repl P a) _;
+    have haPR : π (a ∈ Replace (singleton empty) (λ _ y, P y))
+      { refine ∧ₑ₂ (Replace_iff a (singleton empty) (λ _ y, P y)) _;
         refine ∃ᵢ empty (∧ᵢ (singletonI empty) (∧ᵢ hPa huniv)) };
     refine UnionI x a _ hxa haPR }
 end;
@@ -727,15 +500,13 @@ begin
   assume x;
   apply ∧ᵢ
   { assume hx;
-    have hb : π (Bex (PrimReplace (singleton empty)
-                       (λ _ y, P y ∧ (`∀ (z : τ ι), P z ⇒ z = y)))
-                     (λ B, x ∈ B))
+    have hb : π (Bex (Replace (singleton empty) (λ _ y, P y)) (λ B, x ∈ B))
       { refine UnionE x _ hx };
     refine ∃ₑ hb _;
     assume B hB;
     have hguard : π (Bex (singleton empty)
                          (λ _, P B ∧ (`∀ (z : τ ι), P z ⇒ z = B)))
-      { refine ∧ₑ₁ (The_repl P B) (∧ₑ₁ hB) };
+      { refine ∧ₑ₁ (Replace_iff B (singleton empty) (λ _ y, P y)) (∧ₑ₁ hB) };
     refine ∃ₑ hguard _;
     assume w hw;
     refine ⊥ₑ (hno (∃ᵢ B (∧ₑ₂ hw))) }
@@ -743,10 +514,6 @@ begin
 end;
 
 // If(P, a, b) = The(λ x. (P ∧ x = a) ∨ (¬P ∧ x = b))
-constant symbol If (P : Prop) (a b : τ ι) : τ ι;
-constant symbol If_def (P : Prop) (a b : τ ι) :
-  π (If P a b = The (λ x, (P ∧ x = a) ∨ (¬ P ∧ x = b)));
-
 // If_P: when P holds, If(P,a,b) = a.  (Isabelle: if_P)
 // The defining predicate collapses to x = a, a unique description.
 opaque symbol If_P (P : Prop) (a b : τ ι) : π P → π (If P a b = a) ≔

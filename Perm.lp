@@ -360,96 +360,6 @@ end;
 // Section: Basic converse and function utilities (used by EquivClass)
 // ===========================================================================
 
-opaque symbol converseI (a b r : τ ι) :
-  π (Pair a b ∈ r) → π (Pair b a ∈ converse r) ≔
-begin
-  assume a b r hab;
-  have hcoll : π (Pair a b ∈ Collect r (λ p, `∃ x : τ ι, `∃ y : τ ι, p = Pair x y))
-    { refine CollectI (Pair a b) r
-        (λ p, `∃ x : τ ι, `∃ y : τ ι, p = Pair x y)
-        hab (∃ᵢ a (∃ᵢ b (eq_refl (Pair a b)))) };
-  // RepFunI gives Pair(snd(Pair a b), fst(Pair a b)) ∈ converse r; rewrite the projections.
-  have hrep : π (Pair (snd (Pair a b)) (fst (Pair a b)) ∈ converse r)
-    { rewrite converse_def;
-      refine RepFunI (Pair a b)
-        (Collect r (λ p, `∃ x : τ ι, `∃ y : τ ι, p = Pair x y))
-        (λ p, Pair (snd p) (fst p)) hcoll };
-  have h1 : π (Pair b (fst (Pair a b)) ∈ converse r)
-    { refine ind_eq (eq_sym (snd_conv a b)) (λ w, Pair w (fst (Pair a b)) ∈ converse r) hrep };
-  refine ind_eq (eq_sym (fst_conv a b)) (λ w, Pair b w ∈ converse r) h1
-end;
-
-// converseD: Pair(a,b) ∈ converse(r) → Pair(b,a) ∈ r
-opaque symbol converseD (a b r : τ ι) :
-  π (Pair a b ∈ converse r) → π (Pair b a ∈ r) ≔
-begin
-  assume a b r h;
-  have h' : π (Pair a b ∈ RepFun (Collect r (λ p, `∃ x : τ ι, `∃ y : τ ι, p = Pair x y))
-                  (λ p, Pair (snd p) (fst p)))
-    { refine ind_eq (eq_sym (converse_def r)) (λ s, Pair a b ∈ s) h };
-  have hbex : π (Bex (Collect r (λ p, `∃ x : τ ι, `∃ y : τ ι, p = Pair x y))
-                     (λ q, Pair a b = Pair (snd q) (fst q)))
-    { refine ∧ₑ₁ (RepFun_iff (Pair a b)
-        (Collect r (λ p, `∃ x : τ ι, `∃ y : τ ι, p = Pair x y))
-        (λ p, Pair (snd p) (fst p))) h' };
-  refine ∃ₑ hbex _;
-  assume q hq;
-  have hqC : π (q ∈ Collect r (λ p, `∃ x : τ ι, `∃ y : τ ι, p = Pair x y))
-    { refine ∧ₑ₁ hq };
-  have heq : π (Pair a b = Pair (snd q) (fst q)) { refine ∧ₑ₂ hq };
-  have hqr : π (q ∈ r)
-    { refine CollectD1 q r (λ p, `∃ x : τ ι, `∃ y : τ ι, p = Pair x y) hqC };
-  have hpair : π (`∃ x : τ ι, `∃ y : τ ι, q = Pair x y)
-    { refine CollectD2 q r (λ p, `∃ x : τ ι, `∃ y : τ ι, p = Pair x y) hqC };
-  refine ∃ₑ hpair _; assume x hx; refine ∃ₑ hx _; assume y hy;
-  have hqeq : π (q = Pair x y) { refine hy };
-  have hqr2 : π (Pair x y ∈ r) { refine ind_eq (eq_sym hqeq) (λ z, z ∈ r) hqr };
-  have hsndq : π (snd q = y) { rewrite hqeq; refine snd_conv x y };
-  have hfstq : π (fst q = x) { rewrite hqeq; refine fst_conv x y };
-  have hay : π (a = snd q) { refine Pair_inject1 a b (snd q) (fst q) heq };
-  have hbx : π (b = fst q) { refine Pair_inject2 a b (snd q) (fst q) heq };
-  have hay2 : π (a = y) { rewrite hay; refine hsndq };
-  have hbx2 : π (b = x) { rewrite hbx; refine hfstq };
-  have step1 : π (Pair x a ∈ r) { refine ind_eq hay2 (λ w, Pair x w ∈ r) hqr2 };
-  refine ind_eq hbx2 (λ w, Pair w a ∈ r) step1
-end;
-
-// converseE: a general element of converse(r) is a pair with the swapped pair in r.
-//   z ∈ converse(r) → ∃x y. z = Pair(x,y) ∧ Pair(y,x) ∈ r
-opaque symbol converseE (z r : τ ι) :
-  π (z ∈ converse r) →
-  π (`∃ (x : τ ι), `∃ (y : τ ι), z = Pair x y ∧ Pair y x ∈ r) ≔
-begin
-  assume z r h;
-  have h' : π (z ∈ RepFun (Collect r (λ p, `∃ x : τ ι, `∃ y : τ ι, p = Pair x y))
-                  (λ p, Pair (snd p) (fst p)))
-    { refine ind_eq (eq_sym (converse_def r)) (λ s, z ∈ s) h };
-  have hbex : π (Bex (Collect r (λ p, `∃ x : τ ι, `∃ y : τ ι, p = Pair x y))
-                     (λ q, z = Pair (snd q) (fst q)))
-    { refine ∧ₑ₁ (RepFun_iff z
-        (Collect r (λ p, `∃ x : τ ι, `∃ y : τ ι, p = Pair x y))
-        (λ p, Pair (snd p) (fst p))) h' };
-  refine ∃ₑ hbex _;
-  assume q hq;
-  have hqC : π (q ∈ Collect r (λ p, `∃ x : τ ι, `∃ y : τ ι, p = Pair x y))
-    { refine ∧ₑ₁ hq };
-  have hzeq : π (z = Pair (snd q) (fst q)) { refine ∧ₑ₂ hq };
-  have hqr : π (q ∈ r)
-    { refine CollectD1 q r (λ p, `∃ x : τ ι, `∃ y : τ ι, p = Pair x y) hqC };
-  have hpair : π (`∃ x : τ ι, `∃ y : τ ι, q = Pair x y)
-    { refine CollectD2 q r (λ p, `∃ x : τ ι, `∃ y : τ ι, p = Pair x y) hqC };
-  refine ∃ₑ hpair _; assume a hx; refine ∃ₑ hx _; assume b hy;
-  have hqeq : π (q = Pair a b) { refine hy };
-  have hsndq : π (snd q = b) { rewrite hqeq; refine snd_conv a b };
-  have hfstq : π (fst q = a) { rewrite hqeq; refine fst_conv a b };
-  have hqr2 : π (Pair a b ∈ r) { refine ind_eq (eq_sym hqeq) (λ w, w ∈ r) hqr };
-  // z = Pair(snd q, fst q) = Pair(b,a); witnesses x=b, y=a.
-  refine ∃ᵢ b (∃ᵢ a (∧ᵢ _ hqr2));
-  have h1 : π (z = Pair b (fst q))
-    { refine ind_eq (eq_sym hsndq) (λ w, z = Pair w (fst q)) hzeq };
-  refine ind_eq (eq_sym hfstq) (λ w, z = Pair b w) h1
-end;
-
 // apply_equality: Pair(a,b) ∈ f → f ∈ Pi(A,B) → fapply(f,a) = b
 opaque symbol apply_equality (a b f A : τ ι) (B : τ ι → τ ι) :
   π (Pair a b ∈ f) → π (f ∈ Pi A B) → π (fapply f a = b) ≔
@@ -511,7 +421,7 @@ opaque symbol inj_converse_function (f A B : τ ι) :
 begin
   assume f A B hinj;
   rewrite function_def;
-  assume y w wp hw hwp;
+  assume y w hw wp hwp;
   have hfPi : π (f ∈ Pi A (λ _, B)) { refine inj_is_fun f A B hinj };
   have hwf : π (Pair w y ∈ f) { refine converseD y w f hw };
   have hwpf : π (Pair wp y ∈ f) { refine converseD y wp f hwp };
@@ -785,7 +695,7 @@ begin
   have hdf : π (domain f = A) { refine domain_of_fun f A (λ _, B) hf };
   have hdg : π (domain g = C) { refine domain_of_fun g C (λ _, D) hg };
   rewrite function_def;
-  assume x y yp hxy hxyp;
+  assume x y hxy yp hxyp;
   refine ∨ₑ (UnE (Pair x y) f g hxy) _ _
   { assume h1;
     refine ∨ₑ (UnE (Pair x yp) f g hxyp) _ _
@@ -907,7 +817,7 @@ begin
       have hxA : π (x ∈ A) { refine hCA x hxC };
       have hxdom : π (x ∈ domain f) { refine ind_eq hdomf (λ w, x ∈ w) hxA };
       have hfxI : π (fapply f x ∈ Image f C)
-        { refine ∧ₑ₂ (Image_iff (fapply f x) f C)
+        { refine ∧ₑ₂ (Image_fun_iff (fapply f x) f C hfunc)
             (∃ᵢ x (∧ᵢ (IntI x C (domain f) hxC hxdom) (eq_refl (fapply f x)))) };
       have hyI : π (y ∈ Image f C) { refine ind_eq (eq_sym hfxy) (λ z, z ∈ Image f C) hfxI };
       rewrite hpeq;
@@ -938,7 +848,7 @@ begin
     refine CollectI (restrict f C) (Pi C (λ _, Image f C))
       (λ h, Ball (Image f C) (λ y, Bex C (λ x, fapply h x = y))) hfrPi _;
     assume q hq;
-    have hbex : π (Bex (Int C (domain f)) (λ x, q = fapply f x)) { refine ∧ₑ₁ (Image_iff q f C) hq };
+    have hbex : π (Bex (Int C (domain f)) (λ x, q = fapply f x)) { refine ∧ₑ₁ (Image_fun_iff q f C hfunc) hq };
     refine ∃ₑ hbex _;
     assume x hx;
     have hxC : π (x ∈ C) { refine IntD1 x C (domain f) (∧ₑ₁ hx) };

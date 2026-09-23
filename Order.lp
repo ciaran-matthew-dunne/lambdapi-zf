@@ -959,7 +959,7 @@ opaque symbol converse_function (f A B : τ ι) :
 begin
   assume f A B hinj;
   rewrite function_def;
-  assume x y yp h1 h2;
+  assume x y h1 yp h2;
   have hfun : π (f ∈ Pi A (λ _, B)) { refine inj_is_fun f A B hinj };
   have hy : π (Pair y x ∈ f) { refine converseD x y f h1 };
   have hyp : π (Pair yp x ∈ f) { refine converseD x yp f h2 };
@@ -1029,43 +1029,19 @@ opaque symbol converse_subset (f A B : τ ι) :
   π (f ∈ Pi A (λ _, B)) → π (converse f ⊆ Sigma B (λ _, A)) ≔
 begin
   assume f A B hf q hq;
-  have hq' : π (q ∈ RepFun (Collect f (λ p, `∃ (x : τ ι), `∃ (y : τ ι), p = Pair x y))
-                  (λ p, Pair (snd p) (fst p)))
-    { refine ind_eq (eq_sym (converse_def f)) (λ s, q ∈ s) hq };
-  have hbex : π (Bex (Collect f (λ p, `∃ (x : τ ι), `∃ (y : τ ι), p = Pair x y))
-                     (λ p, q = Pair (snd p) (fst p)))
-    { refine ∧ₑ₁ (RepFun_iff q
-        (Collect f (λ p, `∃ (x : τ ι), `∃ (y : τ ι), p = Pair x y))
-        (λ p, Pair (snd p) (fst p))) hq' };
-  refine ∃ₑ hbex _;
-  assume p hp;
-  have hpC : π (p ∈ Collect f (λ z, `∃ (x : τ ι), `∃ (y : τ ι), z = Pair x y)) { refine ∧ₑ₁ hp };
-  have hqeq : π (q = Pair (snd p) (fst p)) { refine ∧ₑ₂ hp };
-  have hpf : π (p ∈ f) { refine CollectD1 p f (λ z, `∃ (x : τ ι), `∃ (y : τ ι), z = Pair x y) hpC };
-  have hppair : π (`∃ (x : τ ι), `∃ (y : τ ι), p = Pair x y)
-    { refine CollectD2 p f (λ z, `∃ (x : τ ι), `∃ (y : τ ι), z = Pair x y) hpC };
-  refine ∃ₑ hppair _;
-  assume x hx;
-  refine ∃ₑ hx _;
-  assume y hpeq;
-  have hpS : π (p ∈ Sigma A (λ _, B)) { refine Pi_subset_Sigma f A (λ _, B) hf p hpf };
-  have hpxy : π (Pair x y ∈ Sigma A (λ _, B)) { refine ind_eq (eq_sym hpeq) (λ z, z ∈ Sigma A (λ _, B)) hpS };
-  have hbexS : π (Bex A (λ u, Bex B (λ v, Pair x y = Pair u v)))
-    { refine SigmaE (Pair x y) A (λ _, B) hpxy };
-  refine ∃ₑ hbexS _;
+  refine ∃ₑ (converseE q f hq) _; assume y hy;
+  refine ∃ₑ hy _; assume x hxy;
+  // hxy : q = Pair y x ∧ Pair x y ∈ f
+  have hpS : π (Pair x y ∈ Sigma A (λ _, B))
+    { refine Pi_subset_Sigma f A (λ _, B) hf (Pair x y) (∧ₑ₂ hxy) };
+  refine ∃ₑ (SigmaE (Pair x y) A (λ _, B) hpS) _;
   assume u hu;
-  have huA : π (u ∈ A) { refine ∧ₑ₁ hu };
   refine ∃ₑ (∧ₑ₂ hu) _;
   assume v hv;
-  have hvB : π (v ∈ B) { refine ∧ₑ₁ hv };
   have heqp : π (Pair x y = Pair u v) { refine ∧ₑ₂ hv };
-  have hxu : π (x = u) { refine Pair_inject1 x y u v heqp };
-  have hyv : π (y = v) { refine Pair_inject2 x y u v heqp };
-  have hxA : π (x ∈ A) { refine ind_eq hxu (λ z, z ∈ A) huA };
-  have hyB : π (y ∈ B) { refine ind_eq hyv (λ z, z ∈ B) hvB };
-  have hsndp : π (snd p = y) { rewrite hpeq; refine snd_conv x y };
-  have hfstp : π (fst p = x) { rewrite hpeq; refine fst_conv x y };
-  rewrite hqeq; rewrite hsndp; rewrite hfstp;
+  have hxA : π (x ∈ A) { refine ind_eq (Pair_inject1 x y u v heqp) (λ z, z ∈ A) (∧ₑ₁ hu) };
+  have hyB : π (y ∈ B) { refine ind_eq (Pair_inject2 x y u v heqp) (λ z, z ∈ B) (∧ₑ₁ hv) };
+  rewrite (∧ₑ₁ hxy);
   refine SigmaI y x B (λ _, A) hyB hxA
 end;
 
@@ -1138,7 +1114,7 @@ opaque symbol comp_function (f g : τ ι) :
 begin
   assume f g hf hg;
   rewrite function_def;
-  assume x y yp h1 h2;
+  assume x y h1 yp h2;
   have he1 : π (`∃ (z : τ ι), Pair x z ∈ g ∧ Pair z y ∈ f) { refine rcompE_pair x y f g h1 };
   have he2 : π (`∃ (z : τ ι), Pair x z ∈ g ∧ Pair z yp ∈ f) { refine rcompE_pair x yp f g h2 };
   refine ∃ₑ he1 _; assume z1 hz1;
@@ -2215,7 +2191,7 @@ begin
   apply ∧ᵢ
   { assume hz;
     have hbex : π (Bex (Int (pred A a r) (domain f)) (λ x, z = fapply f x))
-      { refine ∧ₑ₁ (Image_iff z f (pred A a r)) hz };
+      { refine ∧ₑ₁ (Image_fun_iff z f (pred A a r) (Pi_function f A (λ _, B) hfun)) hz };
     refine ∃ₑ hbex _;
     assume x hx;
     have hxP : π (x ∈ pred A a r) { refine IntD1 x (pred A a r) (domain f) (∧ₑ₁ hx) };
@@ -2246,7 +2222,7 @@ begin
       { refine ind_eq hdomf (λ w, fapply (converse f) z ∈ w) hcz };
     have hczInt : π (fapply (converse f) z ∈ Int (pred A a r) (domain f))
       { refine IntI (fapply (converse f) z) (pred A a r) (domain f) hczP hczdom };
-    refine ∧ₑ₂ (Image_iff z f (pred A a r)) _;
+    refine ∧ₑ₂ (Image_fun_iff z f (pred A a r) (Pi_function f A (λ _, B) hfun)) _;
     refine ∃ᵢ (fapply (converse f) z) (∧ᵢ hczInt (eq_sym hfcz)) }
 end;
 
@@ -2277,7 +2253,7 @@ begin
       have hxA : π (x ∈ A) { refine hCA x hxC };
       have hxdom : π (x ∈ domain f) { refine ind_eq hdomf (λ w, x ∈ w) hxA };
       have hfxI : π (fapply f x ∈ Image f C)
-        { refine ∧ₑ₂ (Image_iff (fapply f x) f C)
+        { refine ∧ₑ₂ (Image_fun_iff (fapply f x) f C hfunc)
             (∃ᵢ x (∧ᵢ (IntI x C (domain f) hxC hxdom) (eq_refl (fapply f x)))) };
       have hyI : π (y ∈ Image f C) { refine ind_eq (eq_sym hfxy) (λ z, z ∈ Image f C) hfxI };
       rewrite hpeq;
@@ -2309,7 +2285,7 @@ begin
       refine CollectI (restrict f C) (Pi C (λ _, Image f C))
         (λ h, Ball (Image f C) (λ y, Bex C (λ x, fapply h x = y))) hfrPi _;
       assume q hq;
-      have hbex : π (Bex (Int C (domain f)) (λ x, q = fapply f x)) { refine ∧ₑ₁ (Image_iff q f C) hq };
+      have hbex : π (Bex (Int C (domain f)) (λ x, q = fapply f x)) { refine ∧ₑ₁ (Image_fun_iff q f C hfunc) hq };
       refine ∃ₑ hbex _;
       assume x hx;
       have hxC : π (x ∈ C) { refine IntD1 x C (domain f) (∧ₑ₁ hx) };
@@ -2565,7 +2541,7 @@ opaque symbol function_ord_iso_map (A r B s : τ ι) :
 begin
   assume A r B s hwoB;
   rewrite function_def;
-  assume x y yp hxy hxyp;
+  assume x y hxy yp hxyp;
   refine ∃ₑ (ord_iso_mapE (Pair x y) A r B s hxy) _;
   assume x1 h1;
   refine ∃ₑ h1 _;

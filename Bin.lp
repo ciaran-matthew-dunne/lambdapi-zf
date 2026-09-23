@@ -123,7 +123,7 @@ begin
       refine ∨ₑ (∧ₑ₁ (Upair_iff x (singleton a) (Upair a b)) hx) _ _
       { assume h1; rewrite h1; refine hsingle }
       { assume h2; rewrite h2; refine hupair } };
-  rewrite Pair_def;
+  rewrite Pair_eq_Upair;
   rewrite Vfrom_succ;
   refine UnI2 (Upair (singleton a) (Upair a b)) A (Pow (Vfrom A (succ i)))
     (PowI (Upair (singleton a) (Upair a b)) (Vfrom A (succ i)) hsub)
@@ -348,7 +348,7 @@ begin
   have h1 : π (lt (rank a) (rank (singleton a)))
     { refine rank_lt a (singleton a) (singletonI a) };
   have hm : π (singleton a ∈ Pair a b)
-    { rewrite Pair_def; refine UpairI1 (singleton a) (Upair a b) };
+    { rewrite Pair_eq_Upair; refine UpairI1 (singleton a) (Upair a b) };
   refine lt_trans (rank a) (rank (singleton a)) (rank (Pair a b)) h1
     (rank_lt (singleton a) (Pair a b) hm)
 end;
@@ -360,7 +360,7 @@ begin
   have h1 : π (lt (rank b) (rank (Upair a b)))
     { refine rank_lt b (Upair a b) (UpairI2 a b) };
   have hm : π (Upair a b ∈ Pair a b)
-    { rewrite Pair_def; refine UpairI2 (singleton a) (Upair a b) };
+    { rewrite Pair_eq_Upair; refine UpairI2 (singleton a) (Upair a b) };
   refine lt_trans (rank b) (rank (Upair a b)) (rank (Pair a b)) h1
     (rank_lt (Upair a b) (Pair a b) hm)
 end;

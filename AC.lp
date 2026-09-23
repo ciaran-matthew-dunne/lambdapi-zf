@@ -35,7 +35,7 @@ begin
     refine ∧ₑ₂ (Pi_iff empty A B) _;
     refine ∧ᵢ _ (∧ᵢ _ _)
     { rewrite function_def;
-      assume x y yp hxy hxyp;
+      assume x y hxy yp hxyp;
       refine ⊥ₑ (emptyE (Pair x y) hxy) }
     { assume p hp; refine ⊥ₑ (emptyE p hp) }
     { assume x hx;

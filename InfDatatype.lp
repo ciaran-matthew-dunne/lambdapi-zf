@@ -121,7 +121,7 @@ begin
   have hres : π (Upair (singleton a) (Upair a b) ∈ Vfrom A (succ (succ i)))
     { refine priv_doubleton_in_Vfrom (singleton a) (Upair a b) A (succ i)
         (priv_singleton_in_Vfrom a A i ha) (priv_doubleton_in_Vfrom a b A i ha hb) };
-  refine ind_eq (Pair_def a b) (λ w, w ∈ Vfrom A (succ (succ i))) hres
+  refine ind_eq (Pair_eq_Upair a b) (λ w, w ∈ Vfrom A (succ (succ i))) hres
 end;
 
 // port-internal helper (Isabelle Univ.Pair_in_VLimit)

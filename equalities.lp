@@ -4,7 +4,7 @@
 // Proves: commutativity, associativity, absorption, identity, distributivity
 //         for union and intersection; difference identities; subset relationships
 
-require open ZF.ZF_Base ZF.upair;
+require open ZF.ZF_Base ZF.upair ZF.pair;
 
 // ===========================================================================
 // Union identities
@@ -14,7 +14,7 @@ require open ZF.ZF_Base ZF.upair;
 opaque symbol Un_commute (A B : τ ι) : π (Un A B = Un B A) ≔
 begin
   assume A B;
-  refine extension (Un A B) (Un B A) _;
+  refine equality_iffI (Un A B) (Un B A) _;
   assume x;
   apply ∧ᵢ
   { assume h;
@@ -33,7 +33,7 @@ end;
 opaque symbol Un_assoc (A B C : τ ι) : π (Un (Un A B) C = Un A (Un B C)) ≔
 begin
   assume A B C;
-  refine extension (Un (Un A B) C) (Un A (Un B C)) _;
+  refine equality_iffI (Un (Un A B) C) (Un A (Un B C)) _;
   assume x;
   apply ∧ᵢ
   { assume h;
@@ -60,7 +60,7 @@ end;
 opaque symbol Un_absorb (A : τ ι) : π (Un A A = A) ≔
 begin
   assume A;
-  refine extension (Un A A) A _;
+  refine equality_iffI (Un A A) A _;
   assume x;
   apply ∧ᵢ
   { assume h;
@@ -75,7 +75,7 @@ end;
 opaque symbol Un_empty_left (A : τ ι) : π (Un empty A = A) ≔
 begin
   assume A;
-  refine extension (Un empty A) A _;
+  refine equality_iffI (Un empty A) A _;
   assume x;
   apply ∧ᵢ
   { assume h;
@@ -90,7 +90,7 @@ end;
 opaque symbol Un_empty_right (A : τ ι) : π (Un A empty = A) ≔
 begin
   assume A;
-  refine extension (Un A empty) A _;
+  refine equality_iffI (Un A empty) A _;
   assume x;
   apply ∧ᵢ
   { assume h;
@@ -109,7 +109,7 @@ end;
 opaque symbol Int_commute (A B : τ ι) : π (Int A B = Int B A) ≔
 begin
   assume A B;
-  refine extension (Int A B) (Int B A) _;
+  refine equality_iffI (Int A B) (Int B A) _;
   assume x;
   apply ∧ᵢ
   { assume h;
@@ -126,7 +126,7 @@ end;
 opaque symbol Int_assoc (A B C : τ ι) : π (Int (Int A B) C = Int A (Int B C)) ≔
 begin
   assume A B C;
-  refine extension (Int (Int A B) C) (Int A (Int B C)) _;
+  refine equality_iffI (Int (Int A B) C) (Int A (Int B C)) _;
   assume x;
   apply ∧ᵢ
   { assume h;
@@ -147,7 +147,7 @@ end;
 opaque symbol Int_absorb (A : τ ι) : π (Int A A = A) ≔
 begin
   assume A;
-  refine extension (Int A A) A _;
+  refine equality_iffI (Int A A) A _;
   assume x;
   apply ∧ᵢ
   { assume h; refine IntD1 x A A h }
@@ -159,7 +159,7 @@ opaque symbol Int_Un_distrib (A B C : τ ι) :
   π (Int A (Un B C) = Un (Int A B) (Int A C)) ≔
 begin
   assume A B C;
-  refine extension (Int A (Un B C)) (Un (Int A B) (Int A C)) _;
+  refine equality_iffI (Int A (Un B C)) (Un (Int A B) (Int A C)) _;
   assume x;
   apply ∧ᵢ
   { assume h;
@@ -201,7 +201,7 @@ end;
 opaque symbol Diff_empty (A : τ ι) : π (Diff A empty = A) ≔
 begin
   assume A;
-  refine extension (Diff A empty) A _;
+  refine equality_iffI (Diff A empty) A _;
   assume x;
   apply ∧ᵢ
   { assume h; refine DiffD1 x A empty h }
@@ -268,7 +268,7 @@ begin
 end;
 
 // ===========================================================================
-// Equality transitivity + RepFun congruence
+// Equality transitivity
 // (equalities-level helpers; used by Epsilon/rank and OrderArith/wfrank)
 // ===========================================================================
 
@@ -278,30 +278,6 @@ opaque symbol eq_trans [a] [x y z : τ a] :
 begin
   assume a x y z hxy hyz;
   rewrite hxy; apply hyz
-end;
-
-// RepFun congruence: if f and g agree on A, then RepFun A f = RepFun A g.
-opaque symbol RepFun_cong (A : τ ι) (f g : τ ι → τ ι) :
-  π (Ball A (λ x, f x = g x)) → π (RepFun A f = RepFun A g) ≔
-begin
-  assume A f g hfg;
-  refine subset_antisym (RepFun A f) (RepFun A g) _ _
-  { assume c hc;
-    have hbex : π (Bex A (λ x, c = f x)) { refine ∧ₑ₁ (RepFun_iff c A f) hc };
-    refine ∃ₑ hbex _;
-    assume x hx;
-    have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
-    have hcfx : π (c = f x) { refine ∧ₑ₂ hx };
-    have hcgx : π (c = g x) { refine eq_trans hcfx (hfg x hxA) };
-    rewrite hcgx; refine RepFunI x A g hxA }
-  { assume c hc;
-    have hbex : π (Bex A (λ x, c = g x)) { refine ∧ₑ₁ (RepFun_iff c A g) hc };
-    refine ∃ₑ hbex _;
-    assume x hx;
-    have hxA : π (x ∈ A) { refine ∧ₑ₁ hx };
-    have hcgx : π (c = g x) { refine ∧ₑ₂ hx };
-    have hcfx : π (c = f x) { rewrite (hfg x hxA); apply hcgx };
-    rewrite hcfx; refine RepFunI x A f hxA }
 end;
 
 // ===========================================================================
@@ -360,4 +336,292 @@ begin
   { assume hxA;
     refine DiffI x B (Diff C A) (hAB x hxA) _;
     assume hxCA; refine DiffD2 x C A hxCA hxA }
+end;
+
+// ===========================================================================
+// Relations: converse, domain, range, field, image, vimage  (equalities.thy)
+// The constants are defined in ZF_Base.lp exactly as in Isabelle.
+// ===========================================================================
+
+opaque symbol converseI (a b r : τ ι) :
+  π (Pair a b ∈ r) → π (Pair b a ∈ converse r) ≔
+begin
+  assume a b r hab;
+  rewrite converse_def;
+  refine ReplaceI (Pair a b) (Pair b a) r
+    (λ w z, `∃ (x : τ ι), `∃ (y : τ ι), w = Pair x y ∧ z = Pair y x)
+    (∃ᵢ a (∃ᵢ b (∧ᵢ (eq_refl (Pair a b)) (eq_refl (Pair b a))))) hab _;
+  assume z hz;
+  refine ∃ₑ hz _; assume x hx; refine ∃ₑ hx _; assume y hy;
+  have hax : π (a = x) { refine Pair_inject1 a b x y (∧ₑ₁ hy) };
+  have hby : π (b = y) { refine Pair_inject2 a b x y (∧ₑ₁ hy) };
+  rewrite (∧ₑ₂ hy); rewrite hax; rewrite hby; reflexivity
+end;
+
+// NOTE: Isabelle's converseE is an elimination rule; this ∃-valued form is
+// the port's historical shape (statement-shape pass pending).
+opaque symbol converseE (z r : τ ι) :
+  π (z ∈ converse r) →
+  π (`∃ (x : τ ι), `∃ (y : τ ι), z = Pair x y ∧ Pair y x ∈ r) ≔
+begin
+  assume z r h;
+  refine ReplaceE2 z r
+    (λ w z, `∃ (x : τ ι), `∃ (y : τ ι), w = Pair x y ∧ z = Pair y x)
+    (`∃ (x : τ ι), `∃ (y : τ ι), z = Pair x y ∧ Pair y x ∈ r)
+    (ind_eq (eq_sym (converse_def r)) (λ s, z ∈ s) h) _;
+  assume w hw hQ;
+  refine ∃ₑ hQ _; assume x hx; refine ∃ₑ hx _; assume y hy;
+  refine ∃ᵢ y (∃ᵢ x (∧ᵢ (∧ₑ₂ hy) (ind_eq (eq_sym (∧ₑ₁ hy)) (λ s, s ∈ r) hw)))
+end;
+
+opaque symbol converseD (a b r : τ ι) :
+  π (Pair a b ∈ converse r) → π (Pair b a ∈ r) ≔
+begin
+  assume a b r h;
+  refine ∃ₑ (converseE (Pair a b) r h) _; assume x hx;
+  refine ∃ₑ hx _; assume y hy;
+  have hax : π (a = x) { refine Pair_inject1 a b x y (∧ₑ₁ hy) };
+  have hby : π (b = y) { refine Pair_inject2 a b x y (∧ₑ₁ hy) };
+  rewrite hax; rewrite hby; refine ∧ₑ₂ hy
+end;
+
+opaque symbol converse_iff (a b r : τ ι) :
+  π (Pair a b ∈ converse r ⇔ Pair b a ∈ r) ≔
+begin
+  assume a b r;
+  refine ∧ᵢ (converseD a b r) (converseI b a r)
+end;
+
+opaque symbol domain_iff (a r : τ ι) :
+  π (a ∈ domain r ⇔ (`∃ (y : τ ι), Pair a y ∈ r)) ≔
+begin
+  assume a r;
+  rewrite domain_def;
+  apply ∧ᵢ
+  { assume ha;
+    refine ReplaceE2 a r (λ w x, `∃ (y : τ ι), w = Pair x y)
+      (`∃ (y : τ ι), Pair a y ∈ r) ha _;
+    assume w hw hQ;
+    refine ∃ₑ hQ _; assume y hy;
+    refine ∃ᵢ y (ind_eq (eq_sym hy) (λ s, s ∈ r) hw) }
+  { assume h;
+    refine ∃ₑ h _; assume y hy;
+    refine ReplaceI (Pair a y) a r (λ w x, `∃ (y : τ ι), w = Pair x y)
+      (∃ᵢ y (eq_refl (Pair a y))) hy _;
+    assume x hx;
+    refine ∃ₑ hx _; assume y' hy';
+    refine eq_sym (Pair_inject1 a y x y' hy') }
+end;
+
+opaque symbol domainI (a b r : τ ι) :
+  π (Pair a b ∈ r) → π (a ∈ domain r) ≔
+begin
+  assume a b r h;
+  refine ∧ₑ₂ (domain_iff a r) (∃ᵢ b h)
+end;
+
+// NOTE: Isabelle's domainE is an elimination rule; ∃-valued port shape
+// (statement-shape pass pending).
+opaque symbol domainE (a r : τ ι) :
+  π (a ∈ domain r) → π (`∃ (b : τ ι), Pair a b ∈ r) ≔
+begin
+  assume a r h;
+  refine ∧ₑ₁ (domain_iff a r) h
+end;
+
+opaque symbol rangeI (a b r : τ ι) :
+  π (Pair a b ∈ r) → π (b ∈ range r) ≔
+begin
+  assume a b r h;
+  rewrite range_def;
+  refine domainI b a (converse r) (converseI a b r h)
+end;
+
+// NOTE: Isabelle's rangeE is an elimination rule; ∃-valued port shape
+// (statement-shape pass pending).
+opaque symbol rangeE (b r : τ ι) :
+  π (b ∈ range r) → π (`∃ a : τ ι, Pair a b ∈ r) ≔
+begin
+  assume b r h;
+  have hd : π (b ∈ domain (converse r))
+    { refine ind_eq (eq_sym (range_def r)) (λ s, b ∈ s) h };
+  refine ∃ₑ (domainE b (converse r) hd) _;
+  assume a ha;
+  refine ∃ᵢ a (converseD b a r ha)
+end;
+
+opaque symbol image_iff (b r A : τ ι) :
+  π (b ∈ Image r A ⇔ Bex A (λ x, Pair x b ∈ r)) ≔
+begin
+  assume b r A;
+  rewrite Image_def;
+  apply ∧ᵢ
+  { assume hb; refine CollectD2 b (range r) (λ y, Bex A (λ x, Pair x y ∈ r)) hb }
+  { assume h;
+    refine ∃ₑ h _; assume x hx;
+    refine CollectI b (range r) (λ y, Bex A (λ x, Pair x y ∈ r))
+      (rangeI x b r (∧ₑ₂ hx)) h }
+end;
+
+opaque symbol image_singleton_iff (b a r : τ ι) :
+  π (b ∈ Image r (singleton a) ⇔ Pair a b ∈ r) ≔
+begin
+  assume b a r;
+  apply ∧ᵢ
+  { assume hb;
+    refine ∃ₑ (∧ₑ₁ (image_iff b r (singleton a)) hb) _; assume x hx;
+    rewrite left (∧ₑ₁ (singleton_iff x a) (∧ₑ₁ hx)); refine ∧ₑ₂ hx }
+  { assume h;
+    refine ∧ₑ₂ (image_iff b r (singleton a)) (∃ᵢ a (∧ᵢ (singletonI a) h)) }
+end;
+
+opaque symbol imageI (a b r A : τ ι) :
+  π (Pair a b ∈ r) → π (a ∈ A) → π (b ∈ Image r A) ≔
+begin
+  assume a b r A hab ha;
+  refine ∧ₑ₂ (image_iff b r A) (∃ᵢ a (∧ᵢ ha hab))
+end;
+
+opaque symbol imageE (b r A : τ ι) (P : Prop) :
+  π (b ∈ Image r A) → (Π (x : τ ι), π (Pair x b ∈ r) → π (x ∈ A) → π P) → π P ≔
+begin
+  assume b r A P hb hP;
+  refine ∃ₑ (∧ₑ₁ (image_iff b r A) hb) _; assume x hx;
+  refine hP x (∧ₑ₂ hx) (∧ₑ₁ hx)
+end;
+
+opaque symbol vimage_iff (a r B : τ ι) :
+  π (a ∈ vimage r B ⇔ Bex B (λ y, Pair a y ∈ r)) ≔
+begin
+  assume a r B;
+  rewrite vimage_def;
+  apply ∧ᵢ
+  { assume ha;
+    refine ∃ₑ (∧ₑ₁ (image_iff a (converse r) B) ha) _; assume y hy;
+    refine ∃ᵢ y (∧ᵢ (∧ₑ₁ hy) (converseD y a r (∧ₑ₂ hy))) }
+  { assume h;
+    refine ∃ₑ h _; assume y hy;
+    refine ∧ₑ₂ (image_iff a (converse r) B)
+      (∃ᵢ y (∧ᵢ (∧ₑ₁ hy) (converseI a y r (∧ₑ₂ hy)))) }
+end;
+
+opaque symbol vimage_singleton_iff (a b r : τ ι) :
+  π (a ∈ vimage r (singleton b) ⇔ Pair a b ∈ r) ≔
+begin
+  assume a b r;
+  apply ∧ᵢ
+  { assume ha;
+    refine ∃ₑ (∧ₑ₁ (vimage_iff a r (singleton b)) ha) _; assume y hy;
+    rewrite left (∧ₑ₁ (singleton_iff y b) (∧ₑ₁ hy)); refine ∧ₑ₂ hy }
+  { assume h;
+    refine ∧ₑ₂ (vimage_iff a r (singleton b)) (∃ᵢ b (∧ᵢ (singletonI b) h)) }
+end;
+
+opaque symbol vimageI (a b r B : τ ι) :
+  π (Pair a b ∈ r) → π (b ∈ B) → π (a ∈ vimage r B) ≔
+begin
+  assume a b r B hab hb;
+  refine ∧ₑ₂ (vimage_iff a r B) (∃ᵢ b (∧ᵢ hb hab))
+end;
+
+opaque symbol vimageE (a r B : τ ι) (P : Prop) :
+  π (a ∈ vimage r B) → (Π (x : τ ι), π (Pair a x ∈ r) → π (x ∈ B) → π P) → π P ≔
+begin
+  assume a r B P ha hP;
+  refine ∃ₑ (∧ₑ₁ (vimage_iff a r B) ha) _; assume x hx;
+  refine hP x (∧ₑ₂ hx) (∧ₑ₁ hx)
+end;
+
+// ---------------------------------------------------------------------------
+// Port helpers: transparent names for Isabelle's r-``{a}, r``{a}, r-``X
+// (their unfolding IS the Isabelle term, so statements using them are
+// verbatim), relational composition, identity relation.
+// ---------------------------------------------------------------------------
+
+symbol vimage_singleton (r a : τ ι) : τ ι ≔ vimage r (singleton a);
+
+opaque symbol vimage_singletonI (x a r : τ ι) :
+  π (Pair x a ∈ r) → π (x ∈ vimage_singleton r a) ≔
+begin
+  assume x a r h;
+  refine ∧ₑ₂ (vimage_singleton_iff x a r) h
+end;
+
+opaque symbol vimage_singletonD (x a r : τ ι) :
+  π (x ∈ vimage_singleton r a) → π (Pair x a ∈ r) ≔
+begin
+  assume x a r h;
+  refine ∧ₑ₁ (vimage_singleton_iff x a r) h
+end;
+
+symbol rel_image_sing (r a : τ ι) : τ ι ≔ Image r (singleton a);
+
+opaque symbol rel_image_singI (a b r : τ ι) :
+  π (Pair a b ∈ r) → π (b ∈ rel_image_sing r a) ≔
+begin
+  assume a b r hab;
+  refine ∧ₑ₂ (image_singleton_iff b a r) hab
+end;
+
+opaque symbol rel_image_singD (a b r : τ ι) :
+  π (b ∈ rel_image_sing r a) → π (Pair a b ∈ r) ≔
+begin
+  assume a b r h;
+  refine ∧ₑ₁ (image_singleton_iff b a r) h
+end;
+
+symbol rel_vimage (r X : τ ι) : τ ι ≔ vimage r X;
+
+opaque symbol rel_vimageI (x y r X : τ ι) :
+  π (Pair x y ∈ r) → π (y ∈ X) → π (x ∈ rel_vimage r X) ≔
+begin
+  assume x y r X hxy hyX;
+  refine vimageI x y r X hxy hyX
+end;
+
+opaque symbol rel_vimageD (x r X : τ ι) :
+  π (x ∈ rel_vimage r X) → π (Bex X (λ y, Pair x y ∈ r)) ≔
+begin
+  assume x r X h;
+  refine ∧ₑ₁ (vimage_iff x r X) h
+end;
+
+// rcomp(r, s) = { Pair(x,z) | ∃y. Pair(x,y) ∈ s ∧ Pair(y,z) ∈ r }
+// (Isabelle's `comp`/`r O s` is defined in Perm.thy; pending move.)
+constant symbol rcomp (r s : τ ι) : τ ι;
+constant symbol rcomp_def (r s : τ ι) :
+  π (rcomp r s = Collect (Sigma (domain s) (λ _, range r))
+    (λ p, `∃ (y : τ ι), Pair (fst p) y ∈ s ∧ Pair y (snd p) ∈ r));
+
+// id_rel(A) = { Pair(x,x) | x ∈ A }
+symbol id_rel (A : τ ι) : τ ι ≔ RepFun A (λ x, Pair x x);
+
+// ===========================================================================
+// field_rel_subset: r ⊆ A*A → field(r) ⊆ A   (from Order.thy / WF infra)
+//   field(r) = domain(r) ∪ range(r); both project into A when r ⊆ A*A.
+// ===========================================================================
+opaque symbol field_rel_subset (r A : τ ι) :
+  π (r ⊆ Sigma A (λ _, A)) → π (field r ⊆ A) ≔
+begin
+  assume r A hsub x hx;
+  // hx : x ∈ field r = Un (domain r) (range r)
+  have hx' : π (x ∈ Un (domain r) (range r))
+    { refine ind_eq (eq_sym (field_def r)) (λ s, x ∈ s) hx };
+  have hor : π (x ∈ domain r ∨ x ∈ range r)
+    { refine UnE x (domain r) (range r) hx' };
+  refine ∨ₑ hor _ _
+  { // x ∈ domain r : ∃b. Pair x b ∈ r ⊆ A*A, so fst = x ∈ A
+    assume hdom;
+    refine ∃ₑ (domainE x r hdom) _;
+    assume b hb;
+    have hS : π (Pair x b ∈ Sigma A (λ _, A)) { refine hsub (Pair x b) hb };
+    refine ind_eq (eq_sym (fst_conv x b)) (λ w, w ∈ A)
+      (SigmaD1 (Pair x b) A (λ _, A) hS) }
+  { // x ∈ range r : ∃a. Pair a x ∈ r ⊆ A*A, so snd = x ∈ A
+    assume hran;
+    refine ∃ₑ (rangeE x r hran) _;
+    assume a ha;
+    have hS : π (Pair a x ∈ Sigma A (λ _, A)) { refine hsub (Pair a x) ha };
+    refine ind_eq (eq_sym (snd_conv a x)) (λ w, w ∈ A)
+      (SigmaD2 (Pair a x) A (λ _, A) hS) }
 end;

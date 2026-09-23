@@ -1,0 +1,14 @@
+# The trusted base of lambdapi-zf: every bare logical axiom of the port,
+# one per line as `<name> <declaration after the name>` (whitespace-normalised).
+# check.py's trusted-axioms gate fails unless the port's axioms are EXACTLY these.
+# They are Isabelle/ZF's `axiomatization` (ZF_Base.thy) verbatim, plus the
+# axiom of choice (AC.thy). Everything else is a proved lemma or a
+# shape-checked conservative `X_def` definition.
+
+extension (A B : τ ι) : π (A = B ⇔ (A ⊆ B ∧ B ⊆ A))
+Union_iff (A C : τ ι) : π (A ∈ Union C ⇔ Bex C (λ B, A ∈ B))
+Pow_iff (A B : τ ι) : π (A ∈ Pow B ⇔ A ⊆ B)
+infinity : π (empty ∈ Inf ∧ Ball Inf (λ y, succ y ∈ Inf))
+foundation (A : τ ι) : π (A = empty ∨ Bex A (λ x, Ball x (λ y, y ∉ A)))
+replacement (A : τ ι) (P : τ ι → τ ι → Prop) (b : τ ι) : π (Ball A (λ x, `∀ (y : τ ι), `∀ (z : τ ι), P x y ∧ P x z ⇒ y = z)) → π (b ∈ PrimReplace A P ⇔ Bex A (λ x, P x b))
+AC (a A : τ ι) (B : τ ι → τ ι) : π (a ∈ A) → (Π x : τ ι, π (x ∈ A) → π (`∃ (y : τ ι), y ∈ B x)) → π (`∃ (z : τ ι), z ∈ Pi A B)

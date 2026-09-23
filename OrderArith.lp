@@ -2760,10 +2760,8 @@ begin
       (λ y, succ (fapply (Lambda (vimage_singleton r a)
         (λ x, wfrec r x (λ x2 f, Union (RepFun (vimage_singleton r x2) (λ y2, succ (fapply f y2)))))) y))
     = RepFun (vimage_singleton r a) (λ y, succ (wfrank r y)))
-    { refine RepFun_cong (vimage_singleton r a)
-        (λ y, succ (fapply (Lambda (vimage_singleton r a)
-          (λ x, wfrec r x (λ x2 f, Union (RepFun (vimage_singleton r x2) (λ y2, succ (fapply f y2)))))) y))
-        (λ y, succ (wfrank r y)) _;
+    { refine RepFun_cong (vimage_singleton r a) (vimage_singleton r a) (λ y, succ (fapply (Lambda (vimage_singleton r a)
+          (λ x, wfrec r x (λ x2 f, Union (RepFun (vimage_singleton r x2) (λ y2, succ (fapply f y2)))))) y)) (λ y, succ (wfrank r y)) (eq_refl (vimage_singleton r a)) _;
       assume y hy;
       have hbeta : π (fapply (Lambda (vimage_singleton r a)
           (λ x, wfrec r x (λ x2 f, Union (RepFun (vimage_singleton r x2) (λ y2, succ (fapply f y2)))))) y

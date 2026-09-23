@@ -118,7 +118,7 @@ begin
     { refine ind_eq hVs1 (λ w, Upair x y ∈ w)
         (UnI2 (Upair x y) A (Pow (Vfrom A (Un i j))) hup) };
   have hpair_sub : π (Pair x y ⊆ Vfrom A (succ (Un i j)))
-    { refine ind_eq (Pair_def x y) (λ w, w ⊆ Vfrom A (succ (Un i j))) _;
+    { refine ind_eq (Pair_eq_Upair x y) (λ w, w ⊆ Vfrom A (succ (Un i j))) _;
       assume z hz;
       refine ∨ₑ (UpairE z (singleton x) (Upair x y) hz) _ _
       { assume h1; refine ind_eq h1 (λ w, w ∈ Vfrom A (succ (Un i j))) hsing1 }
@@ -442,13 +442,13 @@ begin
   have h1 : π (lt (rank l) (rank (Upair a l)))
     { refine rank_lt l (Upair a l) (UpairI2 a l) };
   have h2 : π (Upair a l ∈ Pair a l)
-    { refine ind_eq (Pair_def a l) (λ w, Upair a l ∈ w)
+    { refine ind_eq (Pair_eq_Upair a l) (λ w, Upair a l ∈ w)
         (UpairI2 (singleton a) (Upair a l)) };
   have h7 : π (lt (rank l) (rank (Pair a l)))
     { refine lt_trans (rank l) (rank (Upair a l)) (rank (Pair a l)) h1
         (rank_lt (Upair a l) (Pair a l) h2) };
   have h4 : π (Upair one (Pair a l) ∈ Pair one (Pair a l))
-    { refine ind_eq (Pair_def one (Pair a l)) (λ w, Upair one (Pair a l) ∈ w)
+    { refine ind_eq (Pair_eq_Upair one (Pair a l)) (λ w, Upair one (Pair a l) ∈ w)
         (UpairI2 (singleton one) (Upair one (Pair a l))) };
   have h6 : π (lt (rank (Pair a l)) (rank (Pair one (Pair a l))))
     { refine lt_trans (rank (Pair a l)) (rank (Upair one (Pair a l)))
@@ -2520,22 +2520,18 @@ end;
 // (** nth **)
 // ===========================================================================
 
-// port-internal helper — a Lambda applied outside its domain gives 0 (the
-// THE-based fapply has no witness); func.lp does not port Isabelle's
-// apply_0/apply_equality machinery for this case.
+// port-internal helper — a Lambda applied outside its domain gives 0
+// (via func.lp's apply_0).
 private opaque symbol fapply_Lambda_out (A : τ ι) (b : τ ι → τ ι) (x : τ ι) :
   π (x ∉ A) → π (fapply (Lambda A b) x = empty) ≔
 begin
   assume A b x hnx;
-  rewrite (fapply_def (Lambda A b) x);
-  refine the_0 (λ y, Pair x y ∈ Lambda A b) _;
-  assume hex;
-  refine ∃ₑ hex _; assume y hy;
+  refine apply_0 x (Lambda A b) _;
+  assume hd;
+  refine ∃ₑ (domainE x (Lambda A b) hd) _; assume y hy;
   have hmem : π (Pair x y ∈ RepFun A (λ x2, Pair x2 (b x2)))
-    { refine ind_eq (eq_sym (Lambda_def A b)) (λ w, Pair x y ∈ w) (∧ₑ₁ hy) };
-  have hbex : π (Bex A (λ x2, Pair x y = Pair x2 (b x2)))
-    { refine ∧ₑ₁ (RepFun_iff (Pair x y) A (λ x2, Pair x2 (b x2))) hmem };
-  refine ∃ₑ hbex _; assume x2 hx2;
+    { refine ind_eq (eq_sym (Lambda_def A b)) (λ w, Pair x y ∈ w) hy };
+  refine ∃ₑ (∧ₑ₁ (RepFun_iff (Pair x y) A (λ x2, Pair x2 (b x2))) hmem) _; assume x2 hx2;
   have hxx2 : π (x = x2) { refine Pair_inject1 x y x2 (b x2) (∧ₑ₂ hx2) };
   refine hnx (ind_eq hxx2 (λ w, w ∈ A) (∧ₑ₁ hx2))
 end;
