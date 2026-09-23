@@ -3559,7 +3559,7 @@ end;
 // though the `i` bound inside the ∃ in the conclusion shadows it (so the
 // hypothesis is, as stated, unused) — ported literally per CLAUDE.md's
 // faithfulness requirement, not "fixed".
-opaque symbol set_of_list_zip (xs A ys B i : τ ι) :
+opaque symbol set_of_list_zip_fs (xs A ys B i : τ ι) :
   π (xs ∈ list A) → π (ys ∈ list B) → π (i ∈ omega) →
   π (set_of_list (zip xs ys)
      = Collect (Sigma A (λ _, B))
@@ -3644,6 +3644,20 @@ begin
       (λ i2b, lt i2b (min (length xs) (length ys)) ∧ p = nth i2b (zip xs ys)) i2
       (∧ᵢ hlt hpeq) hi2 }
 end;
+
+opaque symbol set_of_list_zip (xs A ys B i : τ ι) :
+  π (xs ∈ list A) → π (ys ∈ list B) → π (i ∈ omega) →
+  π (set_of_list (zip xs ys)
+     = Collect (Sigma A (λ _, B))
+         (split (λ x y, Bex omega (λ i2, lt i2 (min (length xs) (length ys))
+                ∧ x = nth i2 xs ∧ y = nth i2 ys)))) ≔
+begin
+  assume xs A ys B i hxs hys hi;
+  rewrite set_of_list_zip_fs xs A ys B i hxs hys hi;
+  refine Collect_cong (Sigma A (λ _, B)) (Sigma A (λ _, B)) _ _ (eq_refl (Sigma A (λ _, B))) _;
+  assume p hp; rewrite split_def; refine ⇔_refl
+end;
+
 
 // ===========================================================================
 // (** list_update **)
