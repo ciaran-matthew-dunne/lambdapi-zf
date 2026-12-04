@@ -36,7 +36,7 @@ Build, census and anti-cheat gates are one tool:
 
 Requires Lambdapi ≥ 4.0.0 and
 [lambdapi-stdlib](https://github.com/Deducteam/lambdapi-stdlib) ≥ 2.0.0.
-CI checks every combination of their latest release and development version.
+CI checks the latest releases and development versions of both.
 
 ```bash
 opam repository add lambdapi https://github.com/deducteam/opam-lambdapi-repository.git  # once

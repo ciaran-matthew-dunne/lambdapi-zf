@@ -63,7 +63,8 @@ isabelle-src/*.thy    the Isabelle/ZF sources being ported (the source of truth)
 Makefile, opam        packaging only (`opam install`, lambdapi's `make test_libs`):
                       `make` writes .lpo, `make install` copies to <lib_root>/ZF
 .github/workflows/    CI: ./check.py --gate + make install, on lambdapi
-                      {4.0.0, dev} × lambdapi-stdlib {2.0.0, dev}
+                      {4.0.0, dev} × lambdapi-stdlib {2.0.0, dev}, minus
+                      4.0.0 × stdlib-dev (stdlib master needs lambdapi > 4.0.0)
 ```
 
 `Stdlib.*` (Set, Prop, FOL, Eq, Classic, Impred, HOL, PropExt, Epsilon) is the

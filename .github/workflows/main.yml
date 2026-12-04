@@ -13,6 +13,11 @@ jobs:
       matrix:
         lambdapi-version: [dev, 4.0.0]
         lambdapi-stdlib-version: [dev, 2.0.0]
+        exclude:
+          # stdlib master's `make install` passes lambdapi.pkg to
+          # `lambdapi install`, which only lambdapi > 4.0.0 accepts (#1611).
+          - lambdapi-version: 4.0.0
+            lambdapi-stdlib-version: dev
 
     runs-on: ubuntu-latest
 
