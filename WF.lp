@@ -50,7 +50,7 @@ opaque symbol wf_on_unfold (A r : τ ι) :
     Bex Z (λ x, Ball Z (λ y, Pair y x ∉ r)))) ≔
 begin
   assume A r;
-  refine propExt _ _ _ _
+  refine Stdlib.PropExt.propExt _ _ _ _
   { assume h Z hZA hZne;
     have hw : π (wf (Int r (Sigma A (λ _, A))))
       { refine ind_eq (eq_sym (wf_on_def A r)) (λ p, p) h };

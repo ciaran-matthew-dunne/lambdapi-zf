@@ -909,7 +909,7 @@ opaque symbol Limit_unfold (i : τ ι) :
   π (Limit i = (Ord i ∧ i ≠ empty ∧ (`∀ (y : τ ι), y ∈ i ⇒ succ y ∈ i))) ≔
 begin
   assume i;
-  refine propExt _ _ _ _
+  refine Stdlib.PropExt.propExt _ _ _ _
   { assume h;
     have h' : π (Ord i ∧ lt empty i ∧ (`∀ (y : τ ι), lt y i ⇒ lt (succ y) i))
       { refine ind_eq (eq_sym (Limit_def i)) (λ p, p) h };

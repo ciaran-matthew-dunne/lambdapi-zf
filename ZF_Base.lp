@@ -9,7 +9,11 @@
 // (Stdlib.Impred); Isabelle's meta-level ⇒ on o → ⤳ (Stdlib.HOL).
 
 require open Stdlib.Set Stdlib.Prop Stdlib.FOL Stdlib.Eq
-             Stdlib.Classic Stdlib.Impred Stdlib.HOL Stdlib.PropExt;
+             Stdlib.Classic Stdlib.Impred Stdlib.HOL;
+// PropExt is required but NOT opened: only its axiom `propExt` is used, and
+// opening it would let its lemma names (e.g. stdlib ≥ 2.0.0's
+// `⇔_refl : (x ⇔ x) = ⊤`) shadow Stdlib.Prop's.
+require Stdlib.PropExt;
 
 // Definition-encoding convention: each Isabelle `definition` is a declared
 // constant plus a `<name>_def` defining axiom whose RHS is Isabelle's body

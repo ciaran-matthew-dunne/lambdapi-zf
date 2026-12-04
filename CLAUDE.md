@@ -60,10 +60,19 @@ check.py              THE tool: build/dashboard/gates/completeness/fidelity (§1
 isabelle-src/*.thy    the Isabelle/ZF sources being ported (the source of truth)
 .claude/hooks/        lp_check.py — edit-time type-check hook
 .claude/settings.json shared: enables the hook + common permissions
+Makefile, opam        packaging only (`opam install`, lambdapi's `make test_libs`):
+                      `make` writes .lpo, `make install` copies to <lib_root>/ZF
+.github/workflows/    CI: ./check.py --gate + make install, on lambdapi
+                      {4.0.0, dev} × lambdapi-stdlib {2.0.0, dev}
 ```
 
-`Stdlib.*` (Set, Prop, FOL, Eq, Classic, Impred, HOL, PropExt, Epsilon) ships
-with Lambdapi's library root; `ZF.*` resolves locally via `lambdapi.pkg`.
+`Stdlib.*` (Set, Prop, FOL, Eq, Classic, Impred, HOL, PropExt, Epsilon) is the
+**lambdapi-stdlib** opam package (≥ 2.0.0), installed in Lambdapi's library
+root; `ZF.*` resolves locally via `lambdapi.pkg`. `Stdlib.PropExt` is
+`require`d but deliberately **not opened** (only `Stdlib.PropExt.propExt` is
+used): since stdlib 2.0.0 it declares names such as `⇔_refl : (x ⇔ x) = ⊤`
+that would shadow `Stdlib.Prop`'s. Don't open further stdlib modules casually
+for the same reason: the stdlib is actively renaming toward Rocq's names.
 
 ---
 
