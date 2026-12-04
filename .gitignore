@@ -25,3 +25,6 @@
 
 # Agent worktrees
 .claude/worktrees/
+
+# make (opam build) artifacts
+lpo.mk

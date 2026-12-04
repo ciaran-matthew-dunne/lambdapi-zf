@@ -5,5 +5,5 @@ ports to Lambdapi. They are the source of truth for both statement fidelity and
 completeness audits (`./check.py --missing`, `./check.py --fidelity`).
 
 Provenance: the Isabelle distribution (`src/ZF`), distributed under the
-Isabelle/BSD-style licence (see <https://isabelle.in.tum.de>). They are included
+Isabelle/BSD-style licence, reproduced in [`../LICENSE`](../LICENSE). They are included
 here unmodified, purely as reference material for the port — do not edit them.

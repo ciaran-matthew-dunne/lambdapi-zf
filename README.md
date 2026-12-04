@@ -32,6 +32,26 @@ Build, census and anti-cheat gates are one tool:
 ./check.py --table           # regenerates the coverage table below
 ```
 
+## Installation and use
+
+Requires Lambdapi ≥ 4.0.0 and
+[lambdapi-stdlib](https://github.com/Deducteam/lambdapi-stdlib) ≥ 2.0.0.
+CI checks every combination of their latest release and development version.
+
+```bash
+opam repository add lambdapi https://github.com/deducteam/opam-lambdapi-repository.git  # once
+opam install lambdapi-zf
+```
+
+From the sources: `opam install .` or, with the dependencies already
+installed, `make && make install`. The modules live under the root path
+`ZF` (one per Isabelle theory), so a development with its own `lambdapi.pkg`
+can write e.g.:
+
+```
+require open Stdlib.Set Stdlib.Prop ZF.ZF_Base ZF.upair ZF.Ordinal ZF.ZFC;
+```
+
 ## Known fidelity gaps
 
 Completeness is total, definitions and statement shapes have been audited
@@ -161,3 +181,9 @@ Umbrella · choice
   InfDatatype   ← Datatype, Univ, Finite, Cardinal_AC
   ZFC           ← ZF, InfDatatype
 ```
+
+## License
+
+BSD-3-Clause (see [`LICENSE`](LICENSE)). The port is derived from Isabelle/ZF,
+by Lawrence C Paulson and contributors, whose BSD-style licence is reproduced
+in the same file.

@@ -1,0 +1,60 @@
+name: build
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        lambdapi-version: [dev, 4.0.0]
+        lambdapi-stdlib-version: [dev, 2.0.0]
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out library
+        uses: actions/checkout@v7
+
+      - name: Install ocaml and opam
+        uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: 5.5.2
+          opam-repositories: |
+            default: https://github.com/ocaml/opam-repository.git
+            lambdapi: https://github.com/deducteam/opam-lambdapi-repository.git
+
+      - name: Install lambdapi.${{ matrix.lambdapi-version }}
+        run: opam install lambdapi.${{ matrix.lambdapi-version }}
+        if: matrix.lambdapi-version != 'dev'
+
+      - name: Install lambdapi development version
+        run: |
+          opam pin -n --dev-repo lambdapi
+          opam install lambdapi
+        if: matrix.lambdapi-version == 'dev'
+
+      - name: Install lambdapi-stdlib.${{ matrix.lambdapi-stdlib-version }}
+        run: opam install lambdapi-stdlib.${{ matrix.lambdapi-stdlib-version }}
+        if: matrix.lambdapi-stdlib-version != 'dev'
+
+      - name: Install lambdapi-stdlib development version
+        run: |
+          opam pin -n --dev-repo lambdapi-stdlib
+          opam install lambdapi-stdlib
+        if: matrix.lambdapi-stdlib-version == 'dev'
+
+      - name: Check library (anti-cheat gates + trusted base)
+        run: |
+          eval $(opam env)
+          ./check.py --gate
+
+      - name: Build and install as a package
+        run: |
+          eval $(opam env)
+          make
+          make install
